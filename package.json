@@ -1,6 +1,5 @@
 {
-  "name": "pro",
-  "private": true,
+  "name": "@cursor.js/pro",
   "version": "0.0.0",
   "type": "module",
   "repository": {
