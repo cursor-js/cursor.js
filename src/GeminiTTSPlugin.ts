@@ -1,0 +1,94 @@
+import type { Cursor } from '@cursor.js/core';
+
+interface GeminiTTSOptions {
+  speaker: string;
+  style: string;
+  model: string;
+  language: string;
+  licenseKey?: string;
+}
+
+export class GeminiTTSPlugin {
+  name = 'gemini-tts';
+  private options: GeminiTTSOptions;
+  // @ts-ignore
+  private _audioContext: AudioContext | null = null;
+  // @ts-ignore
+  private _currentSource: AudioBufferSourceNode | null = null;
+  private apiEndpoint: string;
+
+  constructor(options: GeminiTTSOptions) {
+    this.options = { ...options };
+    this.apiEndpoint =
+      typeof window !== 'undefined' && window.location.hostname === 'localhost'
+        ? 'http://localhost:3000/api/tts'
+        : 'http://cursorjs.com/api/tts';
+  }
+
+  install(cursor: Cursor) {
+    const sayPlugin = cursor.getPlugin('say') as any;
+    if (!sayPlugin) {
+      console.warn('GeminiTTSPlugin: Devreye giremedi çünkü SayPlugin bulunamadı.');
+      return;
+    }
+
+    sayPlugin.onBeforeSay = async (text: string, _options: any) => {
+      // UI'a "Ses üretiliyor" bildirimi göster
+      this.showLoadingIndicator(cursor);
+
+      try {
+        const url = await this.fetchAudio(text);
+        this.hideLoadingIndicator(cursor);
+
+        // Ses üretildikten sonra oynat ve sesin bitmesini bekle
+        await this.playAudio(url);
+      } catch (error) {
+        console.error('Gemini TTS hatası:', error);
+        this.hideLoadingIndicator(cursor);
+      }
+    };
+  }
+
+  private async fetchAudio(text: string): Promise<string> {
+    const response = await fetch(this.apiEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text,
+        speaker: this.options.speaker,
+        style: this.options.style,
+        language: this.options.language,
+        model: this.options.model,
+        licenseKey: this.options.licenseKey,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`API Hatası: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    return data.url;
+  }
+
+  private playAudio(url: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const audio = new Audio(url);
+      audio.onended = () => resolve();
+      audio.onerror = (e) => reject(e);
+      audio.play().catch(reject);
+    });
+  }
+
+  private showLoadingIndicator(cursor: Cursor) {
+    if (cursor && cursor.cursor && cursor.cursor.el) {
+      cursor.cursor.el.classList.add('cursor-js-tts-loading');
+    }
+  }
+
+  private hideLoadingIndicator(cursor: Cursor) {
+    if (cursor && cursor.cursor && cursor.cursor.el) {
+      cursor.cursor.el.classList.remove('cursor-js-tts-loading');
+    }
+  }
+}
