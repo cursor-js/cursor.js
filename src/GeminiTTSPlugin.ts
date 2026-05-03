@@ -1,6 +1,6 @@
 import type { Cursor } from '@cursor.js/core';
 
-interface GeminiTTSOptions {
+export interface GeminiTTSOptions {
   speaker: string;
   style: string;
   model: string;
