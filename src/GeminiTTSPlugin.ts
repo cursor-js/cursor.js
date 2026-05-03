@@ -22,7 +22,7 @@ export class GeminiTTSPlugin {
     this.apiEndpoint =
       typeof window !== 'undefined' && window.location.hostname === 'localhost'
         ? 'http://localhost:3000/api/tts'
-        : 'http://cursorjs.com/api/tts';
+        : 'https://www.cursorjs.com/api/tts';
   }
 
   install(cursor: Cursor) {
