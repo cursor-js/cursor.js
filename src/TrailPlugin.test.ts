@@ -31,7 +31,7 @@ describe('TrailPlugin', () => {
     // Simulate mouse move
     plugin.onMove(100, 100);
 
-    const trailElements = document.querySelectorAll('.cursor-js-trail');
+    const trailElements = document.querySelectorAll('svg path');
     expect(trailElements.length).toBeGreaterThan(0);
   });
 });
