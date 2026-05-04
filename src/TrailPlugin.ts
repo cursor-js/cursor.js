@@ -24,7 +24,7 @@ export class TrailPlugin implements CursorPlugin {
   constructor(options: TrailPluginOptions = {}) {
     this.options = {
       length: options.length ?? 40,
-      thickness: options.thickness ?? 20,
+      thickness: options.thickness ?? 7,
       color: options.color ?? '#0099ff',
       colors: options.colors,
       smoothing: options.smoothing ?? 80,
