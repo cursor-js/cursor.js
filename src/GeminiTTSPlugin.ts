@@ -74,10 +74,32 @@ export class GeminiTTSPlugin {
   private playAudio(url: string): Promise<void> {
     return new Promise((resolve, reject) => {
       const audio = new Audio(url);
-      audio.onended = () => resolve();
-      audio.onerror = (e) => reject(e);
+
+      // Store reference so we can pause/resume it
+      (this as any)._currentAudioElement = audio;
+
+      audio.onended = () => {
+        (this as any)._currentAudioElement = null;
+        resolve();
+      };
+      audio.onerror = (e) => {
+        (this as any)._currentAudioElement = null;
+        reject(e);
+      };
       audio.play().catch(reject);
     });
+  }
+
+  onPause() {
+    if ((this as any)._currentAudioElement && !(this as any)._currentAudioElement.paused) {
+      (this as any)._currentAudioElement.pause();
+    }
+  }
+
+  onResume() {
+    if ((this as any)._currentAudioElement && (this as any)._currentAudioElement.paused) {
+      (this as any)._currentAudioElement.play().catch(() => {});
+    }
   }
 
   private showLoadingIndicator(cursor: Cursor) {
