@@ -1,16 +1,27 @@
 import type { Cursor } from '@cursor.js/core';
 
+declare module '@cursor.js/core' {
+  interface SayOptions {
+    geminiTts?: {
+      waitUntilFinished?: boolean;
+      [key: string]: any;
+    };
+  }
+}
+
 export interface GeminiTTSOptions {
   speaker: string;
   style: string;
   model: string;
   language: string;
   licenseKey?: string;
+  /** Wait for the speech to finish before proceeding to the next step. (default: false) */
+  waitUntilFinished?: boolean;
 }
 
 export class GeminiTTSPlugin {
   name = 'gemini-tts';
-  private options: GeminiTTSOptions;
+  private options: Required<Omit<GeminiTTSOptions, 'licenseKey'>> & { licenseKey?: string };
   // @ts-ignore
   private _audioContext: AudioContext | null = null;
   // @ts-ignore
@@ -18,7 +29,10 @@ export class GeminiTTSPlugin {
   private apiEndpoint: string;
 
   constructor(options: GeminiTTSOptions) {
-    this.options = { ...options };
+    this.options = {
+      waitUntilFinished: false,
+      ...options,
+    };
     this.apiEndpoint =
       typeof window !== 'undefined' && window.location.hostname === 'localhost'
         ? 'http://localhost:3000/api/tts'
@@ -32,7 +46,7 @@ export class GeminiTTSPlugin {
       return;
     }
 
-    sayPlugin.onBeforeSay = async (text: string, _options: any) => {
+    sayPlugin.onBeforeSay = async (text: string, options?: any) => {
       // UI'a "Ses üretiliyor" bildirimi göster
       this.showLoadingIndicator(cursor);
 
@@ -40,8 +54,17 @@ export class GeminiTTSPlugin {
         const url = await this.fetchAudio(text);
         this.hideLoadingIndicator(cursor);
 
-        // Ses üretildikten sonra oynat ve sesin bitmesini bekle
-        await this.playAudio(url);
+        // Ses üretildikten sonra oynat
+        const playPromise = this.playAudio(url);
+
+        // Eğer sesin bitmesini beklemek isteniyorsa bekle
+        const waitUntilFinished =
+          options?.geminiTts?.waitUntilFinished ?? this.options.waitUntilFinished;
+        if (waitUntilFinished) {
+          await playPromise;
+        } else {
+          playPromise.catch((e) => console.error('[GeminiTTSPlugin]', e));
+        }
       } catch (error) {
         console.error('Gemini TTS hatası:', error);
         this.hideLoadingIndicator(cursor);

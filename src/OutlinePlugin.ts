@@ -46,10 +46,7 @@ export class OutlinePlugin implements CursorPlugin {
   private outline(selector: string, opts?: OutlinePluginOptions): Cursor {
     const config = { ...this.options, ...opts };
 
-    // 1. Önce hedefin merkezine normal pointer hareketini yap
-    this.cursor.move(selector);
-
-    // 2. Ardından yörünge hareketini gerçek cursor kuyruğuna (event queue) adım olarak ekle
+    // 1. Yörünge hareketini gerçek cursor motoruna (event queue) adım olarak ekle
     this.cursor.addStep(async () => {
       const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
       if (!el || !(el instanceof Element)) return;
@@ -57,7 +54,6 @@ export class OutlinePlugin implements CursorPlugin {
       const rect = el.getBoundingClientRect();
       const points: { x: number; y: number }[] = [];
       const loopCount = config.loopCount || 1;
-      // Tur sayısına göre adım sayısını (çözünürlüğü) artırıyoruz ki pürüzsüzlük bozulmasın
       const steps = (config.resolution || 50) * Math.ceil(loopCount);
 
       if (config.type === 'circle') {
@@ -87,15 +83,14 @@ export class OutlinePlugin implements CursorPlugin {
 
         for (let i = 0; i <= steps; i++) {
           const rawProgress = (i / steps) * loopCount;
-          const currentLoopX = rawProgress % 1; // 0 ile 1 arasına sıkıştır
-          const direction = Math.floor(rawProgress) % 2; // Çift turda soldan sağa, tek turda sağdan sola
+          const currentLoopX = rawProgress % 1;
+          const direction = Math.floor(rawProgress) % 2;
 
           let progress = currentLoopX;
           if (direction === 1) {
-            progress = 1 - currentLoopX; // Ters yön
+            progress = 1 - currentLoopX;
           }
 
-          // Çok hafif smooth geçiş
           const smoothedProgress = Math.sin(progress * (Math.PI / 2));
 
           points.push({
@@ -105,8 +100,17 @@ export class OutlinePlugin implements CursorPlugin {
         }
       }
 
-      // 3. Hesaplanan noktaları Cursor motorunun doğal hareketiyle simüle et
-      // Her hareket arasında animasyon süresine bağlı olarak "delay" uyguluyoruz.
+      if (points.length === 0) return;
+
+      // 2. Önce şeklin başlangıç noktasına pürüzsüz bir şekilde ilerle
+      if (typeof (this.cursor as any).moveGhostCursorTo === 'function') {
+        await (this.cursor as any).moveGhostCursorTo(points[0].x, points[0].y);
+      } else {
+        // Fallback for older core versions
+        this.cursor.cursor.moveTo(points[0].x, points[0].y);
+      }
+
+      // 3. Hesaplanan noktaları Cursor motorunun doğal gecikmesiyle simüle et
       const delayPerStep = (config.duration || 1000) / steps;
       const speedMultiplier = (this.cursor as any).options?.speed ?? 0.5;
 
