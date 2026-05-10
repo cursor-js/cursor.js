@@ -40,26 +40,22 @@ export class GeminiTTSPlugin {
   }
 
   install(cursor: Cursor) {
-    const sayPlugin = cursor.getPlugin('say') as any;
-    if (!sayPlugin) {
-      console.warn('GeminiTTSPlugin: Devreye giremedi çünkü SayPlugin bulunamadı.');
-      return;
-    }
-
-    sayPlugin.onBeforeSay = async (text: string, options?: any) => {
-      // UI'a "Ses üretiliyor" bildirimi göster
+    cursor.on('speech_requested', async (text: string, options?: any) => {
       this.showLoadingIndicator(cursor);
 
       try {
         const url = await this.fetchAudio(text);
         this.hideLoadingIndicator(cursor);
 
+        if (!url) return;
+
         // Ses üretildikten sonra oynat
         const playPromise = this.playAudio(url);
 
         // Eğer sesin bitmesini beklemek isteniyorsa bekle
         const waitUntilFinished =
-          options?.geminiTts?.waitUntilFinished ?? this.options.waitUntilFinished;
+          options?.geminiTts?.waitUntilFinished ?? options?.waitUntilFinished ?? this.options.waitUntilFinished;
+
         if (waitUntilFinished) {
           await playPromise;
         } else {
@@ -69,7 +65,7 @@ export class GeminiTTSPlugin {
         console.error('Gemini TTS hatası:', error);
         this.hideLoadingIndicator(cursor);
       }
-    };
+    });
   }
 
   private async fetchAudio(text: string): Promise<string> {
