@@ -10,13 +10,13 @@ describe('GeminiTTSPlugin', () => {
     document.body.innerHTML = '';
     
     // Mock fetch
-    global.fetch = vi.fn().mockResolvedValue({
+    globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ url: 'blob:mock-audio-url' })
-    });
+    }) as any;
 
     // Mock Audio
-    (global as any).Audio = class {
+    (globalThis as any).Audio = class {
       public src: string;
       public onended: (() => void) | null = null;
       public onerror: ((e: any) => void) | null = null;
@@ -65,17 +65,16 @@ describe('GeminiTTSPlugin', () => {
     });
     cursor.use(plugin);
 
-    let fetched = false;
     cursor.on('speech_requested', () => {
       // Just waiting for the event to trigger the fetch
       setTimeout(() => {
-        fetched = expect(global.fetch).toHaveBeenCalled();
+        expect(globalThis.fetch).toHaveBeenCalled();
       }, 50);
     });
 
     await cursor.emitAsync('speech_requested', 'Hello tests', { waitUntilFinished: true });
     
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(globalThis.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/api/tts'),
       expect.objectContaining({
         method: 'POST',
