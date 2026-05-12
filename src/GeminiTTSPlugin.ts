@@ -4,43 +4,65 @@ declare module '@cursor.js/core' {
   interface SayOptions {
     geminiTts?: {
       waitUntilFinished?: boolean;
-      [key: string]: any;
+      [key: string]: unknown;
     };
   }
 }
 
 export interface GeminiTTSOptions {
+  prompt?: string;
   speaker: string;
   style: string;
   model: string;
   language: string;
   licenseKey?: string;
+  apiEndpoint?: string;
+  cdnBaseUrl?: string;
   /** Wait for the speech to finish before proceeding to the next step. (default: false) */
   waitUntilFinished?: boolean;
 }
 
+interface SpeechRequestOptions {
+  waitUntilFinished?: boolean;
+  geminiTts?: {
+    waitUntilFinished?: boolean;
+  };
+}
+
+interface TTSHashPayload {
+  prompt: string;
+  text: string;
+  speaker: string;
+  language: string;
+  style: string;
+  model: string;
+}
+
 export class GeminiTTSPlugin {
   name = 'gemini-tts';
-  private options: Required<Omit<GeminiTTSOptions, 'licenseKey'>> & { licenseKey?: string };
-  // @ts-ignore
-  private _audioContext: AudioContext | null = null;
-  // @ts-ignore
-  private _currentSource: AudioBufferSourceNode | null = null;
-  private apiEndpoint: string;
+  private options: Required<Omit<GeminiTTSOptions, 'licenseKey' | 'prompt'>> & {
+    licenseKey?: string;
+    prompt?: string;
+  };
+  private currentAudioElement: HTMLAudioElement | null = null;
 
   constructor(options: GeminiTTSOptions) {
+    const apiEndpoint =
+      options.apiEndpoint ??
+      (typeof window !== 'undefined' && window.location.hostname === 'localhost'
+        ? 'http://localhost:3000/api/tts'
+        : 'https://www.cursorjs.com/api/tts');
+
     this.options = {
       waitUntilFinished: false,
+      apiEndpoint,
+      cdnBaseUrl: 'https://cdn.cursorjs.com/voices',
       ...options,
     };
-    this.apiEndpoint =
-      typeof window !== 'undefined' && window.location.hostname === 'localhost'
-        ? 'http://localhost:3000/api/tts'
-        : 'https://www.cursorjs.com/api/tts';
   }
 
   install(cursor: Cursor) {
-    cursor.on('speech_requested', async (text: string, options?: any) => {
+    cursor.on('speech_requested', async (text: string, options?: SpeechRequestOptions) => {
       this.showLoadingIndicator(cursor);
 
       try {
@@ -49,75 +71,113 @@ export class GeminiTTSPlugin {
 
         if (!url) return;
 
-        // Ses üretildikten sonra oynat
         const playPromise = this.playAudio(url);
-
-        // Eğer sesin bitmesini beklemek isteniyorsa bekle
         const waitUntilFinished =
           options?.geminiTts?.waitUntilFinished ?? options?.waitUntilFinished ?? this.options.waitUntilFinished;
 
         if (waitUntilFinished) {
           await playPromise;
         } else {
-          playPromise.catch((e) => console.error('[GeminiTTSPlugin]', e));
+          playPromise.catch((error) => console.error('[GeminiTTSPlugin]', error));
         }
       } catch (error) {
-        console.error('Gemini TTS hatası:', error);
+        console.error('Gemini TTS error:', error);
         this.hideLoadingIndicator(cursor);
       }
     });
   }
 
   private async fetchAudio(text: string): Promise<string> {
-    const response = await fetch(this.apiEndpoint, {
+    const payload = this.createHashPayload(text);
+    const hash = await GeminiTTSPlugin.createHash(payload);
+    const cdnUrl = `${this.options.cdnBaseUrl.replace(/\/$/, '')}/${hash}.wav`;
+
+    if (await this.audioExists(cdnUrl)) {
+      return cdnUrl;
+    }
+
+    const response = await fetch(this.options.apiEndpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        text,
-        speaker: this.options.speaker,
-        style: this.options.style,
-        language: this.options.language,
-        model: this.options.model,
+        ...payload,
+        hash,
         licenseKey: this.options.licenseKey,
       }),
     });
 
     if (!response.ok) {
-      throw new Error(`API Hatası: ${response.statusText}`);
+      throw new Error(`API error: ${response.statusText}`);
     }
 
-    const data = await response.json();
-    return data.url;
+    const data: unknown = await response.json();
+    if (GeminiTTSPlugin.isTTSResponse(data)) {
+      return data.url;
+    }
+
+    return cdnUrl;
+  }
+
+  private createHashPayload(text: string): TTSHashPayload {
+    return {
+      prompt: this.options.prompt ?? this.options.style,
+      text,
+      speaker: this.options.speaker,
+      language: this.options.language,
+      style: this.options.style,
+      model: this.options.model,
+    };
+  }
+
+  private async audioExists(url: string): Promise<boolean> {
+    try {
+      const response = await fetch(url, { method: 'HEAD' });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  private static async createHash(payload: TTSHashPayload): Promise<string> {
+    const serializedPayload = JSON.stringify(payload);
+    const bytes = new TextEncoder().encode(serializedPayload);
+    const digest = await crypto.subtle.digest('SHA-1', bytes);
+
+    return Array.from(new Uint8Array(digest))
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join('');
+  }
+
+  private static isTTSResponse(value: unknown): value is { url: string } {
+    return typeof value === 'object' && value !== null && 'url' in value && typeof value.url === 'string';
   }
 
   private playAudio(url: string): Promise<void> {
     return new Promise((resolve, reject) => {
       const audio = new Audio(url);
-
-      // Store reference so we can pause/resume it
-      (this as any)._currentAudioElement = audio;
+      this.currentAudioElement = audio;
 
       audio.onended = () => {
-        (this as any)._currentAudioElement = null;
+        this.currentAudioElement = null;
         resolve();
       };
-      audio.onerror = (e) => {
-        (this as any)._currentAudioElement = null;
-        reject(e);
+      audio.onerror = (event) => {
+        this.currentAudioElement = null;
+        reject(event);
       };
       audio.play().catch(reject);
     });
   }
 
   onPause() {
-    if ((this as any)._currentAudioElement && !(this as any)._currentAudioElement.paused) {
-      (this as any)._currentAudioElement.pause();
+    if (this.currentAudioElement && !this.currentAudioElement.paused) {
+      this.currentAudioElement.pause();
     }
   }
 
   onResume() {
-    if ((this as any)._currentAudioElement && (this as any)._currentAudioElement.paused) {
-      (this as any)._currentAudioElement.play().catch(() => {});
+    if (this.currentAudioElement && this.currentAudioElement.paused) {
+      this.currentAudioElement.play().catch(() => {});
     }
   }
 

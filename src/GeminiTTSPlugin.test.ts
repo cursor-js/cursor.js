@@ -8,20 +8,14 @@ describe('GeminiTTSPlugin', () => {
   beforeEach(() => {
     cursor = new Cursor();
     document.body.innerHTML = '';
-    
-    // Mock fetch
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ url: 'blob:mock-audio-url' })
-    }) as any;
 
     // Mock Audio
-    (globalThis as any).Audio = class {
+    globalThis.Audio = class {
       public src: string;
       public onended: (() => void) | null = null;
-      public onerror: ((e: any) => void) | null = null;
-      public paused: boolean = true;
-      
+      public onerror: ((e: Event | string) => void) | null = null;
+      public paused = true;
+
       constructor(src: string) {
         this.src = src;
       }
@@ -37,7 +31,7 @@ describe('GeminiTTSPlugin', () => {
       pause() {
         this.paused = true;
       }
-    };
+    } as typeof Audio;
   });
 
   afterEach(() => {
@@ -50,36 +44,62 @@ describe('GeminiTTSPlugin', () => {
       speaker: 'pablo',
       style: 'default',
       model: 'models/gemini-1.5-pro',
-      language: 'en-US'
+      language: 'en-US',
     });
     cursor.use(plugin);
     expect(plugin.name).toBe('gemini-tts');
   });
 
-  it('should listen to speech_requested and fetch audio', async () => {
+  it('should play cached audio directly from the CDN when it exists', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+    }) as typeof fetch;
+
     const plugin = new GeminiTTSPlugin({
       speaker: 'pablo',
       style: 'default',
       model: 'models/gemini-1.5-pro',
-      language: 'en-US'
+      language: 'en-US',
     });
     cursor.use(plugin);
 
-    cursor.on('speech_requested', () => {
-      // Just waiting for the event to trigger the fetch
-      setTimeout(() => {
-        expect(globalThis.fetch).toHaveBeenCalled();
-      }, 50);
+    await cursor.emitAsync('speech_requested', 'Hello tests', { waitUntilFinished: true });
+
+    expect(globalThis.fetch).toHaveBeenCalledOnce();
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/^https:\/\/cdn\.cursorjs\.com\/voices\/[a-f0-9]{40}\.wav$/),
+      expect.objectContaining({ method: 'HEAD' }),
+    );
+  });
+
+  it('should request the API when CDN audio is missing', async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 404 })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          url: 'https://cdn.cursorjs.com/voices/generated.wav',
+        }),
+      }) as typeof fetch;
+
+    const plugin = new GeminiTTSPlugin({
+      speaker: 'pablo',
+      style: 'default',
+      model: 'models/gemini-1.5-pro',
+      language: 'en-US',
     });
+    cursor.use(plugin);
 
     await cursor.emitAsync('speech_requested', 'Hello tests', { waitUntilFinished: true });
-    
+
     expect(globalThis.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/api/tts'),
       expect.objectContaining({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-      })
+        body: expect.stringContaining('"hash"'),
+      }),
     );
   });
 });
