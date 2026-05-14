@@ -1,16 +1,17 @@
+import { dirname, resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
-import { resolve } from 'path';
 
 export default defineConfig({
   build: {
     lib: {
-      entry: resolve(process.cwd(), 'src/index.ts'),
-      name: 'CursorPro',
-      fileName: 'index',
-      formats: ['es', 'umd'],
+      entry: {
+        'cursorjs-pro': resolve(import.meta.dirname, 'src/index.ts'),
+        cursors: resolve(import.meta.dirname, 'src/cursors.ts'),
+      },
+      name: 'CursorJsPro',
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: ['@cursor.js/core'],
       output: {
         globals: {
