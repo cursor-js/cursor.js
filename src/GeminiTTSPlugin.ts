@@ -39,6 +39,8 @@ interface TTSHashPayload {
 }
 
 export class GeminiTTSPlugin {
+  private static readonly CDN_POLL_ATTEMPTS = 5;
+  private static readonly CDN_POLL_DELAY_MS = 250;
   name = 'gemini-tts';
   private options: Required<Omit<GeminiTTSOptions, 'licenseKey' | 'prompt'>> & {
     licenseKey?: string;
@@ -112,10 +114,12 @@ export class GeminiTTSPlugin {
 
     const data: unknown = await response.json();
     if (GeminiTTSPlugin.isTTSResponse(data)) {
-      return data.url;
+      await this.waitForAudioAvailability(data.url);
+      return this.withCacheBypass(data.url);
     }
 
-    return cdnUrl;
+    await this.waitForAudioAvailability(cdnUrl);
+    return this.withCacheBypass(cdnUrl);
   }
 
   private createHashPayload(text: string): TTSHashPayload {
@@ -131,10 +135,30 @@ export class GeminiTTSPlugin {
 
   private async audioExists(url: string): Promise<boolean> {
     try {
-      const response = await fetch(url, { method: 'HEAD' });
+      const response = await fetch(this.withCacheBypass(url), {
+        method: 'GET',
+        cache: 'no-store',
+        headers: {
+          Range: 'bytes=0-0',
+        },
+      });
       return response.ok;
     } catch {
       return false;
+    }
+  }
+
+  private async waitForAudioAvailability(url: string): Promise<void> {
+    for (let attempt = 0; attempt < GeminiTTSPlugin.CDN_POLL_ATTEMPTS; attempt++) {
+      if (await this.audioExists(url)) {
+        return;
+      }
+
+      if (attempt < GeminiTTSPlugin.CDN_POLL_ATTEMPTS - 1) {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, GeminiTTSPlugin.CDN_POLL_DELAY_MS);
+        });
+      }
     }
   }
 
@@ -150,6 +174,11 @@ export class GeminiTTSPlugin {
 
   private static isTTSResponse(value: unknown): value is { url: string } {
     return typeof value === 'object' && value !== null && 'url' in value && typeof value.url === 'string';
+  }
+
+  private withCacheBypass(url: string): string {
+    const separator = url.includes('?') ? '&' : '?';
+    return `${url}${separator}t=${Date.now()}`;
   }
 
   private playAudio(url: string): Promise<void> {
