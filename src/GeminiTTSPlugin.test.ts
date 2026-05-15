@@ -67,8 +67,12 @@ describe('GeminiTTSPlugin', () => {
 
     expect(globalThis.fetch).toHaveBeenCalledOnce();
     expect(globalThis.fetch).toHaveBeenCalledWith(
-      expect.stringMatching(/^https:\/\/cdn\.cursorjs\.com\/voices\/[a-f0-9]{40}\.wav$/),
-      expect.objectContaining({ method: 'HEAD' }),
+      expect.stringMatching(/^https:\/\/cdn\.cursorjs\.com\/voices\/[a-f0-9]{40}\.wav\?t=\d+$/),
+      expect.objectContaining({
+        method: 'GET',
+        cache: 'no-store',
+        headers: { Range: 'bytes=0-0' },
+      }),
     );
   });
 
@@ -91,6 +95,7 @@ describe('GeminiTTSPlugin', () => {
     });
     cursor.use(plugin);
 
+    const playSpy = vi.spyOn(globalThis.Audio.prototype, 'play');
     await cursor.emitAsync('speech_requested', 'Hello tests', { waitUntilFinished: true });
 
     expect(globalThis.fetch).toHaveBeenCalledWith(
@@ -101,5 +106,50 @@ describe('GeminiTTSPlugin', () => {
         body: expect.stringContaining('"hash"'),
       }),
     );
+    expect(playSpy).toHaveBeenCalledOnce();
+    expect((playSpy.mock.instances[0] as { src: string }).src).toMatch(
+      /^https:\/\/cdn\.cursorjs\.com\/voices\/generated\.wav\?t=\d+$/,
+    );
+  });
+
+  it('should wait for generated audio to become available before playing it', async () => {
+    vi.useFakeTimers();
+
+    const generatedUrl = 'https://cdn.cursorjs.com/voices/generated.wav';
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 404 })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ url: generatedUrl }),
+      })
+      .mockResolvedValueOnce({ ok: false, status: 404 })
+      .mockResolvedValueOnce({ ok: false, status: 404 })
+      .mockResolvedValueOnce({ ok: true }) as typeof fetch;
+
+    const plugin = new GeminiTTSPlugin({
+      speaker: 'pablo',
+      style: 'default',
+      model: 'models/gemini-1.5-pro',
+      language: 'en-US',
+    });
+    cursor.use(plugin);
+
+    const playSpy = vi.spyOn(globalThis.Audio.prototype, 'play');
+    const emitPromise = cursor.emitAsync('speech_requested', 'Hello tests', { waitUntilFinished: true });
+
+    await vi.runAllTimersAsync();
+    await emitPromise;
+
+    expect(globalThis.fetch).toHaveBeenNthCalledWith(
+      3,
+      expect.stringMatching(/^https:\/\/cdn\.cursorjs\.com\/voices\/generated\.wav\?t=\d+$/),
+      expect.objectContaining({
+        method: 'GET',
+        cache: 'no-store',
+        headers: { Range: 'bytes=0-0' },
+      }),
+    );
+    expect(playSpy).toHaveBeenCalledOnce();
   });
 });
