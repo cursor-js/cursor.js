@@ -36,6 +36,7 @@ describe('GeminiTTSPlugin', () => {
 
   afterEach(() => {
     cursor.destroy();
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -150,6 +151,29 @@ describe('GeminiTTSPlugin', () => {
         headers: { Range: 'bytes=0-0' },
       }),
     );
+    expect(playSpy).toHaveBeenCalledOnce();
+  });
+
+  it('removes the speech_requested listener when destroyed', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+    }) as typeof fetch;
+
+    const plugin = new GeminiTTSPlugin({
+      speaker: 'pablo',
+      style: 'default',
+      model: 'models/gemini-1.5-pro',
+      language: 'en-US',
+    });
+    cursor.use(plugin);
+
+    const playSpy = vi.spyOn(globalThis.Audio.prototype, 'play');
+    await cursor.emitAsync('speech_requested', 'Hello tests', { waitUntilFinished: true });
+    expect(playSpy).toHaveBeenCalledOnce();
+
+    cursor.removePlugin('gemini-tts');
+    await cursor.emitAsync('speech_requested', 'Hello tests', { waitUntilFinished: true });
+
     expect(playSpy).toHaveBeenCalledOnce();
   });
 });
