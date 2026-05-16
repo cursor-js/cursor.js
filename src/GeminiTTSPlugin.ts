@@ -46,7 +46,11 @@ export class GeminiTTSPlugin {
     licenseKey?: string;
     prompt?: string;
   };
+  private cursor: Cursor | null = null;
   private currentAudioElement: HTMLAudioElement | null = null;
+  private speechRequestedHandler:
+    | ((text: string, options?: SpeechRequestOptions) => Promise<void>)
+    | null = null;
 
   constructor(options: GeminiTTSOptions) {
     const apiEndpoint =
@@ -64,7 +68,8 @@ export class GeminiTTSPlugin {
   }
 
   install(cursor: Cursor) {
-    cursor.on('speech_requested', async (text: string, options?: SpeechRequestOptions) => {
+    this.cursor = cursor;
+    this.speechRequestedHandler = async (text: string, options?: SpeechRequestOptions) => {
       this.showLoadingIndicator(cursor);
 
       try {
@@ -86,7 +91,9 @@ export class GeminiTTSPlugin {
         console.error('Gemini TTS error:', error);
         this.hideLoadingIndicator(cursor);
       }
-    });
+    };
+
+    cursor.on('speech_requested', this.speechRequestedHandler);
   }
 
   private async fetchAudio(text: string): Promise<string> {
@@ -208,6 +215,17 @@ export class GeminiTTSPlugin {
     if (this.currentAudioElement && this.currentAudioElement.paused) {
       this.currentAudioElement.play().catch(() => {});
     }
+  }
+
+  onDestroy() {
+    if (this.cursor && this.speechRequestedHandler) {
+      this.cursor.off('speech_requested', this.speechRequestedHandler);
+    }
+
+    this.currentAudioElement?.pause();
+    this.currentAudioElement = null;
+    this.speechRequestedHandler = null;
+    this.cursor = null;
   }
 
   private showLoadingIndicator(cursor: Cursor) {
