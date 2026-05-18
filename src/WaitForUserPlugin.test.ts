@@ -3,6 +3,15 @@ import { Cursor } from '@cursor.js/core';
 import { SpotlightPlugin } from './SpotlightPlugin';
 import { WaitForUserPlugin, type WaitForUserResult } from './WaitForUserPlugin';
 
+class FloatingProviderPlugin {
+  name = 'floating';
+  constructor(private positioner: any) {}
+  install() {}
+  getWaitForUserPositioner() {
+    return this.positioner;
+  }
+}
+
 describe('WaitForUserPlugin', () => {
   let cursor: Cursor;
   let plugin: WaitForUserPlugin;
@@ -265,5 +274,31 @@ describe('WaitForUserPlugin', () => {
     expect(warnSpy).toHaveBeenCalledWith(
       '[WaitForUserPlugin] spotlight/backdrop requested, but SpotlightPlugin is not installed.',
     );
+  });
+
+  it('uses the floating provider positioner when installed', async () => {
+    const cleanup = vi.fn();
+    const positioner = vi.fn(({ panelElement }) => {
+      panelElement.style.left = '56px';
+      panelElement.style.top = '78px';
+      return cleanup;
+    });
+
+    cursor.use(new FloatingProviderPlugin(positioner) as any);
+    cursor.waitForUser({
+      message: 'Floating provider wait',
+      resumeLabel: 'Continue',
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    const panel = document.querySelector<HTMLElement>('.cursor-js-wait-for-user-panel');
+    expect(positioner).toHaveBeenCalledOnce();
+    expect(panel?.style.left).toBe('56px');
+    expect(panel?.style.top).toBe('78px');
+
+    panel?.querySelector('button')?.click();
+    await cursor;
+    expect(cleanup).toHaveBeenCalledOnce();
   });
 });

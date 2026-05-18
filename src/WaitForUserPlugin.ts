@@ -80,6 +80,10 @@ export interface WaitForUserPluginOptions {
   positioner?: WaitForUserPositioner;
 }
 
+interface FloatingWaitForUserProvider {
+  getWaitForUserPositioner: () => WaitForUserPositioner | undefined;
+}
+
 declare module '@cursor.js/core' {
   interface Cursor {
     waitForUser(options?: WaitForUserOptions): this;
@@ -133,6 +137,7 @@ export class WaitForUserPlugin implements CursorPlugin {
 
   private waitForUser(cursor: Cursor, options: WaitForUserOptions = {}): Promise<void> {
     const position = options.position ?? this.options.defaultPosition;
+    const positioner = this.resolvePositioner(cursor);
     const showOverlay =
       options.showOverlay ??
       Boolean(
@@ -297,11 +302,18 @@ export class WaitForUserPlugin implements CursorPlugin {
       }
 
       if (overlayElement && panelElement) {
-        void this.positionOverlay(cursor, overlayElement, panelElement, position, options).then(
+        void this.positionOverlay(
+          cursor,
+          overlayElement,
+          panelElement,
+          position,
+          options,
+          positioner,
+        ).then(
           (cleanup) => {
             positionCleanup = cleanup;
 
-            if (position === 'cursor' && !this.options.positioner) {
+            if (position === 'cursor' && !positioner) {
               const updateCursorPanel = () => {
                 if (resolved) return;
                 this.positionCursorPanel(cursor, panelElement);
@@ -483,9 +495,10 @@ export class WaitForUserPlugin implements CursorPlugin {
     panelElement: HTMLElement,
     position: WaitForUserPosition,
     options: WaitForUserOptions,
+    positioner?: WaitForUserPositioner,
   ): Promise<WaitForUserPositionerCleanup | null> {
-    if (this.options.positioner) {
-      const cleanup = await this.options.positioner({
+    if (positioner) {
+      const cleanup = await positioner({
         cursor,
         cursorElement: cursor.cursor.el,
         overlayElement,
@@ -606,4 +619,24 @@ export class WaitForUserPlugin implements CursorPlugin {
     if (max < min) return min;
     return Math.min(Math.max(value, min), max);
   }
+
+  private resolvePositioner(cursor: Cursor): WaitForUserPositioner | undefined {
+    if (this.options.positioner) {
+      return this.options.positioner;
+    }
+
+    const floatingPlugin = cursor.getPlugin('floating');
+    return isFloatingWaitForUserProvider(floatingPlugin)
+      ? floatingPlugin.getWaitForUserPositioner()
+      : undefined;
+  }
+}
+
+function isFloatingWaitForUserProvider(plugin: unknown): plugin is FloatingWaitForUserProvider {
+  return (
+    typeof plugin === 'object' &&
+    plugin !== null &&
+    'getWaitForUserPositioner' in plugin &&
+    typeof plugin.getWaitForUserPositioner === 'function'
+  );
 }

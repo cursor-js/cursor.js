@@ -4,15 +4,13 @@ export { ParticlePlugin, type ParticlePluginOptions } from './ParticlePlugin';
 export { OutlinePlugin, type OutlinePluginOptions } from './OutlinePlugin';
 export { SpotlightPlugin, type SpotlightOptions } from './SpotlightPlugin';
 export {
-  FloatingSayPlugin,
-  createFloatingSayPositioner,
-  type FloatingSayPluginOptions,
-} from './FloatingSayPlugin';
-export {
-  FloatingPromptPlugin,
+  FloatingPlugin,
   createFloatingPromptPositioner,
-  type FloatingPromptPluginOptions,
-} from './FloatingPromptPlugin';
+  createFloatingSayPositioner,
+  createFloatingWaitForUserPositioner,
+  type FloatingPluginOptions,
+  type FloatingPositionerOptions,
+} from './FloatingPlugin';
 export {
   WaitForUserPlugin,
   type WaitForUserContext,
@@ -25,8 +23,3 @@ export {
   type WaitForUserReason,
   type WaitForUserResult,
 } from './WaitForUserPlugin';
-export {
-  FloatingWaitForUserPlugin,
-  createFloatingWaitForUserPositioner,
-  type FloatingWaitForUserPluginOptions,
-} from './FloatingWaitForUserPlugin';
