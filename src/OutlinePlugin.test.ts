@@ -26,8 +26,8 @@ describe('OutlinePlugin', () => {
     const cursor = new Cursor();
     cursor.use(new OutlinePlugin());
 
-    expect((cursor as any).outlineCircle).toBeDefined();
-    expect((cursor as any).outlineUnderline).toBeDefined();
+    expect(cursor.outlineCircle).toBeDefined();
+    expect(cursor.outlineUnderline).toBeDefined();
   });
 
   it('should execute outlineCircle and simulate movement', async () => {
@@ -37,7 +37,7 @@ describe('OutlinePlugin', () => {
     
     const moveSpy = vi.spyOn(cursor.cursor, 'moveTo');
 
-    (cursor as any).outlineCircle('#target', { duration: 10 });
+    cursor.outlineCircle('#target', { duration: 10 });
     
     await vi.runAllTimersAsync();
     
@@ -51,7 +51,7 @@ describe('OutlinePlugin', () => {
     
     const moveSpy = vi.spyOn(cursor.cursor, 'moveTo');
 
-    (cursor as any).outlineUnderline('#target', { duration: 10, loopCount: 2 });
+    cursor.outlineUnderline('#target', { duration: 10, loopCount: 2 });
     
     await vi.runAllTimersAsync();
     
@@ -63,7 +63,7 @@ describe('OutlinePlugin', () => {
     const plugin = new OutlinePlugin({ resolution: 10 });
     cursor.use(plugin);
 
-    (cursor as any).outlineCircle('#target', { duration: 1000 });
+    cursor.outlineCircle('#target', { duration: 1000 });
     
     // Yarı yolda yok et
     setTimeout(() => {
