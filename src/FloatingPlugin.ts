@@ -6,7 +6,9 @@ import {
   shift,
   type Middleware,
   type Placement,
+  type ReferenceElement,
   type Strategy,
+  type VirtualElement,
 } from '@floating-ui/dom';
 import type {
   CursorPlugin,
@@ -15,10 +17,7 @@ import type {
   SayPositioner,
   SayPositionerContext,
 } from '@cursor.js/core';
-import type {
-  WaitForUserPositioner,
-  WaitForUserPositionerContext,
-} from './WaitForUserPlugin';
+import type { WaitForUserPositioner, WaitForUserPositionerContext } from './WaitForUserPlugin';
 
 export interface FloatingPositionerOptions {
   /** Preferred panel placement relative to the cursor. Default is "bottom-start". */
@@ -83,7 +82,10 @@ export class FloatingPlugin implements CursorPlugin {
 export function createFloatingSayPositioner(
   options: FloatingPositionerOptions = {},
 ): SayPositioner {
-  return createFloatingElementPositioner(options, (context: SayPositionerContext) => context.bubbleElement);
+  return createFloatingElementPositioner(
+    options,
+    (context: SayPositionerContext) => context.bubbleElement,
+  );
 }
 
 export function createFloatingPromptPositioner(
@@ -137,23 +139,28 @@ function resolveFeatureOptions(
   };
 }
 
-function createFloatingElementPositioner<TContext extends { cursorElement: HTMLElement }>(
-  options: FloatingPositionerOptions,
-  getFloatingElement: (context: TContext) => HTMLElement,
-) {
+function createFloatingElementPositioner<
+  TContext extends {
+    cursorElement: HTMLElement;
+    targetElement?: HTMLElement | null;
+    targetPadding?: number;
+  },
+>(options: FloatingPositionerOptions, getFloatingElement: (context: TContext) => HTMLElement) {
   const placement = options.placement ?? 'bottom-start';
   const strategy = options.strategy ?? 'fixed';
-  const middleware = options.middleware ?? createMiddleware(options);
 
   return (context: TContext) => {
     const floatingElement = getFloatingElement(context);
+    const hasTarget = Boolean(context.targetElement);
+    const referenceElement = getReferenceElement(context);
+    const middleware = options.middleware ?? createMiddleware(options, hasTarget);
 
     floatingElement.style.position = strategy;
     floatingElement.style.bottom = '';
     floatingElement.style.transform = '';
 
     const update = () => {
-      void computePosition(context.cursorElement, floatingElement, {
+      void computePosition(referenceElement, floatingElement, {
         placement,
         strategy,
         middleware,
@@ -171,13 +178,52 @@ function createFloatingElementPositioner<TContext extends { cursorElement: HTMLE
       return;
     }
 
-    return autoUpdate(context.cursorElement, floatingElement, update);
+    return autoUpdate(referenceElement, floatingElement, update);
   };
 }
 
-function createMiddleware(options: FloatingPositionerOptions): Middleware[] {
+function getReferenceElement(context: {
+  cursorElement: HTMLElement;
+  targetElement?: HTMLElement | null;
+  targetPadding?: number;
+}): ReferenceElement {
+  if (!context.targetElement) {
+    return context.cursorElement;
+  }
+
+  const padding = context.targetPadding ?? 0;
+
+  if (padding <= 0) {
+    return context.targetElement;
+  }
+
+  const virtualReference: VirtualElement = {
+    contextElement: context.targetElement,
+    getBoundingClientRect: () => {
+      const rect = context.targetElement!.getBoundingClientRect();
+
+      return {
+        x: rect.x - padding,
+        y: rect.y - padding,
+        left: rect.left - padding,
+        top: rect.top - padding,
+        right: rect.right + padding,
+        bottom: rect.bottom + padding,
+        width: rect.width + padding * 2,
+        height: rect.height + padding * 2,
+      };
+    },
+  };
+
+  return virtualReference;
+}
+
+function createMiddleware(options: FloatingPositionerOptions, hasTarget = false): Middleware[] {
   const middleware: Middleware[] = [
-    offset({ mainAxis: options.offset ?? 8, crossAxis: options.crossAxisOffset ?? 8 }),
+    offset({
+      mainAxis: options.offset ?? 8,
+      crossAxis: options.crossAxisOffset ?? (hasTarget ? 0 : 8),
+    }),
   ];
   const padding = options.padding ?? 8;
 
