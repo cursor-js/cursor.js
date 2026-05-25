@@ -16,18 +16,10 @@ jobs:
       pull-requests: write
       id-token: write
     steps:
-      - name: Checkout cursor.js Monorepo
-        uses: actions/checkout@v4
-        with:
-          repository: cursor-js/cursor.js
-          fetch-depth: 0
-          path: workspace
-
-      - name: Checkout Pro Repo
+      - name: Checkout Repo
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          path: workspace/packages/pro
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v3
@@ -38,19 +30,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: workspace/pnpm-lock.yaml
-
-      - name: Install Dependencies
-        working-directory: workspace
-        run: pnpm install --no-frozen-lockfile
 
       - name: Create Release Pull Request
         id: changesets
         uses: changesets/action@v1
         with:
-          cwd: workspace/packages/pro
-          version: pnpm version-packages
+          version: pnpm dlx @changesets/cli@2.30.0 version
           commit: 'chore(release): version packages'
           title: 'chore(release): version packages'
           createGithubReleases: false
