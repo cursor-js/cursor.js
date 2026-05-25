@@ -2,7 +2,14 @@ import type { Cursor, CursorPlugin } from '@cursor.js/core';
 import { SpotlightPlugin, type SpotlightOptions } from './SpotlightPlugin';
 
 export type WaitForUserReason = 'event' | 'predicate' | 'manual' | 'timeout' | 'cancel';
-export type WaitForUserEvent = 'click' | 'dblclick' | 'input' | 'change' | 'submit' | 'keydown' | string;
+export type WaitForUserEvent =
+  | 'click'
+  | 'dblclick'
+  | 'input'
+  | 'change'
+  | 'submit'
+  | 'keydown'
+  | string;
 export type WaitForUserPosition = 'cursor' | 'bottom' | 'center' | 'subtitle';
 
 export interface WaitForUserResult {
@@ -62,6 +69,8 @@ export interface WaitForUserOptions {
 export interface WaitForUserPositionerContext {
   cursor: Cursor;
   cursorElement: HTMLElement;
+  targetElement: HTMLElement | null;
+  targetPadding: number;
   overlayElement: HTMLElement;
   panelElement: HTMLElement;
   position: WaitForUserPosition;
@@ -96,6 +105,8 @@ interface ActiveWaitSession {
 }
 
 const DEFAULT_POLL_INTERVAL = 50;
+const PANEL_TARGET_GAP = 14;
+const PANEL_VIEWPORT_PADDING = 16;
 
 export class WaitForUserPlugin implements CursorPlugin {
   name = 'wait-for-user';
@@ -142,10 +153,10 @@ export class WaitForUserPlugin implements CursorPlugin {
       options.showOverlay ??
       Boolean(
         options.message ||
-          options.resumeLabel ||
-          options.cancelLabel ||
-          options.spotlight ||
-          options.backdrop,
+        options.resumeLabel ||
+        options.cancelLabel ||
+        options.spotlight ||
+        options.backdrop,
       );
     const pollInterval = options.pollInterval ?? DEFAULT_POLL_INTERVAL;
     const overlayElement = showOverlay ? this.createOverlay(options) : null;
@@ -308,22 +319,26 @@ export class WaitForUserPlugin implements CursorPlugin {
           panelElement,
           position,
           options,
+          targetPadding,
+          getTarget,
           positioner,
-        ).then(
-          (cleanup) => {
-            positionCleanup = cleanup;
+        ).then((cleanup) => {
+          positionCleanup = cleanup;
 
-            if (position === 'cursor' && !positioner) {
-              const updateCursorPanel = () => {
-                if (resolved) return;
+          if ((position === 'cursor' || getTarget()) && !positioner) {
+            const updatePanel = () => {
+              if (resolved) return;
+              if (position === 'cursor' && !getTarget()) {
                 this.positionCursorPanel(cursor, panelElement);
-                cursorTrackingTimerId = setTimeout(updateCursorPanel, 16);
-              };
+              } else {
+                this.positionTargetPanel(getTarget(), panelElement, targetPadding);
+              }
+              cursorTrackingTimerId = setTimeout(updatePanel, 16);
+            };
 
-              updateCursorPanel();
-            }
-          },
-        );
+            updatePanel();
+          }
+        });
       }
 
       if (options.predicate) {
@@ -495,12 +510,16 @@ export class WaitForUserPlugin implements CursorPlugin {
     panelElement: HTMLElement,
     position: WaitForUserPosition,
     options: WaitForUserOptions,
+    targetPadding: number,
+    getTarget: () => HTMLElement | null,
     positioner?: WaitForUserPositioner,
   ): Promise<WaitForUserPositionerCleanup | null> {
     if (positioner) {
       const cleanup = await positioner({
         cursor,
         cursorElement: cursor.cursor.el,
+        targetElement: getTarget(),
+        targetPadding,
         overlayElement,
         panelElement,
         position,
@@ -518,6 +537,12 @@ export class WaitForUserPlugin implements CursorPlugin {
 
     if (position === 'cursor') {
       this.positionCursorPanel(cursor, panelElement);
+      return null;
+    }
+
+    const target = getTarget();
+    if (target) {
+      this.positionTargetPanel(target, panelElement, targetPadding);
       return null;
     }
 
@@ -571,6 +596,36 @@ export class WaitForUserPlugin implements CursorPlugin {
     });
   }
 
+  private positionTargetPanel(
+    target: HTMLElement | null,
+    panelElement: HTMLElement,
+    targetPadding = 0,
+  ) {
+    if (!target) return;
+
+    const targetRect = target.getBoundingClientRect();
+    const panelRect = panelElement.getBoundingClientRect();
+    const maxWidth = Math.min(420, window.innerWidth - PANEL_VIEWPORT_PADDING * 2);
+    const width = Math.min(panelRect.width || 260, maxWidth);
+    const minLeft = PANEL_VIEWPORT_PADDING;
+    const maxLeft = window.innerWidth - width - PANEL_VIEWPORT_PADDING;
+    const left = this.clamp(targetRect.left - targetPadding, minLeft, maxLeft);
+    const belowTop = targetRect.bottom + PANEL_TARGET_GAP;
+    const aboveTop = targetRect.top - panelRect.height - PANEL_TARGET_GAP;
+    const hasRoomBelow = belowTop + panelRect.height <= window.innerHeight - PANEL_VIEWPORT_PADDING;
+    const top = hasRoomBelow ? belowTop : Math.max(PANEL_VIEWPORT_PADDING, aboveTop);
+
+    Object.assign(panelElement.style, {
+      position: 'fixed',
+      left: `${left}px`,
+      top: `${top}px`,
+      bottom: '',
+      width: `${width}px`,
+      maxWidth: `calc(100vw - ${PANEL_VIEWPORT_PADDING * 2}px)`,
+      transform: '',
+    });
+  }
+
   private createButton(label: string, variant: 'primary' | 'secondary'): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
@@ -604,10 +659,7 @@ export class WaitForUserPlugin implements CursorPlugin {
     return plugin instanceof SpotlightPlugin ? plugin : null;
   }
 
-  private getSpotlightOptions(
-    options: WaitForUserOptions,
-    padding: number,
-  ): SpotlightOptions {
+  private getSpotlightOptions(options: WaitForUserOptions, padding: number): SpotlightOptions {
     return {
       backdrop: options.backdrop ?? options.spotlight ?? true,
       padding,

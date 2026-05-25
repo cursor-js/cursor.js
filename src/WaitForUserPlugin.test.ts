@@ -252,10 +252,80 @@ describe('WaitForUserPlugin', () => {
     expect(spotlight?.style.width).toBe('140px');
     expect(spotlight?.style.height).toBe('70px');
 
-    document
-      .querySelector<HTMLButtonElement>('.cursor-js-wait-for-user-panel button')
-      ?.click();
+    document.querySelector<HTMLButtonElement>('.cursor-js-wait-for-user-panel button')?.click();
     await cursor;
+  });
+
+  it('positions the overlay panel below the target without covering it', async () => {
+    document.body.innerHTML = '<button id="target">Target</button>';
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 800 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 600 });
+
+    const target = document.querySelector<HTMLElement>('#target');
+    expect(target).not.toBeNull();
+
+    target!.getBoundingClientRect = () =>
+      ({
+        left: 320,
+        top: 120,
+        right: 440,
+        bottom: 160,
+        width: 120,
+        height: 40,
+        x: 320,
+        y: 120,
+        toJSON: () => {},
+      }) as DOMRect;
+
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains('cursor-js-wait-for-user-panel')) {
+          return {
+            left: 0,
+            top: 0,
+            right: 260,
+            bottom: 90,
+            width: 260,
+            height: 90,
+            x: 0,
+            y: 0,
+            toJSON: () => {},
+          } as DOMRect;
+        }
+
+        return {
+          left: 0,
+          top: 0,
+          right: 0,
+          bottom: 0,
+          width: 0,
+          height: 0,
+          x: 0,
+          y: 0,
+          toJSON: () => {},
+        } as DOMRect;
+      });
+
+    cursor.use(new SpotlightPlugin());
+    cursor.waitForUser({
+      target: '#target',
+      message: 'Submit your feedback to finish the demo.',
+      resumeLabel: 'Continue',
+      spotlight: true,
+      backdrop: true,
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    const panel = document.querySelector<HTMLElement>('.cursor-js-wait-for-user-panel');
+    expect(panel).not.toBeNull();
+    expect(panel?.style.top).toBe('174px');
+    expect(panel?.style.left).toBe('308px');
+
+    panel?.querySelector('button')?.click();
+    await cursor;
+    rectSpy.mockRestore();
   });
 
   it('warns when spotlight is requested without SpotlightPlugin', async () => {
@@ -278,6 +348,8 @@ describe('WaitForUserPlugin', () => {
 
   it('uses the floating provider positioner when installed', async () => {
     const cleanup = vi.fn();
+    document.body.innerHTML = '<button id="target">Target</button>';
+
     const positioner = vi.fn(({ panelElement }) => {
       panelElement.style.left = '56px';
       panelElement.style.top = '78px';
@@ -286,6 +358,7 @@ describe('WaitForUserPlugin', () => {
 
     cursor.use(new FloatingProviderPlugin(positioner) as any);
     cursor.waitForUser({
+      target: '#target',
       message: 'Floating provider wait',
       resumeLabel: 'Continue',
     });
@@ -294,6 +367,10 @@ describe('WaitForUserPlugin', () => {
 
     const panel = document.querySelector<HTMLElement>('.cursor-js-wait-for-user-panel');
     expect(positioner).toHaveBeenCalledOnce();
+    expect(positioner.mock.calls[0]?.[0].targetElement).toBe(
+      document.querySelector<HTMLElement>('#target'),
+    );
+    expect(positioner.mock.calls[0]?.[0].targetPadding).toBe(12);
     expect(panel?.style.left).toBe('56px');
     expect(panel?.style.top).toBe('78px');
 

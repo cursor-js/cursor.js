@@ -51,6 +51,124 @@ describe('GeminiTTSPlugin', () => {
     expect(plugin.name).toBe('gemini-tts');
   });
 
+  it('queues TTS playback by default', async () => {
+    const audioInstances: Array<{
+      src: string;
+      paused: boolean;
+      onended: (() => void) | null;
+      onerror: ((e: Event | string) => void) | null;
+      play: () => Promise<void>;
+      pause: () => void;
+    }> = [];
+
+    globalThis.Audio = class {
+      public src: string;
+      public onended: (() => void) | null = null;
+      public onerror: ((e: Event | string) => void) | null = null;
+      public paused = true;
+
+      constructor(src: string) {
+        this.src = src;
+        audioInstances.push(this);
+      }
+
+      play() {
+        this.paused = false;
+        return Promise.resolve();
+      }
+
+      pause() {
+        this.paused = true;
+      }
+    } as typeof Audio;
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+    }) as typeof fetch;
+
+    const plugin = new GeminiTTSPlugin({
+      speaker: 'pablo',
+      style: 'default',
+      model: 'models/gemini-1.5-pro',
+      language: 'en-US',
+    });
+    cursor.use(plugin);
+
+    await cursor.emitAsync('speech_requested', 'first line');
+    expect(audioInstances).toHaveLength(1);
+    expect(audioInstances[0].paused).toBe(false);
+
+    let secondStarted = false;
+    const secondEmit = cursor.emitAsync('speech_requested', 'second line').then(() => {
+      secondStarted = true;
+    });
+
+    await Promise.resolve();
+
+    expect(secondStarted).toBe(false);
+    expect(audioInstances).toHaveLength(1);
+
+    audioInstances[0].paused = true;
+    audioInstances[0].onended?.();
+    await secondEmit;
+
+    expect(secondStarted).toBe(true);
+    expect(audioInstances).toHaveLength(2);
+    expect(audioInstances[1].paused).toBe(false);
+  });
+
+  it('can interrupt active TTS playback when configured', async () => {
+    const audioInstances: Array<{
+      src: string;
+      paused: boolean;
+      onended: (() => void) | null;
+      onerror: ((e: Event | string) => void) | null;
+      play: () => Promise<void>;
+      pause: () => void;
+    }> = [];
+
+    globalThis.Audio = class {
+      public src: string;
+      public onended: (() => void) | null = null;
+      public onerror: ((e: Event | string) => void) | null = null;
+      public paused = true;
+
+      constructor(src: string) {
+        this.src = src;
+        audioInstances.push(this);
+      }
+
+      play() {
+        this.paused = false;
+        return Promise.resolve();
+      }
+
+      pause() {
+        this.paused = true;
+      }
+    } as typeof Audio;
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+    }) as typeof fetch;
+
+    const plugin = new GeminiTTSPlugin({
+      mode: 'interrupt',
+      speaker: 'pablo',
+      style: 'default',
+      model: 'models/gemini-1.5-pro',
+      language: 'en-US',
+    });
+    cursor.use(plugin);
+
+    await cursor.emitAsync('speech_requested', 'first line');
+    await cursor.emitAsync('speech_requested', 'second line');
+
+    expect(audioInstances).toHaveLength(2);
+    expect(audioInstances[0].paused).toBe(true);
+    expect(audioInstances[1].paused).toBe(false);
+  });
+
   it('should play cached audio directly from the CDN when it exists', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -137,7 +255,9 @@ describe('GeminiTTSPlugin', () => {
     cursor.use(plugin);
 
     const playSpy = vi.spyOn(globalThis.Audio.prototype, 'play');
-    const emitPromise = cursor.emitAsync('speech_requested', 'Hello tests', { waitUntilFinished: true });
+    const emitPromise = cursor.emitAsync('speech_requested', 'Hello tests', {
+      waitUntilFinished: true,
+    });
 
     await vi.runAllTimersAsync();
     await emitPromise;
