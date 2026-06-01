@@ -1,5 +1,11 @@
 # @cursor.js/pro
 
+## 3.1.0
+
+### Minor Changes
+
+- 0237aef: Queue uncached Gemini TTS narration for dashboard approval, fall back to `SpeechPlugin` when a license key is missing, and show a collapsible notification panel for license and approval actions.
+
 ## 3.0.0
 
 ### Major Changes
