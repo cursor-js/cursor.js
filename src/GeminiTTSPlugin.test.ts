@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { Cursor } from '@cursor.js/core';
+import { Cursor, SpeechPlugin } from '@cursor.js/core';
 import { GeminiTTSPlugin } from './GeminiTTSPlugin';
 
 describe('GeminiTTSPlugin', () => {
@@ -46,6 +46,7 @@ describe('GeminiTTSPlugin', () => {
       style: 'default',
       model: 'models/gemini-1.5-pro',
       language: 'en-US',
+      licenseKey: 'test-license-key',
     });
     cursor.use(plugin);
     expect(plugin.name).toBe('gemini-tts');
@@ -91,6 +92,7 @@ describe('GeminiTTSPlugin', () => {
       style: 'default',
       model: 'models/gemini-1.5-pro',
       language: 'en-US',
+      licenseKey: 'test-license-key',
     });
     cursor.use(plugin);
 
@@ -211,6 +213,7 @@ describe('GeminiTTSPlugin', () => {
       style: 'default',
       model: 'models/gemini-1.5-pro',
       language: 'en-US',
+      licenseKey: 'test-license-key',
     });
     cursor.use(plugin);
 
@@ -222,7 +225,7 @@ describe('GeminiTTSPlugin', () => {
       expect.objectContaining({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: expect.stringContaining('"hash"'),
+        body: expect.stringContaining('"licenseKey":"test-license-key"'),
       }),
     );
     expect(playSpy).toHaveBeenCalledOnce();
@@ -231,9 +234,72 @@ describe('GeminiTTSPlugin', () => {
     );
   });
 
-  it('should wait for generated audio to become available before playing it', async () => {
-    vi.useFakeTimers();
+  it('falls back to SpeechPlugin when CDN audio and the license key are missing', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValueOnce({ ok: false, status: 404 }) as typeof fetch;
 
+    const speechPlugin = new SpeechPlugin();
+    const fallbackSpy = vi.spyOn(speechPlugin, 'speakFallback').mockResolvedValue(undefined);
+    const plugin = new GeminiTTSPlugin({
+      speaker: 'pablo',
+      style: 'default',
+      model: 'models/gemini-1.5-pro',
+      language: 'en-US',
+    });
+    cursor.use(speechPlugin);
+    cursor.use(plugin);
+
+    await cursor.emitAsync('speech_requested', 'Hello fallback');
+
+    expect(globalThis.fetch).toHaveBeenCalledOnce();
+    expect(fallbackSpy).toHaveBeenCalledWith('Hello fallback', undefined);
+    expect(document.getElementById('cursor-js-gemini-tts-missing-license')).not.toBeNull();
+    expect(document.getElementById('cursor-js-gemini-tts-voice-approval')).not.toBeNull();
+    const panel = document.getElementById('cursor-js-gemini-tts-notice-panel');
+    const toggle = document.getElementById('cursor-js-gemini-tts-notice-toggle');
+    expect(panel?.children).toHaveLength(2);
+    expect(document.getElementById('cursor-js-gemini-tts-missing-license')?.style.borderTop).toBe(
+      '1px solid rgb(253, 230, 138)',
+    );
+    expect(panel?.style.display).toBe('none');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+
+    toggle?.click();
+    expect(panel?.style.display).toBe('block');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+
+    toggle?.click();
+    expect(panel?.style.display).toBe('none');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('waits for dashboard approval when the API queues an uncached voice', async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 404 })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 202,
+        json: async () => ({ hash: 'queued-hash', status: 'pending' }),
+      }) as typeof fetch;
+
+    const plugin = new GeminiTTSPlugin({
+      speaker: 'pablo',
+      style: 'default',
+      model: 'models/gemini-1.5-pro',
+      language: 'en-US',
+      licenseKey: 'test-license-key',
+    });
+    cursor.use(plugin);
+
+    const playSpy = vi.spyOn(globalThis.Audio.prototype, 'play');
+    await cursor.emitAsync('speech_requested', 'Approve this voice');
+
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+    expect(playSpy).not.toHaveBeenCalled();
+    expect(document.getElementById('cursor-js-gemini-tts-voice-approval')).not.toBeNull();
+  });
+
+  it('should wait for generated audio to become available before playing it', async () => {
     const generatedUrl = 'https://cdn.cursorjs.com/voices/generated.wav';
     globalThis.fetch = vi
       .fn()
@@ -251,16 +317,12 @@ describe('GeminiTTSPlugin', () => {
       style: 'default',
       model: 'models/gemini-1.5-pro',
       language: 'en-US',
+      licenseKey: 'test-license-key',
     });
     cursor.use(plugin);
 
     const playSpy = vi.spyOn(globalThis.Audio.prototype, 'play');
-    const emitPromise = cursor.emitAsync('speech_requested', 'Hello tests', {
-      waitUntilFinished: true,
-    });
-
-    await vi.runAllTimersAsync();
-    await emitPromise;
+    await cursor.emitAsync('speech_requested', 'Hello tests');
 
     expect(globalThis.fetch).toHaveBeenNthCalledWith(
       3,
