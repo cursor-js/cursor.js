@@ -1,4 +1,4 @@
-import type { Cursor } from '@cursor.js/core';
+import { SpeechPlugin, type Cursor } from '@cursor.js/core';
 
 export type GeminiTTSMode = 'queue' | 'interrupt' | 'overlap';
 
@@ -71,6 +71,17 @@ export class GeminiTTSPlugin {
     | ((text: string, options?: SpeechRequestOptions) => Promise<void>)
     | null = null;
 
+  private static readonly NOTICE_CONFIG = {
+    'missing-license': {
+      href: 'https://www.cursorjs.com/docs/plugins/geminitts#license-key',
+      label: 'Gemini TTS license key required. Open the setup guide.',
+    },
+    'voice-approval': {
+      href: 'https://www.cursorjs.com/dashboard/gemini-tts#voice-approval',
+      label: 'Gemini TTS voice approval required. Open the dashboard.',
+    },
+  } as const;
+
   constructor(options: GeminiTTSOptions) {
     const apiEndpoint =
       options.apiEndpoint ??
@@ -93,7 +104,7 @@ export class GeminiTTSPlugin {
       this.showLoadingIndicator(cursor);
 
       try {
-        const url = await this.fetchAudio(text);
+        const url = await this.fetchAudio(text, options);
         this.hideLoadingIndicator(cursor);
 
         if (!url) return;
@@ -118,13 +129,21 @@ export class GeminiTTSPlugin {
     cursor.on('speech_requested', this.speechRequestedHandler);
   }
 
-  private async fetchAudio(text: string): Promise<string> {
+  private async fetchAudio(text: string, options?: SpeechRequestOptions): Promise<string> {
     const payload = this.createHashPayload(text);
     const hash = await GeminiTTSPlugin.createHash(payload);
     const cdnUrl = `${this.options.cdnBaseUrl.replace(/\/$/, '')}/${hash}.wav`;
 
     if (await this.audioExists(cdnUrl)) {
       return cdnUrl;
+    }
+
+    this.showNotice('voice-approval');
+
+    if (!this.options.licenseKey) {
+      this.showNotice('missing-license');
+      await this.speakWithFallback(text, options);
+      return '';
     }
 
     const response = await fetch(this.options.apiEndpoint, {
@@ -142,6 +161,10 @@ export class GeminiTTSPlugin {
     }
 
     const data: unknown = await response.json();
+    if (GeminiTTSPlugin.isTTSPendingResponse(data)) {
+      return '';
+    }
+
     if (GeminiTTSPlugin.isTTSResponse(data)) {
       await this.waitForAudioAvailability(data.url);
       return this.withCacheBypass(data.url);
@@ -149,6 +172,133 @@ export class GeminiTTSPlugin {
 
     await this.waitForAudioAvailability(cdnUrl);
     return this.withCacheBypass(cdnUrl);
+  }
+
+  private async speakWithFallback(text: string, options?: SpeechRequestOptions): Promise<void> {
+    const speechPlugin = this.cursor?.getPlugin('speech');
+
+    if (speechPlugin instanceof SpeechPlugin) {
+      await speechPlugin.speakFallback(text, options);
+    }
+  }
+
+  private showNotice(type: keyof typeof GeminiTTSPlugin.NOTICE_CONFIG) {
+    if (typeof document === 'undefined') return;
+
+    const id = `cursor-js-gemini-tts-${type}`;
+    if (document.getElementById(id)) return;
+
+    const config = GeminiTTSPlugin.NOTICE_CONFIG[type];
+    const containerId = 'cursor-js-gemini-tts-notices';
+    let container = document.getElementById(containerId);
+
+    if (!container) {
+      container = document.createElement('div');
+      container.id = containerId;
+      container.setAttribute('role', 'status');
+      container.setAttribute('aria-live', 'polite');
+      container.style.position = 'fixed';
+      container.style.right = '20px';
+      container.style.bottom = '20px';
+      container.style.zIndex = '2147483647';
+      container.style.display = 'flex';
+      container.style.flexDirection = 'column';
+      container.style.alignItems = 'flex-end';
+      container.style.gap = '8px';
+      container.style.fontFamily = 'system-ui, sans-serif';
+
+      const panel = document.createElement('div');
+      panel.id = 'cursor-js-gemini-tts-notice-panel';
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-label', 'Gemini TTS notifications');
+      panel.style.display = 'none';
+      panel.style.width = 'min(360px, calc(100vw - 40px))';
+      panel.style.overflow = 'hidden';
+      panel.style.border = '1px solid #f59e0b';
+      panel.style.borderRadius = '8px';
+      panel.style.background = '#fffbeb';
+      panel.style.boxShadow = '0 10px 24px rgba(0, 0, 0, 0.16)';
+
+      const toggle = document.createElement('button');
+      toggle.id = 'cursor-js-gemini-tts-notice-toggle';
+      toggle.type = 'button';
+      toggle.title = 'Open Gemini TTS notifications';
+      toggle.setAttribute('aria-label', 'Open Gemini TTS notifications');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-controls', panel.id);
+      toggle.textContent = '!';
+      toggle.style.display = 'flex';
+      toggle.style.width = '42px';
+      toggle.style.height = '42px';
+      toggle.style.cursor = 'pointer';
+      toggle.style.alignItems = 'center';
+      toggle.style.justifyContent = 'center';
+      toggle.style.border = '1px solid #f59e0b';
+      toggle.style.borderRadius = '9999px';
+      toggle.style.background = '#fffbeb';
+      toggle.style.color = '#92400e';
+      toggle.style.fontSize = '20px';
+      toggle.style.fontWeight = '700';
+      toggle.style.boxShadow = '0 6px 18px rgba(0, 0, 0, 0.16)';
+
+      toggle.addEventListener('click', () => {
+        const expanded = toggle.getAttribute('aria-expanded') === 'true';
+        const nextExpanded = !expanded;
+        toggle.setAttribute('aria-expanded', String(nextExpanded));
+        toggle.title = nextExpanded
+          ? 'Close Gemini TTS notifications'
+          : 'Open Gemini TTS notifications';
+        toggle.setAttribute('aria-label', toggle.title);
+        panel.style.display = nextExpanded ? 'block' : 'none';
+      });
+
+      container.append(panel, toggle);
+      document.body.appendChild(container);
+    }
+
+    const panel = document.getElementById('cursor-js-gemini-tts-notice-panel');
+    if (!panel) return;
+
+    const notice = document.createElement('a');
+    notice.id = id;
+    notice.href = config.href;
+    notice.target = '_blank';
+    notice.rel = 'noreferrer';
+    notice.title = config.label;
+    notice.setAttribute('aria-label', config.label);
+    notice.style.display = 'flex';
+    notice.style.alignItems = 'center';
+    notice.style.gap = '10px';
+    notice.style.padding = '12px 14px';
+    notice.style.color = '#92400e';
+    notice.style.fontSize = '14px';
+    notice.style.fontWeight = '600';
+    notice.style.lineHeight = '1.4';
+    notice.style.textDecoration = 'none';
+
+    const icon = document.createElement('span');
+    icon.textContent = '!';
+    icon.style.display = 'flex';
+    icon.style.width = '22px';
+    icon.style.height = '22px';
+    icon.style.flex = '0 0 auto';
+    icon.style.alignItems = 'center';
+    icon.style.justifyContent = 'center';
+    icon.style.border = '1px solid #f59e0b';
+    icon.style.borderRadius = '9999px';
+    icon.style.fontSize = '14px';
+    icon.style.fontWeight = '700';
+
+    const text = document.createElement('span');
+    text.textContent = config.label;
+
+    notice.append(icon, text);
+
+    if (panel.childElementCount > 0) {
+      notice.style.borderTop = '1px solid #fde68a';
+    }
+
+    panel.appendChild(notice);
   }
 
   private createHashPayload(text: string): TTSHashPayload {
@@ -204,6 +354,12 @@ export class GeminiTTSPlugin {
   private static isTTSResponse(value: unknown): value is { url: string } {
     return (
       typeof value === 'object' && value !== null && 'url' in value && typeof value.url === 'string'
+    );
+  }
+
+  private static isTTSPendingResponse(value: unknown): value is { status: 'pending' } {
+    return (
+      typeof value === 'object' && value !== null && 'status' in value && value.status === 'pending'
     );
   }
 
@@ -324,6 +480,10 @@ export class GeminiTTSPlugin {
     this.playbackQueue = Promise.resolve();
     this.speechRequestedHandler = null;
     this.cursor = null;
+
+    if (typeof document !== 'undefined') {
+      document.getElementById('cursor-js-gemini-tts-notices')?.remove();
+    }
   }
 
   private showLoadingIndicator(cursor: Cursor) {
