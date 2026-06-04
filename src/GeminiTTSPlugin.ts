@@ -87,7 +87,7 @@ export class GeminiTTSPlugin {
       options.apiEndpoint ??
       (typeof window !== 'undefined' && window.location.hostname === 'localhost'
         ? 'http://localhost:3000/api/tts'
-        : 'https://www.cursorjs.com/api/tts');
+        : 'https://cursorjs.com/api/tts');
 
     this.options = {
       mode: 'queue',
