@@ -1,0 +1,58 @@
+{
+  "name": "@cursor.js/pro",
+  "version": "3.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "browser": "dist/cursorjs-pro.global.js",
+  "unpkg": "dist/cursorjs-pro.global.js",
+  "jsdelivr": "dist/cursorjs-pro.global.js",
+  "main": "dist/cursorjs-pro.cjs",
+  "types": "dist/src/index.d.ts",
+  "module": "dist/cursorjs-pro.js",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/cursorjs-pro.js",
+      "require": "./dist/cursorjs-pro.cjs"
+    },
+    "./browser": {
+      "default": "./dist/cursorjs-pro.global.js"
+    },
+    "./cursors": {
+      "types": "./dist/src/cursors.d.ts",
+      "import": "./dist/cursors.js",
+      "require": "./dist/cursors.cjs"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cursor-js/pro.git"
+  },
+  "scripts": {
+    "dev": "vite build --watch",
+    "dev:playground": "vite",
+    "build": "tsc && vite build && vite build -c vite.config.browser.ts",
+    "devtools:snippet": "pnpm build && node ./scripts/generate-devtools-snippet.js",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm build && pnpm pack --pack-destination .artifacts"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.30.0",
+    "@testing-library/dom": "^10.4.1",
+    "jsdom": "^29.0.2",
+    "typescript": "~6.0.3",
+    "vite": "^8.0.10",
+    "vite-plugin-dts": "^4.5.4",
+    "vitest": "^4.1.4"
+  },
+  "peerDependencies": {
+    "@cursor.js/core": "workspace:*",
+    "@floating-ui/dom": "^1.7.6"
+  },
+  "packageManager": "pnpm@9.0.0"
+}
