@@ -14,17 +14,17 @@ The `WaitForUserPlugin` turns Cursor.js into a real handoff engine. Instead of o
 
 ## Installation
 
-The `WaitForUserPlugin` is included in the `@cursor.js/pro` package.
+The `WaitForUserPlugin` is included in the `@cursor.js/plugins` package.
 
 ```bash
-npm install @cursor.js/pro @cursor.js/core
+npm install @cursor.js/plugins @cursor.js/core
 ```
 
 ## Basic Usage
 
 ```typescript
 import { Cursor } from '@cursor.js/core';
-import { SpotlightPlugin, WaitForUserPlugin } from '@cursor.js/pro';
+import { SpotlightPlugin, WaitForUserPlugin } from '@cursor.js/plugins';
 
 const cursor = new Cursor();
 cursor.use(new SpotlightPlugin());
@@ -49,7 +49,7 @@ If you pass a `message`, `WaitForUserPlugin` emits `speech_requested` just like 
 
 ```typescript
 import { Cursor, SpeechPlugin } from '@cursor.js/core';
-import { SpotlightPlugin, WaitForUserPlugin } from '@cursor.js/pro';
+import { SpotlightPlugin, WaitForUserPlugin } from '@cursor.js/plugins';
 
 const cursor = new Cursor();
 cursor.use(new SpeechPlugin());
@@ -70,7 +70,7 @@ If you want to hand control off to another part of your app, keep a reference to
 
 ```typescript
 import { Cursor } from '@cursor.js/core';
-import { SpotlightPlugin, WaitForUserPlugin } from '@cursor.js/pro';
+import { SpotlightPlugin, WaitForUserPlugin } from '@cursor.js/plugins';
 
 const cursor = new Cursor();
 const waitForUser = new WaitForUserPlugin();
@@ -100,6 +100,6 @@ If you want the handoff panel to use Floating UI collision handling, install `Fl
 ## Options
 
 <auto-type-table
-  path="../../../../../packages/pro/src/WaitForUserPlugin.ts"
+  path="../../../../../packages/plugins/src/WaitForUserPlugin.ts"
   name="WaitForUserOptions"
 />

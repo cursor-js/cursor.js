@@ -1,0 +1,381 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Cursor } from '@cursor.js/core';
+import { SpotlightPlugin } from './SpotlightPlugin';
+import { WaitForUserPlugin, type WaitForUserResult } from './WaitForUserPlugin';
+
+class FloatingProviderPlugin {
+  name = 'floating';
+  constructor(private positioner: any) {}
+  install() {}
+  getWaitForUserPositioner() {
+    return this.positioner;
+  }
+}
+
+describe('WaitForUserPlugin', () => {
+  let cursor: Cursor;
+  let plugin: WaitForUserPlugin;
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    cursor = new Cursor();
+    plugin = new WaitForUserPlugin();
+    cursor.use(plugin);
+  });
+
+  afterEach(() => {
+    cursor.destroy();
+    vi.restoreAllMocks();
+  });
+
+  it('installs the waitForUser action onto the cursor', () => {
+    expect(typeof cursor.waitForUser).toBe('function');
+  });
+
+  it('waits for a matching user event before continuing the queue', async () => {
+    document.body.innerHTML = '<button id="confirm">Confirm</button>';
+    const pauseSpy = vi.spyOn(cursor, 'pause');
+    const playSpy = vi.spyOn(cursor, 'play');
+    let continued = false;
+
+    cursor
+      .waitForUser({
+        target: '#confirm',
+        event: 'click',
+        message: 'Click confirm to continue',
+        pauseEffects: true,
+      })
+      .do(() => {
+        continued = true;
+      });
+
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(continued).toBe(false);
+    expect(document.querySelector('.cursor-js-wait-for-user-overlay')).not.toBeNull();
+    expect(pauseSpy).toHaveBeenCalledOnce();
+
+    document.querySelector<HTMLButtonElement>('#confirm')?.click();
+
+    await cursor;
+
+    expect(continued).toBe(true);
+    expect(playSpy).toHaveBeenCalledOnce();
+    expect(document.querySelector('.cursor-js-wait-for-user-overlay')).toBeNull();
+  });
+
+  it('resumes when the predicate becomes true', async () => {
+    let finished = false;
+    const results: WaitForUserResult[] = [];
+
+    cursor
+      .waitForUser({
+        predicate: () => document.body.dataset.ready === 'true',
+        pollInterval: 5,
+        showOverlay: false,
+        onResume: (result) => {
+          results.push(result);
+        },
+      })
+      .do(() => {
+        finished = true;
+      });
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(finished).toBe(false);
+
+    document.body.dataset.ready = 'true';
+
+    await cursor;
+
+    expect(finished).toBe(true);
+    expect(results).toHaveLength(1);
+    expect(results[0]?.reason).toBe('predicate');
+  });
+
+  it('supports manual resume through the plugin instance', async () => {
+    let finished = false;
+
+    cursor
+      .waitForUser({
+        message: 'Review this state and continue manually',
+        resumeLabel: 'Continue',
+      })
+      .do(() => {
+        finished = true;
+      });
+
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(finished).toBe(false);
+
+    plugin.resume({ source: 'manual-test' });
+    await cursor;
+
+    expect(finished).toBe(true);
+  });
+
+  it('emits speech_requested when a message is provided', async () => {
+    const speechHandler = vi.fn(async () => {});
+    cursor.on('speech_requested', speechHandler);
+
+    cursor.waitForUser({
+      message: 'Please confirm this step',
+      timeout: 0,
+      showOverlay: false,
+    });
+
+    await cursor;
+
+    expect(speechHandler).toHaveBeenCalledOnce();
+    expect(speechHandler.mock.calls[0]?.[0]).toBe('Please confirm this step');
+  });
+
+  it('waits for speech playback when waitUntilFinished is enabled', async () => {
+    const events: string[] = [];
+    cursor.on('speech_requested', async () => {
+      events.push('speech-start');
+      await new Promise<void>((resolve) => {
+        setTimeout(() => {
+          events.push('speech-end');
+          resolve();
+        }, 20);
+      });
+    });
+
+    cursor
+      .waitForUser({
+        message: 'Read this fully',
+        waitUntilFinished: true,
+        timeout: 0,
+        showOverlay: false,
+      })
+      .do(() => {
+        events.push('after-wait');
+      });
+
+    await cursor;
+
+    expect(events).toEqual(['speech-start', 'speech-end', 'after-wait']);
+  });
+
+  it('does not emit speech_requested when speak is explicitly false', async () => {
+    const speechHandler = vi.fn(async () => {});
+    cursor.on('speech_requested', speechHandler);
+
+    cursor.waitForUser({
+      message: 'Do not read this aloud',
+      speak: false,
+      timeout: 0,
+      showOverlay: false,
+    });
+
+    await cursor;
+
+    expect(speechHandler).not.toHaveBeenCalled();
+  });
+
+  it('times out and continues with a timeout result', async () => {
+    let finished = false;
+    const results: WaitForUserResult[] = [];
+
+    cursor
+      .waitForUser({
+        timeout: 10,
+        showOverlay: false,
+        onResume: (result) => {
+          results.push(result);
+        },
+      })
+      .do(() => {
+        finished = true;
+      });
+
+    await cursor;
+
+    expect(finished).toBe(true);
+    expect(results).toHaveLength(1);
+    expect(results[0]?.reason).toBe('timeout');
+  });
+
+  it('invokes onCancel when the active session is cancelled', async () => {
+    const onCancel = vi.fn();
+
+    cursor.waitForUser({
+      message: 'Cancel this wait',
+      onCancel,
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    plugin.cancel('cancelled-by-test');
+    await cursor;
+
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(onCancel.mock.calls[0]?.[0]).toMatchObject({
+      reason: 'cancel',
+      value: 'cancelled-by-test',
+    });
+  });
+
+  it('renders a spotlight around the target element', async () => {
+    document.body.innerHTML = '<button id="target">Target</button>';
+    const target = document.querySelector<HTMLElement>('#target');
+    expect(target).not.toBeNull();
+
+    target!.getBoundingClientRect = () =>
+      ({
+        left: 100,
+        top: 60,
+        right: 220,
+        bottom: 110,
+        width: 120,
+        height: 50,
+        x: 100,
+        y: 60,
+        toJSON: () => {},
+      }) as DOMRect;
+
+    cursor.use(new SpotlightPlugin());
+    cursor.waitForUser({
+      target: '#target',
+      showOverlay: true,
+      spotlight: true,
+      backdrop: true,
+      targetPadding: 10,
+      resumeLabel: 'Continue',
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    const spotlight = document.querySelector<HTMLElement>('.cursor-js-spotlight');
+    expect(spotlight).not.toBeNull();
+    expect(spotlight?.style.left).toBe('90px');
+    expect(spotlight?.style.top).toBe('50px');
+    expect(spotlight?.style.width).toBe('140px');
+    expect(spotlight?.style.height).toBe('70px');
+
+    document.querySelector<HTMLButtonElement>('.cursor-js-wait-for-user-panel button')?.click();
+    await cursor;
+  });
+
+  it('positions the overlay panel below the target without covering it', async () => {
+    document.body.innerHTML = '<button id="target">Target</button>';
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 800 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 600 });
+
+    const target = document.querySelector<HTMLElement>('#target');
+    expect(target).not.toBeNull();
+
+    target!.getBoundingClientRect = () =>
+      ({
+        left: 320,
+        top: 120,
+        right: 440,
+        bottom: 160,
+        width: 120,
+        height: 40,
+        x: 320,
+        y: 120,
+        toJSON: () => {},
+      }) as DOMRect;
+
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains('cursor-js-wait-for-user-panel')) {
+          return {
+            left: 0,
+            top: 0,
+            right: 260,
+            bottom: 90,
+            width: 260,
+            height: 90,
+            x: 0,
+            y: 0,
+            toJSON: () => {},
+          } as DOMRect;
+        }
+
+        return {
+          left: 0,
+          top: 0,
+          right: 0,
+          bottom: 0,
+          width: 0,
+          height: 0,
+          x: 0,
+          y: 0,
+          toJSON: () => {},
+        } as DOMRect;
+      });
+
+    cursor.use(new SpotlightPlugin());
+    cursor.waitForUser({
+      target: '#target',
+      message: 'Submit your feedback to finish the demo.',
+      resumeLabel: 'Continue',
+      spotlight: true,
+      backdrop: true,
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    const panel = document.querySelector<HTMLElement>('.cursor-js-wait-for-user-panel');
+    expect(panel).not.toBeNull();
+    expect(panel?.style.top).toBe('174px');
+    expect(panel?.style.left).toBe('308px');
+
+    panel?.querySelector('button')?.click();
+    await cursor;
+    rectSpy.mockRestore();
+  });
+
+  it('warns when spotlight is requested without SpotlightPlugin', async () => {
+    document.body.innerHTML = '<button id="target">Target</button>';
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    cursor.waitForUser({
+      target: '#target',
+      spotlight: true,
+      showOverlay: false,
+      timeout: 0,
+    });
+
+    await cursor;
+
+    expect(warnSpy).toHaveBeenCalledWith(
+      '[WaitForUserPlugin] spotlight/backdrop requested, but SpotlightPlugin is not installed.',
+    );
+  });
+
+  it('uses the floating provider positioner when installed', async () => {
+    const cleanup = vi.fn();
+    document.body.innerHTML = '<button id="target">Target</button>';
+
+    const positioner = vi.fn(({ panelElement }) => {
+      panelElement.style.left = '56px';
+      panelElement.style.top = '78px';
+      return cleanup;
+    });
+
+    cursor.use(new FloatingProviderPlugin(positioner) as any);
+    cursor.waitForUser({
+      target: '#target',
+      message: 'Floating provider wait',
+      resumeLabel: 'Continue',
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    const panel = document.querySelector<HTMLElement>('.cursor-js-wait-for-user-panel');
+    expect(positioner).toHaveBeenCalledOnce();
+    expect(positioner.mock.calls[0]?.[0].targetElement).toBe(
+      document.querySelector<HTMLElement>('#target'),
+    );
+    expect(positioner.mock.calls[0]?.[0].targetPadding).toBe(12);
+    expect(panel?.style.left).toBe('56px');
+    expect(panel?.style.top).toBe('78px');
+
+    panel?.querySelector('button')?.click();
+    await cursor;
+    expect(cleanup).toHaveBeenCalledOnce();
+  });
+});

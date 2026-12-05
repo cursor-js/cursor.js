@@ -1,0 +1,75 @@
+# @cursor.js/plugins
+
+This package was published privately as `@cursor.js/pro` until 3.1.0. The entries below are its history.
+
+## 3.1.0
+
+### Minor Changes
+
+- 0237aef: Queue uncached Gemini TTS narration for dashboard approval, fall back to `SpeechPlugin` when a license key is missing, and show a collapsible notification panel for license and approval actions.
+
+## 3.0.0
+
+### Major Changes
+
+- 270d5e6: feat: replace per-plugin floating wrappers with FloatingPlugin
+
+  Adds a single FloatingPlugin that provides Floating UI positioners for say,
+  prompt, and wait-for-user flows.
+
+  Breaking change:
+
+  - remove FloatingSayPlugin
+  - remove FloatingPromptPlugin
+  - remove FloatingWaitForUserPlugin
+
+  Use FloatingPlugin together with SayPlugin, PromptPlugin, and WaitForUserPlugin
+  instead.
+
+### Minor Changes
+
+- a541a3c: feat: load Gemini TTS audio from the Cursor CDN before falling back to API generation
+- cb10ffe: feat: add FloatingSayPlugin and FloatingPromptPlugin
+
+  Adds Floating UI powered speech bubble and prompt positioning plugins, plus helper positioners for integrating the same behavior into the core plugins directly.
+
+- 8162b49: feat: add ParticlePlugin for emitting minimal scatter particles on click
+- 503adda: feat: add pro cursor catalog exports
+
+  Expose Pro cursor assets through `@cursor.js/pro/cursors` with grouped catalog metadata, configurable presets, and normalized cursor packaging for docs integration.
+
+- da53073: Add TTS playback modes to `GeminiTTSPlugin`, defaulting narration to queued playback so consecutive generated voice lines do not overlap.
+
+  Improve `WaitForUserPlugin` panel positioning so target-based waits render below the target instead of covering it, and expose the resolved target element to FloatingPlugin-backed wait-for-user positioners.
+
+- 0aedb0b: Added OutlinePlugin to draw geometric shapes (circles and underlines) around target elements to draw user attention.
+- 4ebc4f2: feat: add SpotlightPlugin and floating wait-for-user handoff plugins
+
+  Adds SpotlightPlugin for reusable target highlighting, expands WaitForUserPlugin with speech/TTS-aware handoff flows, and introduces FloatingWaitForUserPlugin plus a helper positioner for Floating UI based panel placement.
+
+### Patch Changes
+
+- f0b8098: feat: Add onPause and onResume hooks to GeminiTTSPlugin to halt and continue audio playback on global pause trigger
+- ec9fdef: Fix Gemini TTS CDN availability checks so cached audio playback still works when HEAD responses are unreliable behind a proxied Blob storage setup.
+- 3224d37: fix Gemini TTS plugin cleanup so repeated plugin toggles do not stack duplicate audio playback handlers.
+- 5232050: Change default thickness of TrailPlugin to 7
+- 3eb11f9: fix(tts): utilize https for api endpoint to prevent mixed content
+- 9e4f586: refactor: migrate `GeminiTTSPlugin` from intercepting `SayPlugin.onBeforeSay` to the new `emitAsync` event (`speech_requested`) allowing unified speech triggering from multiple plugins.
+
+## 2.0.0
+
+### Patch Changes
+
+- Updated dependencies [538c76a]
+- Updated dependencies [4b35922]
+- Updated dependencies [8dda5e8]
+  - @cursor.js/core@0.9.0
+
+## 1.0.0
+
+### Patch Changes
+
+- Updated dependencies [538c76a]
+- Updated dependencies [4b35922]
+- Updated dependencies [8dda5e8]
+  - @cursor.js/core@0.9.0

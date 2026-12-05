@@ -21,7 +21,6 @@ Choose one primary type for the branch name and Conventional Commit prefix. If t
 
 ## 2. Create The Branch
 
-- If the task is for `packages/pro`, first `cd packages/pro` and run all git, commit, and changeset operations inside that submodule only.
 - Use the `git-flow-branch-creator` skill to create an appropriate branch from the primary task type.
 - Wait for successful branch creation before implementation.
 - If the worktree already has unrelated user changes, leave them alone and mention them when relevant.

@@ -1,0 +1,62 @@
+{
+  "name": "@cursor.js/plugins",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Extra plugins for cursor.js: trail, particles, outline, spotlight, floating bubbles, wait-for-user steps and cursor themes.",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "browser": "dist/cursorjs-plugins.global.js",
+  "unpkg": "dist/cursorjs-plugins.global.js",
+  "jsdelivr": "dist/cursorjs-plugins.global.js",
+  "main": "dist/cursorjs-plugins.cjs",
+  "types": "dist/src/index.d.ts",
+  "module": "dist/cursorjs-plugins.js",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/cursorjs-plugins.js",
+      "require": "./dist/cursorjs-plugins.cjs"
+    },
+    "./browser": {
+      "default": "./dist/cursorjs-plugins.global.js"
+    },
+    "./cursors": {
+      "types": "./dist/src/cursors.d.ts",
+      "import": "./dist/cursors.js",
+      "require": "./dist/cursors.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cursor-js/cursor.js.git",
+    "directory": "packages/plugins"
+  },
+  "homepage": "https://cursorjs.com",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "tsc && vite build && vite build -c vite.config.browser.ts",
+    "devtools:snippet": "pnpm build && node ./scripts/generate-devtools-snippet.js",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.1",
+    "jsdom": "^29.0.2",
+    "typescript": "~6.0.3",
+    "vite": "^8.0.10",
+    "vite-plugin-dts": "^4.5.4",
+    "vitest": "^4.1.4"
+  },
+  "peerDependencies": {
+    "@cursor.js/core": "workspace:^",
+    "@floating-ui/dom": "^1.7.6"
+  }
+}

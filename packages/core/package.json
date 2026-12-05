@@ -6,7 +6,13 @@
     "provenance": true
   },
   "version": "0.9.0",
+  "description": "A human-like virtual cursor for interactive tutorials, demos, frontend automation and testing, in plain JavaScript.",
+  "license": "MIT",
+  "homepage": "https://cursorjs.com",
   "type": "module",
+  "files": [
+    "dist"
+  ],
   "main": "./dist/cursor.umd.cjs",
   "module": "./dist/cursor.js",
   "types": "./dist/src/index.d.ts",
@@ -16,7 +22,8 @@
       "import": "./dist/cursor.js",
       "require": "./dist/cursor.umd.cjs"
     },
-    "./cursor.css": "./dist/cursor.css"
+    "./cursor.css": "./dist/cursor.css",
+    "./package.json": "./package.json"
   },
   "repository": {
     "type": "git",

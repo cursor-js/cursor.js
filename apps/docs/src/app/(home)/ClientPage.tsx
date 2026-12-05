@@ -28,7 +28,7 @@ import {
   FloatingPlugin,
   SpotlightPlugin,
   WaitForUserPlugin,
-} from '@cursor.js/pro';
+} from '@cursor.js/plugins';
 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

@@ -10,14 +10,14 @@ description: Use one Floating UI provider to position SayPlugin, PromptPlugin, a
 ## Installation
 
 ```bash
-npm install @cursor.js/pro @floating-ui/dom
+npm install @cursor.js/plugins @floating-ui/dom
 ```
 
 ## Basic Usage
 
 ```ts
 import { Cursor, SayPlugin, PromptPlugin } from '@cursor.js/core';
-import { FloatingPlugin, SpotlightPlugin, WaitForUserPlugin } from '@cursor.js/pro';
+import { FloatingPlugin, SpotlightPlugin, WaitForUserPlugin } from '@cursor.js/plugins';
 
 const cursor = new Cursor();
 
@@ -42,7 +42,7 @@ If you only want Floating UI for part of the surface, configure `FloatingPlugin`
 
 ```ts
 import { Cursor, SayPlugin, PromptPlugin } from '@cursor.js/core';
-import { FloatingPlugin } from '@cursor.js/pro';
+import { FloatingPlugin } from '@cursor.js/plugins';
 
 const cursor = new Cursor();
 
@@ -62,7 +62,7 @@ cursor.use(new PromptPlugin());
 
 ```ts
 import { Cursor } from '@cursor.js/core';
-import { FloatingPlugin, SpotlightPlugin, WaitForUserPlugin } from '@cursor.js/pro';
+import { FloatingPlugin, SpotlightPlugin, WaitForUserPlugin } from '@cursor.js/plugins';
 
 const cursor = new Cursor();
 
@@ -85,7 +85,7 @@ If you do not use spotlight or backdrop features, you can skip `SpotlightPlugin`
 
 ```ts
 import { Cursor } from '@cursor.js/core';
-import { FloatingPlugin, WaitForUserPlugin } from '@cursor.js/pro';
+import { FloatingPlugin, WaitForUserPlugin } from '@cursor.js/plugins';
 
 const cursor = new Cursor();
 
@@ -103,7 +103,7 @@ If you want direct control without installing the shared provider, the helper ex
 
 ```ts
 import { Cursor, SayPlugin } from '@cursor.js/core';
-import { createFloatingSayPositioner } from '@cursor.js/pro';
+import { createFloatingSayPositioner } from '@cursor.js/plugins';
 
 const cursor = new Cursor();
 

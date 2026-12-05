@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-Run all commands from the monorepo root unless working inside `packages/pro` (see submodule note below).
+Run all commands from the monorepo root.
 
 ```bash
 pnpm build        # Build all packages via Turborepo
@@ -15,6 +15,7 @@ pnpm format       # Auto-fix formatting
 # Single package
 pnpm --filter @cursor.js/core test
 pnpm --filter @cursor.js/core build
+pnpm --filter @cursor.js/plugins test
 
 # Run a single test file
 pnpm --filter @cursor.js/core test src/core/Cursor.test.ts
@@ -33,16 +34,16 @@ For releases, create a changeset manually (see **Changesets** below) — never r
 
 ## Architecture
 
-This is a **pnpm + Turborepo monorepo** (`packages/*` + `apps/*`). The published library lives in `packages/core`. Two directories are independent Git submodules with their own history and changeset config: `packages/pro` (Pro plugins) and `packages/skills` (agent skills → github.com/cursor-js/skills).
+This is a **pnpm + Turborepo monorepo** (`packages/*` + `apps/*`). Everything is MIT-licensed. The published libraries are `packages/core` (`@cursor.js/core`) and `packages/plugins` (`@cursor.js/plugins`, formerly the private `@cursor.js/pro`). `packages/skills` is an independent Git submodule with its own history (agent skills → github.com/cursor-js/skills).
 
 | Layer | File | Role |
 |---|---|---|
-| Visual | `packages/core/src/core/GhostCursor.ts` | Renders `#virtual-cursor` DOM element, handles scroll/resize |
+| Visual | `packages/core/src/core/GhostCursor.ts` | Renders the cursor element (`position: absolute`, page coordinates); no scroll/resize handling of its own |
 | Engine & Queue | `packages/core/src/core/Cursor.ts` | Chainable promise-based action queue (`.hover()`, `.click()`, `.type()`) |
 | Event Dispatcher | `packages/core/src/core/EventDispatcher.ts` | Dispatches real `MouseEvent`/`Event` classes, synthetic hover via CSS classes |
 | Math | `packages/core/src/core/utils.ts` | Bezier curves, Fitts's Law path generation |
 | Plugin API | `packages/core/src/plugins/` | `CursorPlugin` interface; core plugins: Theme, Indicator, Ripple, ClickSound, Logging, Say, Speech |
-| Pro Plugins | `packages/pro/` | TrailPlugin, GeminiTTSPlugin, ParticlePlugin (submodule) |
+| Extra Plugins | `packages/plugins/` | Trail, Particle, Outline, Spotlight, Floating, WaitForUser, GeminiTTS plugins and cursor themes (`./cursors`); browser global `CursorJsPlugins` |
 | Site & Backend | `apps/docs/` | Next.js 16 app — **not just docs** (see below): fumadocs content, marketing, shadcn registry, better-auth, Postgres, Gemini TTS dashboard/API |
 | Chrome Extension | `apps/chrome-extension/` | MV3 extension built with Vite (`service-worker.ts`, popup, side panel) — demo editor for Cursor.js sequences |
 
@@ -62,24 +63,11 @@ Despite the name, `apps/docs` is the product website **and** its backend: a **Po
 
 **jsdom layout mocking.** In Vitest tests, `getBoundingClientRect` always returns zeros. Always mock it when a test depends on element position.
 
-**TDD for core and pro packages.** Write failing Vitest tests first, then implement until green. TDD is optional for `apps/docs` and `refactor`/`chore`/`style` tasks.
+**TDD for core and plugins packages.** Write failing Vitest tests first, then implement until green. TDD is optional for `apps/docs` and `refactor`/`chore`/`style` tasks.
 
-## Pro Submodule (`packages/pro`)
+## Skills Submodule (`packages/skills`)
 
-`packages/pro` is an independent Git submodule with its own history and changeset config. **All** git operations (branch, commit, push) and changesets for Pro work must be run from inside `packages/pro/`:
-
-```bash
-cd packages/pro
-git checkout -b feat/my-feature
-# ... make changes, run tests ...
-# create changeset manually inside packages/pro/.changeset/
-git add . && git commit -m "feat: ..."
-git push -u origin feat/my-feature
-```
-
-Never use the root monorepo's changeset config for Pro changes.
-
-`packages/skills` is a submodule too — commit changes to it from inside `packages/skills/`, not from the root.
+`packages/skills` is a Git submodule — commit changes to it from inside `packages/skills/`, not from the root. `packages/plugins` is a regular workspace package: use the root git history and the root changeset config for it.
 
 ## Changesets (Versioning)
 

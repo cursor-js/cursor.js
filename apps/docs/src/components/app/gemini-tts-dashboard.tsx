@@ -399,7 +399,7 @@ export function GeminiTTSDashboard({
               <LicenseKeyField licenseKey={activeGeminiLicense.key} />
               <pre className="overflow-x-auto rounded-lg border bg-muted p-4 text-xs leading-6">
                 <code>{`import { Cursor } from '@cursor.js/core';
-import { GeminiTTSPlugin } from '@cursor.js/pro';
+import { GeminiTTSPlugin } from '@cursor.js/plugins';
 
 const cursor = new Cursor();
 
