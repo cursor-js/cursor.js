@@ -33,7 +33,7 @@ import { SITE_VOICE, SITE_VOICE_LANG, siteVoiceProviders } from '@/lib/site-voic
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Info, Gem, Play, Pause, RotateCcw, Copy, Check, Settings } from 'lucide-react';
+import { Info, Play, Pause, RotateCcw, Copy, Check, Settings } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -1157,9 +1157,6 @@ c.move('#btn1')
                               <SettingsAccordionTrigger className="hover:no-underline">
                                 <div className="flex items-center gap-1.5">
                                   Gemini Voice
-                                  <span title="Pro" className="flex items-center">
-                                    <Gem className="w-4 h-4 text-orange-500" />
-                                  </span>
                                   <HoverCard>
                                     <HoverCardTrigger asChild>
                                       <Info className="w-4 h-4 text-muted-foreground hover:text-foreground cursor-pointer" />
@@ -1277,9 +1274,6 @@ c.move('#btn1')
                               <SettingsAccordionTrigger className="hover:no-underline">
                                 <div className="flex items-center gap-1.5">
                                   Floating
-                                  <span title="Pro" className="flex items-center">
-                                    <Gem className="w-4 h-4 text-orange-500" />
-                                  </span>
                                   <HoverCard>
                                     <HoverCardTrigger asChild>
                                       <Info className="w-4 h-4 text-muted-foreground hover:text-foreground cursor-pointer" />
@@ -1325,9 +1319,6 @@ c.move('#btn1')
                               <SettingsAccordionTrigger className="w-full pr-12 hover:no-underline">
                                 <div className="flex items-center gap-1.5">
                                   Outline
-                                  <span title="Pro" className="flex items-center">
-                                    <Gem className="w-4 h-4 text-orange-500" />
-                                  </span>
                                   <HoverCard>
                                     <HoverCardTrigger asChild>
                                       <Info className="w-4 h-4 text-muted-foreground hover:text-foreground cursor-pointer" />
@@ -1372,9 +1363,6 @@ c.move('#btn1')
                               <SettingsAccordionTrigger className="hover:no-underline">
                                 <div className="flex items-center gap-1.5">
                                   Trail
-                                  <span title="Pro" className="flex items-center">
-                                    <Gem className="w-4 h-4 text-orange-500" />
-                                  </span>
                                   <HoverCard>
                                     <HoverCardTrigger asChild>
                                       <Info className="w-4 h-4 text-muted-foreground hover:text-foreground cursor-pointer" />
@@ -1511,9 +1499,6 @@ c.move('#btn1')
                               <SettingsAccordionTrigger className="hover:no-underline">
                                 <div className="flex items-center gap-1.5">
                                   Particle
-                                  <span title="Pro" className="flex items-center">
-                                    <Gem className="w-4 h-4 text-orange-500" />
-                                  </span>
                                   <HoverCard>
                                     <HoverCardTrigger asChild>
                                       <Info className="w-4 h-4 text-muted-foreground hover:text-foreground cursor-pointer" />
@@ -1953,9 +1938,6 @@ c.move('#btn1')
                               <SettingsAccordionTrigger className="hover:no-underline">
                                 <div className="flex items-center gap-1.5">
                                   Spotlight
-                                  <span title="Pro" className="flex items-center">
-                                    <Gem className="w-4 h-4 text-orange-500" />
-                                  </span>
                                   <HoverCard>
                                     <HoverCardTrigger asChild>
                                       <Info className="w-4 h-4 text-muted-foreground hover:text-foreground cursor-pointer" />
@@ -2000,9 +1982,6 @@ c.move('#btn1')
                               <SettingsAccordionTrigger className="hover:no-underline">
                                 <div className="flex items-center gap-1.5">
                                   Wait For User
-                                  <span title="Pro" className="flex items-center">
-                                    <Gem className="w-4 h-4 text-orange-500" />
-                                  </span>
                                   <HoverCard>
                                     <HoverCardTrigger asChild>
                                       <Info className="w-4 h-4 text-muted-foreground hover:text-foreground cursor-pointer" />

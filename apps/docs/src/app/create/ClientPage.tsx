@@ -16,7 +16,7 @@ import {
   Image,
   AudioLines,
   ScanLine,
-  Gem,
+  Flashlight,
   Code,
   ExternalLink,
   Info,
@@ -252,7 +252,6 @@ function SidebarItem({
   icon: Icon,
   activeCategory,
   onClick,
-  isPro,
   hasSwitch,
   switchChecked,
   onSwitchChange,
@@ -264,7 +263,6 @@ function SidebarItem({
   icon: any;
   activeCategory: string;
   onClick: () => void;
-  isPro?: boolean;
   hasSwitch?: boolean;
   switchChecked?: boolean;
   onSwitchChange?: (val: boolean) => void;
@@ -279,16 +277,6 @@ function SidebarItem({
       <div className="flex items-center">
         <Icon className="w-4 h-4 mr-2" />
         <span className="text-sm font-medium">{label}</span>
-        {isPro && (
-          <HoverCard>
-            <HoverCardTrigger asChild>
-              <Gem className="w-3 h-3 ml-2 text-blue-500 cursor-help" />
-            </HoverCardTrigger>
-            <HoverCardContent align="start" className="w-[200px] text-xs">
-              This is a Pro plugin. Available via @cursor.js/plugins.
-            </HoverCardContent>
-          </HoverCard>
-        )}
         {hasDemo && demoUrl && (
           <div onClick={(e) => e.stopPropagation()} className="ml-2 flex items-center">
             <HoverCard openDelay={200} closeDelay={200}>
@@ -344,7 +332,7 @@ export function ClientPage() {
     if (settings.plugins.speech) activeCore.push('SpeechPlugin');
     if (settings.plugins.geminiTts) activeCore.push('SpeechPlugin', 'ttsEndpoint');
 
-    // Pro
+    // @cursor.js/plugins
     if (settings.plugins.trail) activePro.push('TrailPlugin');
     if (settings.plugins.particle) activePro.push('ParticlePlugin');
     if (settings.plugins.outline) activePro.push('OutlinePlugin');
@@ -601,7 +589,6 @@ export function ClientPage() {
             icon={PaintBucket}
             activeCategory={activeCategory}
             onClick={() => setActiveCategory('trail')}
-            isPro
             hasSwitch
             switchChecked={settings.plugins.trail}
             onSwitchChange={(val) =>
@@ -616,7 +603,6 @@ export function ClientPage() {
             icon={Sparkles}
             activeCategory={activeCategory}
             onClick={() => setActiveCategory('particle')}
-            isPro
             hasSwitch
             switchChecked={settings.plugins.particle}
             onSwitchChange={(val) =>
@@ -643,7 +629,6 @@ export function ClientPage() {
             icon={MessageCircleMore}
             activeCategory={activeCategory}
             onClick={() => setActiveCategory('floating')}
-            isPro
             hasSwitch
             switchChecked={settings.plugins.floating}
             onSwitchChange={(val) =>
@@ -669,10 +654,9 @@ export function ClientPage() {
             hasDemo
             demoUrl="/demos/spotlight"
             label="Spotlight"
-            icon={Gem}
+            icon={Flashlight}
             activeCategory={activeCategory}
             onClick={() => setActiveCategory('spotlight')}
-            isPro
             hasSwitch
             switchChecked={settings.plugins.spotlight}
             onSwitchChange={(val) =>
@@ -687,7 +671,6 @@ export function ClientPage() {
             icon={Hand}
             activeCategory={activeCategory}
             onClick={() => setActiveCategory('waitForUser')}
-            isPro
             hasSwitch
             switchChecked={settings.plugins.waitForUser}
             onSwitchChange={(val) =>
@@ -730,7 +713,6 @@ export function ClientPage() {
             icon={ScanLine}
             activeCategory={activeCategory}
             onClick={() => setActiveCategory('outline')}
-            isPro
             hasSwitch
             switchChecked={settings.plugins.outline}
             onSwitchChange={(val) =>
@@ -1089,9 +1071,8 @@ export function ClientPage() {
               className={`space-y-6 ${!settings.plugins.waitForUser ? 'opacity-50 pointer-events-none' : ''}`}
             >
               <div className="text-muted-foreground text-sm">
-                Pro handoff flow for <code>.waitForUser()</code>. Pause the automation and continue
-                only after a real user interaction. Enable Spotlight as well for visual target
-                emphasis.
+                Handoff flow for <code>.waitForUser()</code>. Pause the automation and continue only
+                after a real user interaction. Enable Spotlight as well for visual target emphasis.
               </div>
             </div>
           )}
