@@ -1,4 +1,6 @@
-# @cursor.js/pro
+# @cursor.js/plugins
+
+This package was published privately as `@cursor.js/pro` until 3.1.0. The entries below are its history.
 
 ## 3.1.0
 

@@ -16,7 +16,7 @@ import {
   FloatingPlugin,
   WaitForUserPlugin,
   SpotlightPlugin,
-} from '@cursor.js/pro';
+} from '@cursor.js/plugins';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -545,7 +545,7 @@ export function GeminiTTSDemo() {
 
     async function init() {
       const { Cursor, SayPlugin } = await import('@cursor.js/core');
-      const { GeminiTTSPlugin } = await import('@cursor.js/pro');
+      const { GeminiTTSPlugin } = await import('@cursor.js/plugins');
       if (!isActive) return;
 
       cursor = new Cursor({ speed: 0.8 });

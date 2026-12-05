@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bibataDark, bibataPointer, bibataText, proCursorCatalog } from './cursors';
+import { bibataDark, bibataPointer, bibataText, cursorCatalog } from './cursors';
 
 describe('pro cursors', () => {
   it('creates valid theme cursor items', () => {
@@ -43,9 +43,9 @@ describe('pro cursors', () => {
   });
 
   it('exposes grouped catalog metadata', () => {
-    expect(proCursorCatalog.default.length).toBeGreaterThan(0);
-    expect(proCursorCatalog.pointer.length).toBeGreaterThan(0);
-    expect(proCursorCatalog.text.length).toBeGreaterThan(0);
-    expect(proCursorCatalog.default[0]?.factory.exportName).toBeTruthy();
+    expect(cursorCatalog.default.length).toBeGreaterThan(0);
+    expect(cursorCatalog.pointer.length).toBeGreaterThan(0);
+    expect(cursorCatalog.text.length).toBeGreaterThan(0);
+    expect(cursorCatalog.default[0]?.factory.exportName).toBeTruthy();
   });
 });

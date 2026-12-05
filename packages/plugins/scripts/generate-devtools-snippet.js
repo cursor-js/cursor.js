@@ -5,13 +5,8 @@ import { fileURLToPath } from 'node:url';
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(scriptDir, '..');
 const distDir = resolve(packageRoot, 'dist');
-const proBundlePath = resolve(distDir, 'cursorjs-pro.global.js');
+const pluginsBundlePath = resolve(distDir, 'cursorjs-plugins.global.js');
 const outputPath = resolve(distDir, 'cursorjs-devtools-snippet.js');
-const docsEnvPath = resolve(packageRoot, '..', '..', 'apps', 'docs', '.env');
-const internalDemoKeyNames = [
-  'NEXT_PUBLIC_CURSORJS_INTERNAL_DEMO_LICENSE_KEY',
-  'INTERNAL_GEMINI_TTS_LICENSE_KEY',
-];
 
 function indentBlock(value, spaces) {
   const indent = ' '.repeat(spaces);
@@ -21,32 +16,10 @@ function indentBlock(value, spaces) {
     .join('\n');
 }
 
-function escapeForTemplateLiteral(value) {
-  return value.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('${', '\\${');
-}
-
-function readEnvValue(source, key) {
-  const pattern = new RegExp(`^${key}=([^\\r\\n]*)$`, 'm');
-  const match = source.match(pattern);
-  return match?.[1]?.trim() ?? '';
-}
-
-const proBundle = await readFile(proBundlePath, 'utf8');
-const docsEnv = await readFile(docsEnvPath, 'utf8');
-const embeddedInternalDemoLicenseKey =
-  internalDemoKeyNames.map((key) => readEnvValue(docsEnv, key)).find(Boolean) ?? '';
+const pluginsBundle = await readFile(pluginsBundlePath, 'utf8');
 
 const snippet = `(() => {
   const DEFAULT_CORE_URL = 'https://unpkg.com/@cursor.js/core@latest/dist/cursor.umd.cjs';
-  const INTERNAL_GEMINI_TTS_LICENSE_KEY =
-    window.__CURSOR_INTERNAL_GEMINI_TTS_LICENSE_KEY__ ?? '${escapeForTemplateLiteral(embeddedInternalDemoLicenseKey)}';
-  const DEFAULT_GEMINI_TTS_OPTIONS = {
-    speaker: 'Aoede',
-    style: 'conversational',
-    model: 'gemini-3.1-flash-tts-preview',
-    language: 'en-US',
-    licenseKey: INTERNAL_GEMINI_TTS_LICENSE_KEY,
-  };
 
   function getTrustedScriptUrl(url) {
     if (!window.trustedTypes || typeof window.trustedTypes.createPolicy !== 'function') {
@@ -91,38 +64,32 @@ const snippet = `(() => {
     return window.Cursor;
   }
 
-  function ensureProLoaded() {
-    if (window.CursorJsPro) {
-      return window.CursorJsPro;
+  function ensurePluginsLoaded() {
+    if (window.CursorJsPlugins) {
+      return window.CursorJsPlugins;
     }
 
-${indentBlock(proBundle, 4)}
+${indentBlock(pluginsBundle, 4)}
 
-    if (!window.CursorJsPro) {
-      throw new Error('Cursor Pro loaded, but window.CursorJsPro is still unavailable.');
+    if (!window.CursorJsPlugins) {
+      throw new Error('cursor.js plugins loaded, but window.CursorJsPlugins is still unavailable.');
     }
 
-    return window.CursorJsPro;
+    return window.CursorJsPlugins;
   }
 
-  function installDefaultPlugins(cursor, coreApi, proApi, options = {}) {
+  function installDefaultPlugins(cursor, coreApi, pluginsApi, options = {}) {
     const defaultPlugins = [];
 
     if (options.useDefaultPlugins !== false) {
       defaultPlugins.push(new coreApi.SayPlugin(options.sayPluginOptions));
       defaultPlugins.push(new coreApi.SpeechPlugin(options.speechPluginOptions));
-      defaultPlugins.push(new proApi.TrailPlugin(options.trailPluginOptions));
-      defaultPlugins.push(new proApi.ParticlePlugin(options.particlePluginOptions));
-      defaultPlugins.push(new proApi.OutlinePlugin(options.outlinePluginOptions));
-      defaultPlugins.push(new proApi.SpotlightPlugin(options.spotlightPluginOptions));
-      defaultPlugins.push(new proApi.FloatingPlugin(options.floatingPluginOptions));
-      defaultPlugins.push(new proApi.WaitForUserPlugin(options.waitForUserPluginOptions));
-      defaultPlugins.push(
-        new proApi.GeminiTTSPlugin({
-          ...DEFAULT_GEMINI_TTS_OPTIONS,
-          ...(options.geminiTTSPluginOptions ?? {}),
-        }),
-      );
+      defaultPlugins.push(new pluginsApi.TrailPlugin(options.trailPluginOptions));
+      defaultPlugins.push(new pluginsApi.ParticlePlugin(options.particlePluginOptions));
+      defaultPlugins.push(new pluginsApi.OutlinePlugin(options.outlinePluginOptions));
+      defaultPlugins.push(new pluginsApi.SpotlightPlugin(options.spotlightPluginOptions));
+      defaultPlugins.push(new pluginsApi.FloatingPlugin(options.floatingPluginOptions));
+      defaultPlugins.push(new pluginsApi.WaitForUserPlugin(options.waitForUserPluginOptions));
     }
 
     const extraPlugins = Array.isArray(options.plugins) ? options.plugins : [];
@@ -149,10 +116,10 @@ ${indentBlock(proBundle, 4)}
 
   async function createCursorDemo(options = {}) {
     const coreApi = await ensureCore(options.coreUrl);
-    const proApi = ensureProLoaded();
+    const pluginsApi = ensurePluginsLoaded();
     const cursor = new coreApi.Cursor(options.cursorOptions);
 
-    installDefaultPlugins(cursor, coreApi, proApi, options);
+    installDefaultPlugins(cursor, coreApi, pluginsApi, options);
 
     return createCursorHandle(cursor);
   }
@@ -163,7 +130,7 @@ ${indentBlock(proBundle, 4)}
     if (typeof demo === 'function') {
       await demo(cursor, {
         core: window.Cursor,
-        pro: window.CursorJsPro,
+        plugins: window.CursorJsPlugins,
       });
     }
 
@@ -175,12 +142,11 @@ ${indentBlock(proBundle, 4)}
 
   console.log([
     '[cursor.js] DevTools demo helpers are ready.',
-    '[cursor.js] Default setup installs SayPlugin, SpeechPlugin, and all Pro plugins.',
+    '[cursor.js] Default setup installs SayPlugin, SpeechPlugin, and the @cursor.js/plugins set.',
     'Create a cursor: const cursor = await createCursorDemo();',
     'Run a page-specific demo: await runCursorDemo(async (cursor) => {',
     '  await cursor.say("Hello!").wait(500).move("h1");',
     '});',
-    'Optional Gemini key injection before pasting: window.__CURSOR_INTERNAL_GEMINI_TTS_LICENSE_KEY__ = "your-license-key";',
   ].join('\\n'));
 })();`;
 
@@ -188,8 +154,3 @@ await mkdir(distDir, { recursive: true });
 await writeFile(outputPath, snippet, 'utf8');
 
 console.log(`Created ${outputPath}`);
-console.log(
-  embeddedInternalDemoLicenseKey
-    ? 'Embedded internal Gemini TTS license key from apps/docs/.env.'
-    : 'No internal Gemini TTS license key was found in apps/docs/.env; snippet will require a runtime override.',
-);

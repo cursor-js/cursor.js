@@ -20,17 +20,17 @@ The `OutlinePlugin` helps you focus the user's attention on a specific element b
 
 ## Installation
 
-The `OutlinePlugin` is included in the `@cursor.js/pro` package.
+The `OutlinePlugin` is included in the `@cursor.js/plugins` package.
 
 ```bash
-npm install @cursor.js/pro @cursor.js/core
+npm install @cursor.js/plugins @cursor.js/core
 ```
 
 ## Basic Usage
 
 ```typescript
 import { Cursor } from '@cursor.js/core';
-import { OutlinePlugin } from '@cursor.js/pro';
+import { OutlinePlugin } from '@cursor.js/plugins';
 
 const cursor = new Cursor();
 cursor.use(new OutlinePlugin());
@@ -49,7 +49,7 @@ cursor.outlineUnderline('#my-text', { duration: 1500, loopCount: 2 });
 You can customize the outline behaviors directly during the action or at instantiation:
 
 <auto-type-table
-  path="../../../../../packages/pro/src/OutlinePlugin.ts"
+  path="../../../../../packages/plugins/src/OutlinePlugin.ts"
   name="OutlinePluginOptions"
 />
 

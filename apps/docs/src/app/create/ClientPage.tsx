@@ -43,7 +43,7 @@ import {
   FloatingPlugin,
   SpotlightPlugin,
   WaitForUserPlugin,
-} from '@cursor.js/pro';
+} from '@cursor.js/plugins';
 import { ThemeCursorPicker } from '@/components/app/theme-cursor-picker';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import {
@@ -288,7 +288,7 @@ function SidebarItem({
               <Gem className="w-3 h-3 ml-2 text-blue-500 cursor-help" />
             </HoverCardTrigger>
             <HoverCardContent align="start" className="w-[200px] text-xs">
-              This is a Pro plugin. Available via @cursor.js/pro.
+              This is a Pro plugin. Available via @cursor.js/plugins.
             </HoverCardContent>
           </HoverCard>
         )}
@@ -366,11 +366,11 @@ export function ClientPage() {
 
     const importLines = [`import { ${coreImports.join(', ')} } from '@cursor.js/core';`];
     if (proImports.length > 0) {
-      importLines.push(`import { ${proImports.join(', ')} } from '@cursor.js/pro';`);
+      importLines.push(`import { ${proImports.join(', ')} } from '@cursor.js/plugins';`);
     }
     if (settings.plugins.theme && themeCursorImports.length > 0) {
       importLines.push(
-        `import { ${themeCursorImports.join(', ')} } from '@cursor.js/pro/cursors';`,
+        `import { ${themeCursorImports.join(', ')} } from '@cursor.js/plugins/cursors';`,
       );
     }
 

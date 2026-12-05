@@ -6,13 +6,13 @@ export default defineConfig({
     emptyOutDir: false,
     lib: {
       entry: resolve(import.meta.dirname, 'src/index.ts'),
-      name: 'CursorJsPro',
+      name: 'CursorJsPlugins',
       formats: ['umd'],
     },
     rolldownOptions: {
       external: ['@cursor.js/core'],
       output: {
-        entryFileNames: 'cursorjs-pro.global.js',
+        entryFileNames: 'cursorjs-plugins.global.js',
         globals: {
           '@cursor.js/core': 'Cursor',
         },

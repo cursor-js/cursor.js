@@ -4,7 +4,7 @@ import {
   type ThemePluginCursorFactory,
   type ThemePluginCursorFactoryOptions,
 } from '@cursor.js/core';
-import { proCursorCatalog } from '@cursor.js/pro/cursors';
+import { cursorCatalog } from '@cursor.js/plugins/cursors';
 
 export type CursorSlot = 'default' | 'pointer' | 'text';
 
@@ -133,9 +133,9 @@ const coreCatalog = coreCursorDefinitions.reduce(
 );
 
 export const themeCursorCatalog: Record<CursorSlot, ThemeCursorCatalogEntry[]> = {
-  default: [...coreCatalog.default, ...proCursorCatalog.default.map((entry) => createProCatalogEntry(entry as ProCursorCatalogEntry))],
-  pointer: [...coreCatalog.pointer, ...proCursorCatalog.pointer.map((entry) => createProCatalogEntry(entry as ProCursorCatalogEntry))],
-  text: [...coreCatalog.text, ...proCursorCatalog.text.map((entry) => createProCatalogEntry(entry as ProCursorCatalogEntry))],
+  default: [...coreCatalog.default, ...cursorCatalog.default.map((entry) => createProCatalogEntry(entry as ProCursorCatalogEntry))],
+  pointer: [...coreCatalog.pointer, ...cursorCatalog.pointer.map((entry) => createProCatalogEntry(entry as ProCursorCatalogEntry))],
+  text: [...coreCatalog.text, ...cursorCatalog.text.map((entry) => createProCatalogEntry(entry as ProCursorCatalogEntry))],
 };
 
 export const initialThemeCursorSelection: ThemeCursorSelection = {

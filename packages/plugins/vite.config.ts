@@ -6,10 +6,10 @@ export default defineConfig({
   build: {
     lib: {
       entry: {
-        'cursorjs-pro': resolve(import.meta.dirname, 'src/index.ts'),
+        'cursorjs-plugins': resolve(import.meta.dirname, 'src/index.ts'),
         cursors: resolve(import.meta.dirname, 'src/cursors.ts'),
       },
-      name: 'CursorJsPro',
+      name: 'CursorJsPlugins',
     },
     rolldownOptions: {
       external: ['@cursor.js/core'],
@@ -23,7 +23,7 @@ export default defineConfig({
   plugins: [
     dts({
       tsconfigPath: './tsconfig.json',
-      exclude: ['src/**/*.test.ts', 'src/main.ts', 'src/counter.ts'],
+      exclude: ['src/**/*.test.ts'],
     }),
   ],
 });

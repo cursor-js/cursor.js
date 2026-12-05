@@ -51,12 +51,12 @@ export interface CursorFactory extends CursorFactoryMetadata {
   (options?: CursorFactoryOptions): ThemeCursorItem;
 }
 
-export interface ProCursorCatalogEntry extends CursorFactoryMetadata {
+export interface CursorCatalogEntry extends CursorFactoryMetadata {
   factory: CursorFactory;
   previewHtml: string;
 }
 
-export type ProCursorCatalog = Record<CursorSlot, ProCursorCatalogEntry[]>;
+export type CursorCatalog = Record<CursorSlot, CursorCatalogEntry[]>;
 
 type CursorManifestEntry = {
   exportName: string;
@@ -525,7 +525,7 @@ const factories = Object.fromEntries(
   manifest.map((entry) => [entry.exportName, createCursorFactory(entry)]),
 ) as Record<string, CursorFactory>;
 
-function entryFor(factory: CursorFactory): ProCursorCatalogEntry {
+function entryFor(factory: CursorFactory): CursorCatalogEntry {
   return {
     exportName: factory.exportName,
     label: factory.label,
@@ -564,7 +564,7 @@ export const macosText = factories.macosText;
 export const pcText = factories.pcText;
 export const windows11Text = factories.windows11Text;
 
-export const proCursorCatalog: ProCursorCatalog = {
+export const cursorCatalog: CursorCatalog = {
   default: [
     entryFor(bibataDark),
     entryFor(bibataDik),

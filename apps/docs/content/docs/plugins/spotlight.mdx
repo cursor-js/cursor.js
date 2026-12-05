@@ -14,17 +14,17 @@ The `SpotlightPlugin` is a visual focus layer for Cursor.js Pro. Use it when you
 
 ## Installation
 
-The `SpotlightPlugin` is included in the `@cursor.js/pro` package.
+The `SpotlightPlugin` is included in the `@cursor.js/plugins` package.
 
 ```bash
-npm install @cursor.js/pro @cursor.js/core
+npm install @cursor.js/plugins @cursor.js/core
 ```
 
 ## Basic Usage
 
 ```typescript
 import { Cursor } from '@cursor.js/core';
-import { SpotlightPlugin } from '@cursor.js/pro';
+import { SpotlightPlugin } from '@cursor.js/plugins';
 
 const cursor = new Cursor();
 cursor.use(new SpotlightPlugin());
@@ -42,7 +42,7 @@ await cursor
 
 ```typescript
 import { Cursor } from '@cursor.js/core';
-import { SpotlightPlugin, WaitForUserPlugin } from '@cursor.js/pro';
+import { SpotlightPlugin, WaitForUserPlugin } from '@cursor.js/plugins';
 
 const cursor = new Cursor();
 cursor.use(new SpotlightPlugin());
@@ -52,6 +52,6 @@ cursor.use(new WaitForUserPlugin());
 ## Options
 
 <auto-type-table
-  path="../../../../../packages/pro/src/SpotlightPlugin.ts"
+  path="../../../../../packages/plugins/src/SpotlightPlugin.ts"
   name="SpotlightOptions"
 />

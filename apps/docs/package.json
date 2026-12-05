@@ -13,7 +13,7 @@
     "@base-ui/react": "^1.4.0",
     "@better-auth/drizzle-adapter": "^1.6.11",
     "@cursor.js/core": "workspace:*",
-    "@cursor.js/pro": "workspace:*",
+    "@cursor.js/plugins": "workspace:*",
     "@google/genai": "^1.51.0",
     "@neondatabase/serverless": "^1.1.0",
     "@phosphor-icons/react": "^2.1.10",
