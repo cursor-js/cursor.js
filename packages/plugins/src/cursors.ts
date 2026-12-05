@@ -1,14 +1,10 @@
 import type { ThemeCursorItem } from '@cursor.js/core';
 
 import beamTextSvg from './assets/text-cursors/beam.svg?raw';
-import bibataTextSvg from './assets/text-cursors/bibata.svg?raw';
 import macosTextSvg from './assets/text-cursors/macos.svg?raw';
 import pcTextSvg from './assets/text-cursors/pc.svg?raw';
 import windows11TextSvg from './assets/text-cursors/windows11.svg?raw';
 
-import bibataDarkSvg from './assets/default-cursors/bibataDark.svg?raw';
-import bibataDikSvg from './assets/default-cursors/bibataDik.svg?raw';
-import bibataSmoothSvg from './assets/default-cursors/bibataSmooth.svg?raw';
 import figmaDefaultSvg from './assets/default-cursors/figma.svg?raw';
 import figmaRijitSvg from './assets/default-cursors/figmaRijit.svg?raw';
 import figmaRijitShadowSvg from './assets/default-cursors/figmaRijitShadow.svg?raw';
@@ -20,7 +16,6 @@ import pcRijitSvg from './assets/default-cursors/pcRijit.svg?raw';
 import pcRijitDarkSvg from './assets/default-cursors/pcRijitDark.svg?raw';
 import windows11DefaultSvg from './assets/default-cursors/windows11.svg?raw';
 
-import bibataPointerSvg from './assets/pointer-cursors/bibata.svg?raw';
 import figmaPointerSvg from './assets/pointer-cursors/figma.svg?raw';
 import macosPointerSvg from './assets/pointer-cursors/macos.svg?raw';
 import windows11PointerSvg from './assets/pointer-cursors/windows11.svg?raw';
@@ -234,45 +229,6 @@ function createCursorFactory(entry: CursorManifestEntry): CursorFactory {
 
 const manifest: CursorManifestEntry[] = [
   {
-    exportName: 'bibataDark',
-    label: 'Bibata Dark',
-    slot: 'default',
-    svg: bibataDarkSvg,
-    hotspot: { x: 5, y: 4 },
-    presets: presets(
-      ['default', 'Classic', '#000000', '#ffffff'],
-      ['carbon', 'Carbon', '#101418', '#e5edf5'],
-      ['mint', 'Mint', '#0d9488', '#ecfeff'],
-      ['ember', 'Ember', '#b91c1c', '#fff1f2'],
-    ),
-  },
-  {
-    exportName: 'bibataDik',
-    label: 'Bibata Dik',
-    slot: 'default',
-    svg: bibataDikSvg,
-    hotspot: { x: 98, y: 8 },
-    presets: presets(
-      ['default', 'Mono', '#111111', '#f8fafc'],
-      ['leaf', 'Leaf', '#15803d', '#ecfccb'],
-      ['sunset', 'Sunset', '#ea580c', '#fff7ed'],
-      ['violet', 'Violet', '#6d28d9', '#f5f3ff'],
-    ),
-  },
-  {
-    exportName: 'bibataSmooth',
-    label: 'Bibata Smooth',
-    slot: 'default',
-    svg: bibataSmoothSvg,
-    hotspot: { x: 21, y: 2 },
-    presets: presets(
-      ['default', 'Graphite', '#0f172a', '#f8fafc'],
-      ['ocean', 'Ocean', '#0369a1', '#e0f2fe'],
-      ['berry', 'Berry', '#be185d', '#fdf2f8'],
-      ['forest', 'Forest', '#166534', '#ecfdf5'],
-    ),
-  },
-  {
     exportName: 'figmaCursor',
     label: 'Figma',
     slot: 'default',
@@ -403,19 +359,6 @@ const manifest: CursorManifestEntry[] = [
     ),
   },
   {
-    exportName: 'bibataPointer',
-    label: 'Bibata Pointer',
-    slot: 'pointer',
-    svg: bibataPointerSvg,
-    hotspot: { x: 113, y: 21 },
-    presets: presets(
-      ['default', 'Pointer', '#000000', '#ffffff'],
-      ['leaf', 'Leaf', '#15803d', '#dcfce7'],
-      ['berry', 'Berry', '#be185d', '#fdf2f8'],
-      ['aqua', 'Aqua', '#0891b2', '#ecfeff'],
-    ),
-  },
-  {
     exportName: 'figmaPointer',
     label: 'Figma Pointer',
     slot: 'pointer',
@@ -465,19 +408,6 @@ const manifest: CursorManifestEntry[] = [
       ['terminal', 'Terminal', '#22c55e', '#052e16'],
       ['editor', 'Editor', '#2563eb', '#eff6ff'],
       ['focus', 'Focus', '#7c3aed', '#f5f3ff'],
-    ),
-  },
-  {
-    exportName: 'bibataText',
-    label: 'Bibata Text',
-    slot: 'text',
-    svg: bibataTextSvg,
-    hotspot: 'center',
-    presets: presets(
-      ['default', 'I-Beam', '#111827', '#ffffff'],
-      ['ocean', 'Ocean', '#0f766e', '#ecfeff'],
-      ['rose', 'Rose', '#be185d', '#fdf2f8'],
-      ['amber', 'Amber', '#b45309', '#fffbeb'],
     ),
   },
   {
@@ -539,9 +469,6 @@ function entryFor(factory: CursorFactory): CursorCatalogEntry {
   };
 }
 
-export const bibataDark = factories.bibataDark;
-export const bibataDik = factories.bibataDik;
-export const bibataSmooth = factories.bibataSmooth;
 export const figmaCursor = factories.figmaCursor;
 export const figmaRijit = factories.figmaRijit;
 export const figmaRijitShadow = factories.figmaRijitShadow;
@@ -553,22 +480,17 @@ export const pcRijit = factories.pcRijit;
 export const pcRijitDark = factories.pcRijitDark;
 export const windows11Cursor = factories.windows11Cursor;
 
-export const bibataPointer = factories.bibataPointer;
 export const figmaPointer = factories.figmaPointer;
 export const macosPointer = factories.macosPointer;
 export const windows11Pointer = factories.windows11Pointer;
 
 export const beamText = factories.beamText;
-export const bibataText = factories.bibataText;
 export const macosText = factories.macosText;
 export const pcText = factories.pcText;
 export const windows11Text = factories.windows11Text;
 
 export const cursorCatalog: CursorCatalog = {
   default: [
-    entryFor(bibataDark),
-    entryFor(bibataDik),
-    entryFor(bibataSmooth),
     entryFor(figmaCursor),
     entryFor(figmaRijit),
     entryFor(figmaRijitShadow),
@@ -580,19 +502,6 @@ export const cursorCatalog: CursorCatalog = {
     entryFor(pcRijitDark),
     entryFor(windows11Cursor),
   ],
-  pointer: [
-    entryFor(bibataPointer),
-    entryFor(figmaPointer),
-    entryFor(macosPointer),
-    entryFor(windows11Pointer),
-  ],
-  text: [
-    entryFor(beamText),
-    entryFor(bibataText),
-    entryFor(macosText),
-    entryFor(pcText),
-    entryFor(windows11Text),
-  ],
+  pointer: [entryFor(figmaPointer), entryFor(macosPointer), entryFor(windows11Pointer)],
+  text: [entryFor(beamText), entryFor(macosText), entryFor(pcText), entryFor(windows11Text)],
 };
-
-export const FOO = 'bar';

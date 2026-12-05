@@ -132,3 +132,265 @@ describe('SpeechPlugin', () => {
     expect(speakSpy).toHaveBeenCalledTimes(1);
   });
 });
+
+class FakeAudio {
+  static instances: FakeAudio[] = [];
+  src: string;
+  paused = true;
+  onended: (() => void) | null = null;
+  onerror: ((event: unknown) => void) | null = null;
+
+  constructor(src: string) {
+    this.src = src;
+    FakeAudio.instances.push(this);
+  }
+
+  play() {
+    this.paused = false;
+    return Promise.resolve();
+  }
+
+  pause() {
+    this.paused = true;
+  }
+
+  finish() {
+    this.paused = true;
+    this.onended?.();
+  }
+}
+
+const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+// sha256('{"lang":"tr-TR","options":{"a":1,"style":"warm"},"text":"Merhaba","v":1,"voice":"Kore"}')
+const MERHABA_KEY = '356af088bf80b722f6bcdd28aea1d804cbd53871bcd33aef736426cc161b1fcc';
+
+describe('SpeechPlugin with TTS providers', () => {
+  let cursor: Cursor;
+  const originalCreateObjectURL = URL.createObjectURL;
+  const originalRevokeObjectURL = URL.revokeObjectURL;
+
+  beforeEach(() => {
+    FakeAudio.instances = [];
+    vi.stubGlobal('Audio', FakeAudio);
+    cursor = new Cursor();
+  });
+
+  afterEach(() => {
+    cursor.destroy();
+    vi.unstubAllGlobals();
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
+  });
+
+  it('plays audio from the first provider that returns a source', async () => {
+    const first = vi.fn().mockResolvedValue(null);
+    const second = vi.fn().mockResolvedValue('https://cdn.example.com/hello.mp3');
+    const third = vi.fn().mockResolvedValue('https://cdn.example.com/unused.mp3');
+    const plugin = new SpeechPlugin({ tts: [first, second, third] });
+    const speakSpy = vi.spyOn(plugin as any, 'speak');
+    cursor.use(plugin);
+
+    await cursor.emitAsync('speech_requested', 'Hello');
+
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(third).not.toHaveBeenCalled();
+    expect(FakeAudio.instances.map((audio) => audio.src)).toEqual([
+      'https://cdn.example.com/hello.mp3',
+    ]);
+    expect(speakSpy).not.toHaveBeenCalled();
+  });
+
+  it('passes text, language, voice, per-call speech options and a cache key to providers', async () => {
+    const provider = vi.fn().mockResolvedValue(null);
+    cursor.use(new SpeechPlugin({ tts: provider, lang: 'tr-TR', voice: 'Kore', fallback: false }));
+
+    await cursor.emitAsync('speech_requested', 'Merhaba', {
+      speech: { style: 'warm', a: 1, waitUntilFinished: true },
+    });
+
+    const request = provider.mock.calls[0][0];
+    expect(request).toMatchObject({
+      text: 'Merhaba',
+      lang: 'tr-TR',
+      voice: 'Kore',
+      options: { style: 'warm', a: 1 },
+      key: MERHABA_KEY,
+    });
+    expect(request.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('lets a single call override the voice and language', async () => {
+    const provider = vi.fn().mockResolvedValue(null);
+    cursor.use(new SpeechPlugin({ tts: provider, lang: 'tr-TR', voice: 'Kore', fallback: false }));
+
+    await cursor.emitAsync('speech_requested', 'Hello', {
+      speech: { voice: 'Puck', lang: 'en-GB' },
+    });
+
+    expect(provider.mock.calls[0][0]).toMatchObject({ voice: 'Puck', lang: 'en-GB', options: {} });
+  });
+
+  it('falls back to the browser voice when every provider fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const plugin = new SpeechPlugin({ tts: vi.fn().mockRejectedValue(new Error('offline')) });
+    const speakSpy = vi.spyOn(plugin as any, 'speak').mockResolvedValue(undefined);
+    cursor.use(plugin);
+
+    await cursor.emitAsync('speech_requested', 'Hello');
+
+    expect(speakSpy).toHaveBeenCalledWith('Hello');
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('stays silent when no provider has audio and fallback is false', async () => {
+    const plugin = new SpeechPlugin({ tts: vi.fn().mockResolvedValue(null), fallback: false });
+    const speakSpy = vi.spyOn(plugin as any, 'speak');
+    cursor.use(plugin);
+
+    await cursor.emitAsync('speech_requested', 'Hello');
+
+    expect(speakSpy).not.toHaveBeenCalled();
+    expect(FakeAudio.instances).toHaveLength(0);
+  });
+
+  it('plays Blob and Response results through object URLs and revokes them afterwards', async () => {
+    URL.createObjectURL = vi
+      .fn()
+      .mockReturnValueOnce('blob:first')
+      .mockReturnValueOnce('blob:second');
+    URL.revokeObjectURL = vi.fn();
+    const provider = vi
+      .fn()
+      .mockResolvedValueOnce(new Blob([new Uint8Array([1, 2])], { type: 'audio/mpeg' }))
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([3]), { headers: { 'Content-Type': 'audio/wav' } }),
+      );
+    cursor.use(new SpeechPlugin({ tts: provider }));
+
+    await cursor.emitAsync('speech_requested', 'one');
+    FakeAudio.instances[0].finish();
+    await flush();
+    await cursor.emitAsync('speech_requested', 'two');
+    FakeAudio.instances[1].finish();
+    await flush();
+
+    expect(FakeAudio.instances.map((audio) => audio.src)).toEqual(['blob:first', 'blob:second']);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:first');
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:second');
+  });
+
+  it('marks the cursor element while audio is being fetched', async () => {
+    let resolveAudio: (value: string) => void = () => {};
+    const provider = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          resolveAudio = resolve;
+        }),
+    );
+    cursor.use(new SpeechPlugin({ tts: provider }));
+
+    const pending = cursor.emitAsync('speech_requested', 'Hello');
+    await flush();
+    expect(cursor.cursor.el.classList.contains('cursor-js-tts-loading')).toBe(true);
+
+    resolveAudio('https://cdn.example.com/hello.mp3');
+    await pending;
+    expect(cursor.cursor.el.classList.contains('cursor-js-tts-loading')).toBe(false);
+  });
+
+  it('waits for the audio to end when waitUntilFinished is set', async () => {
+    cursor.use(
+      new SpeechPlugin({ tts: vi.fn().mockResolvedValue('https://cdn.example.com/a.mp3') }),
+    );
+
+    let done = false;
+    const pending = cursor
+      .emitAsync('speech_requested', 'Hello', { waitUntilFinished: true })
+      .then(() => {
+        done = true;
+      });
+    await flush();
+    expect(done).toBe(false);
+
+    FakeAudio.instances[0].finish();
+    await pending;
+    expect(done).toBe(true);
+  });
+
+  it('skips providers when the line is not meant to be spoken', async () => {
+    const provider = vi.fn().mockResolvedValue('https://cdn.example.com/a.mp3');
+    cursor.use(new SpeechPlugin({ tts: provider }));
+
+    await cursor.emitAsync('speech_requested', 'Hello', { speak: false });
+
+    expect(provider).not.toHaveBeenCalled();
+  });
+
+  it('aborts the previous request in interrupt mode', async () => {
+    const signals: AbortSignal[] = [];
+    const provider = vi.fn(({ signal }: { signal: AbortSignal }) => {
+      signals.push(signal);
+      return signals.length === 1 ? new Promise<null>(() => {}) : Promise.resolve(null);
+    });
+    cursor.use(new SpeechPlugin({ tts: provider, mode: 'interrupt', fallback: false }));
+
+    void cursor.emitAsync('speech_requested', 'first');
+    await flush();
+    await cursor.emitAsync('speech_requested', 'second');
+
+    expect(signals[0].aborted).toBe(true);
+    expect(signals[1].aborted).toBe(false);
+  });
+
+  it('does not start queued lines after the cursor is destroyed', async () => {
+    cursor.use(
+      new SpeechPlugin({ tts: vi.fn().mockResolvedValue('https://cdn.example.com/a.mp3') }),
+    );
+
+    await cursor.emitAsync('speech_requested', 'first');
+    void cursor.emitAsync('speech_requested', 'second');
+    await flush();
+    expect(FakeAudio.instances).toHaveLength(1);
+
+    cursor.destroy();
+    await flush();
+
+    expect(FakeAudio.instances).toHaveLength(1);
+  });
+
+  it('falls back to the browser voice when providers take longer than the timeout', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const plugin = new SpeechPlugin({ tts: () => new Promise(() => {}), timeout: 20 });
+    const speakSpy = vi.spyOn(plugin as any, 'speak').mockResolvedValue(undefined);
+    cursor.use(plugin);
+
+    await cursor.emitAsync('speech_requested', 'Hello');
+
+    expect(speakSpy).toHaveBeenCalledWith('Hello');
+    warn.mockRestore();
+  });
+
+  it('aborts pending requests and stops audio when the cursor is destroyed', async () => {
+    const signals: AbortSignal[] = [];
+    const provider = vi
+      .fn()
+      .mockResolvedValueOnce('https://cdn.example.com/a.mp3')
+      .mockImplementationOnce(({ signal }: { signal: AbortSignal }) => {
+        signals.push(signal);
+        return new Promise<null>(() => {});
+      });
+    cursor.use(new SpeechPlugin({ tts: provider, mode: 'overlap' }));
+
+    await cursor.emitAsync('speech_requested', 'playing');
+    void cursor.emitAsync('speech_requested', 'loading');
+    await flush();
+
+    cursor.destroy();
+
+    expect(FakeAudio.instances[0].paused).toBe(true);
+    expect(signals[0].aborted).toBe(true);
+  });
+});

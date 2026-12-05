@@ -4,7 +4,9 @@ import { LoggingPlugin } from './LoggingPlugin';
 
 describe('LoggingPlugin & Plugin System', () => {
   it('should be able to install logging plugin and trigger hooks', async () => {
-    const cursor = new Cursor();
+    // This test checks plugin hooks, not motion: an animated path from the viewport centre to
+    // jsdom's zero-size elements takes about 10 s and would exceed the test timeout.
+    const cursor = new Cursor({ humanize: false });
     const plugin = new LoggingPlugin();
 
     // Spy on the console or methods

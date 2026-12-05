@@ -34,18 +34,19 @@ For releases, create a changeset manually (see **Changesets** below) — never r
 
 ## Architecture
 
-This is a **pnpm + Turborepo monorepo** (`packages/*` + `apps/*`). Everything is MIT-licensed. The published libraries are `packages/core` (`@cursor.js/core`) and `packages/plugins` (`@cursor.js/plugins`, formerly the private `@cursor.js/pro`). `packages/skills` is an independent Git submodule with its own history (agent skills → github.com/cursor-js/skills).
+This is a **pnpm + Turborepo monorepo** (`packages/*` + `apps/*`). Everything is MIT-licensed. The published libraries are `packages/core` (`@cursor.js/core`), `packages/plugins` (`@cursor.js/plugins`, formerly the private `@cursor.js/pro`) and `packages/tts` (`@cursor.js/tts`, server side of narration). `packages/skills` is an independent Git submodule with its own history (agent skills → github.com/cursor-js/skills).
 
-| Layer | File | Role |
-|---|---|---|
-| Visual | `packages/core/src/core/GhostCursor.ts` | Renders the cursor element (`position: absolute`, page coordinates); no scroll/resize handling of its own |
-| Engine & Queue | `packages/core/src/core/Cursor.ts` | Chainable promise-based action queue (`.hover()`, `.click()`, `.type()`) |
-| Event Dispatcher | `packages/core/src/core/EventDispatcher.ts` | Dispatches real `MouseEvent`/`Event` classes, synthetic hover via CSS classes |
-| Math | `packages/core/src/core/utils.ts` | Bezier curves, Fitts's Law path generation |
-| Plugin API | `packages/core/src/plugins/` | `CursorPlugin` interface; core plugins: Theme, Indicator, Ripple, ClickSound, Logging, Say, Speech |
-| Extra Plugins | `packages/plugins/` | Trail, Particle, Outline, Spotlight, Floating, WaitForUser, GeminiTTS plugins and cursor themes (`./cursors`); browser global `CursorJsPlugins` |
-| Site & Backend | `apps/docs/` | Next.js 16 app — **not just docs** (see below): fumadocs content, marketing, shadcn registry, better-auth, Postgres, Gemini TTS dashboard/API |
-| Chrome Extension | `apps/chrome-extension/` | MV3 extension built with Vite (`service-worker.ts`, popup, side panel) — demo editor for Cursor.js sequences |
+| Layer            | File                                        | Role                                                                                                                                                                                               |
+| ---------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visual           | `packages/core/src/core/GhostCursor.ts`     | Renders the cursor element (`position: absolute`, page coordinates); no scroll/resize handling of its own                                                                                          |
+| Engine & Queue   | `packages/core/src/core/Cursor.ts`          | Chainable promise-based action queue (`.hover()`, `.click()`, `.type()`)                                                                                                                           |
+| Event Dispatcher | `packages/core/src/core/EventDispatcher.ts` | Dispatches real `MouseEvent`/`Event` classes, synthetic hover via CSS classes                                                                                                                      |
+| Math             | `packages/core/src/core/utils.ts`           | Bezier curves, Fitts's Law path generation                                                                                                                                                         |
+| Plugin API       | `packages/core/src/plugins/`                | `CursorPlugin` interface; core plugins: Theme, Indicator, Ripple, ClickSound, Logging, Say, Speech, Prompt. TTS providers (`ttsEndpoint`, `ttsStatic`, `createSpeechKey`) live in `plugins/tts.ts` |
+| TTS Server       | `packages/tts/`                             | `@cursor.js/tts`: `createTTSHandler` for the `ttsEndpoint` protocol, Gemini/OpenAI adapters, memory and file caches. Server-side, no DOM                                                           |
+| Extra Plugins    | `packages/plugins/`                         | Trail, Particle, Outline, Spotlight, Floating, WaitForUser, GeminiTTS plugins and cursor themes (`./cursors`); browser global `CursorJsPlugins`                                                    |
+| Site & Backend   | `apps/docs/`                                | Next.js 16 app — **not just docs** (see below): fumadocs content, marketing, shadcn registry, better-auth, Postgres, Gemini TTS dashboard/API                                                      |
+| Chrome Extension | `apps/chrome-extension/`                    | MV3 extension built with Vite (`service-worker.ts`, popup, side panel) — demo editor for Cursor.js sequences                                                                                       |
 
 Public exports are gated through `packages/core/src/index.ts`. Any new export must be added there.
 
@@ -55,7 +56,7 @@ Despite the name, `apps/docs` is the product website **and** its backend: a **Po
 
 ## Critical Conventions
 
-**No recursive `this.wait()` inside action methods.** The `Cursor` class has a promise queue; calling `this.wait()` from within an action pushes a new event to the *tail* of the queue, causing an infinite loop. Use raw `setTimeout` inside a `new Promise(...)` instead.
+**No recursive `this.wait()` inside action methods.** The `Cursor` class has a promise queue; calling `this.wait()` from within an action pushes a new event to the _tail_ of the queue, causing an infinite loop. Use raw `setTimeout` inside a `new Promise(...)` instead.
 
 **Strict Vanilla JS in core.** `packages/core` must not import any framework library (React, Vue, etc.). Use native DOM APIs only. Strict DOM typings are required (`HTMLInputElement`, `MouseEventInit`, etc.) — no implicit `any`.
 
@@ -63,7 +64,9 @@ Despite the name, `apps/docs` is the product website **and** its backend: a **Po
 
 **jsdom layout mocking.** In Vitest tests, `getBoundingClientRect` always returns zeros. Always mock it when a test depends on element position.
 
-**TDD for core and plugins packages.** Write failing Vitest tests first, then implement until green. TDD is optional for `apps/docs` and `refactor`/`chore`/`style` tasks.
+**Speech keys must match.** `createSpeechKey` exists twice, in `packages/core/src/plugins/tts.ts` (browser) and `packages/tts/src/key.ts` (server). Both tests pin the same reference hashes and `packages/tts/src/key.test.ts` compares the two; change them together or pre-generated voice files stop matching.
+
+**TDD for core, plugins and tts packages.** Write failing Vitest tests first, then implement until green. TDD is optional for `apps/docs` and `refactor`/`chore`/`style` tasks.
 
 ## Skills Submodule (`packages/skills`)
 
@@ -88,7 +91,7 @@ Pure internal refactors, chores, and style changes with no public API impact do 
 
 The `GeminiTTSPlugin` (Pro) requests uncached narration from the hosted Cursor.js TTS API with a license key; cached CDN audio plays without a new request. Non-obvious rules (full detail in root `AGENTS.md`):
 
-- The repo ships a **public internal demo license key** — public *by design*, not a leaked secret.
+- The repo ships a **public internal demo license key** — public _by design_, not a leaked secret.
 - An uncached request does **not** synthesize audio immediately. It is written to the owner's `/dashboard/gemini-tts` approval queue and only generated after the signed-in owner manually approves it; approved audio is then cached on the CDN.
 - Manual approval is the **only** abuse gate for the MVP — there is intentionally no rate limiting, domain allowlist, or origin check. Abuse can enqueue pending requests but cannot force generation or spend cost.
 

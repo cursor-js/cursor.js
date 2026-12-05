@@ -21,6 +21,10 @@ The `SpeechPlugin` uses the web's native Speech Synthesis API to read text aloud
   name="SpeechPluginOptions"
 />
 
+### Other voices
+
+Pass `tts` to play audio from a voice service, your own endpoint, or pre-generated files instead of the browser voice. See [Text to Speech](/docs/plugins/tts).
+
 ### Speech Modes
 
 Speech requests are queued by default. This keeps narrated tours clear: the cursor can keep moving while one line is being spoken, but the next line will not start until the current line finishes.

@@ -20,6 +20,7 @@ pnpm test
 | ------------------ | ------------------------------------------------------------------------------- |
 | `packages/core`    | `@cursor.js/core`: the cursor engine and the built-in plugins. No dependencies. |
 | `packages/plugins` | `@cursor.js/plugins`: extra plugins and cursor themes.                          |
+| `packages/tts`     | `@cursor.js/tts`: the server side of narration (endpoint handler, adapters).    |
 | `apps/docs`        | The website and docs at cursorjs.com (Next.js).                                 |
 | `packages/skills`  | Agent skills (a Git submodule, github.com/cursor-js/skills).                    |
 
