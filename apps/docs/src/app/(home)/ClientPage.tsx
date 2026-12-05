@@ -1214,6 +1214,7 @@ c.move('#btn1')
                                         <SelectValue placeholder="Select Speaker" />
                                       </SelectTrigger>
                                       <SelectContent>
+                                        <SelectItem value="Kore">Kore</SelectItem>
                                         <SelectItem value="Aoede">Aoede</SelectItem>
                                         <SelectItem value="Achernar">Achernar</SelectItem>
                                         <SelectItem value="Achird">Achird</SelectItem>

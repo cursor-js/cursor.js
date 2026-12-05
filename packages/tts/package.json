@@ -13,6 +13,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./ai-gateway": {
+      "types": "./dist/ai-gateway.d.ts",
+      "import": "./dist/ai-gateway.js"
+    },
     "./fs": {
       "types": "./dist/fs.d.ts",
       "import": "./dist/fs.js"

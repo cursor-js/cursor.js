@@ -1,7 +1,7 @@
 import { ttsEndpoint, ttsStatic, type TTSProvider } from '@cursor.js/core';
 
 /** Voice and language of the narration recorded for this site's demos. */
-export const SITE_VOICE = 'Aoede';
+export const SITE_VOICE = 'Kore';
 export const SITE_VOICE_LANG = 'en-US';
 
 /**

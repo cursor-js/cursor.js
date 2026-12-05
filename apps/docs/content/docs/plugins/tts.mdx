@@ -117,6 +117,14 @@ import { openai } from '@cursor.js/tts/openai';
 synthesize: openai({ apiKey: process.env.OPENAI_API_KEY!, voice: 'coral', format: 'mp3' }),
 ```
 
+Through [Vercel AI Gateway](https://vercel.com/docs/ai-gateway/modalities/text-to-speech), one key reaches every speech model in its catalog: Google Gemini, OpenAI, ElevenLabs, Microsoft, Mistral and more. It reads `AI_GATEWAY_API_KEY`, or `VERCEL_OIDC_TOKEN` on Vercel deployments. Pick a model ID from the [model list](https://ai-gateway.vercel.sh/v1/models).
+
+```ts
+import { aiGateway } from '@cursor.js/tts/ai-gateway';
+
+synthesize: aiGateway({ model: 'google/gemini-3.8-flash-tts', voice: 'Kore', format: 'wav' }),
+```
+
 Any other service fits in a few lines: `synthesize` receives `{ text, lang, voice, options }` and returns `{ audio, mimeType }`.
 
 ```ts
@@ -140,6 +148,10 @@ synthesize: async ({ text, voice }) => {
 ### OpenAI options
 
 <auto-type-table path="../../../../../packages/tts/src/openai.ts" name="OpenAIOptions" />
+
+### AI Gateway options
+
+<auto-type-table path="../../../../../packages/tts/src/ai-gateway.ts" name="AIGatewayOptions" />
 
 ## Generate once, serve as files
 

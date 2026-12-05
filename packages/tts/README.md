@@ -37,6 +37,7 @@ const cursor = new Cursor()
 
 - `@cursor.js/tts/gemini`: `gemini({ apiKey, model?, voice?, style? })`, returns WAV.
 - `@cursor.js/tts/openai`: `openai({ apiKey, model?, voice?, instructions?, format? })`.
+- `@cursor.js/tts/ai-gateway`: `aiGateway({ model, apiKey?, voice?, instructions?, format? })`, every speech model in Vercel AI Gateway (Gemini, OpenAI, ElevenLabs, Microsoft, …) with one key. Reads `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN` by default.
 - Your own: any `async ({ text, lang, voice, options }) => ({ audio, mimeType })`.
 
 ## Caches
