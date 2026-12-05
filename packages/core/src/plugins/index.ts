@@ -8,3 +8,4 @@ export * from './ThemePlugin';
 export * from './SayPlugin';
 export * from './SpeechPlugin';
 export * from './PromptPlugin';
+export * from './tts';
