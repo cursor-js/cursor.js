@@ -21,7 +21,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { AlertCircle, Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
+import { SITE_VOICE, SITE_VOICE_LANG, siteVoiceProviders } from '@/lib/site-voice';
 
 export function ThemeDemo() {
   useEffect(() => {
@@ -535,7 +536,7 @@ export function SpeechDemo() {
   );
 }
 
-export function GeminiTTSDemo() {
+export function TTSDemo() {
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
@@ -544,19 +545,17 @@ export function GeminiTTSDemo() {
     let cursor: any;
 
     async function init() {
-      const { Cursor, SayPlugin } = await import('@cursor.js/core');
-      const { GeminiTTSPlugin } = await import('@cursor.js/plugins');
+      const { Cursor, SayPlugin, SpeechPlugin } = await import('@cursor.js/core');
       if (!isActive) return;
 
       cursor = new Cursor({ speed: 0.8 });
       cursor.use(new SayPlugin({}));
       cursor.use(
-        new GeminiTTSPlugin({
-          licenseKey: process.env.NEXT_PUBLIC_CURSORJS_INTERNAL_DEMO_LICENSE_KEY,
-          speaker: 'Aoede',
-          style: 'conversational',
-          model: 'gemini-3.1-flash-tts-preview',
-          language: 'en-US',
+        new SpeechPlugin({
+          // Recorded narration served as files, the setup the TTS docs recommend for public pages.
+          voice: SITE_VOICE,
+          lang: SITE_VOICE_LANG,
+          tts: siteVoiceProviders(),
         }),
       );
 
@@ -587,13 +586,7 @@ export function GeminiTTSDemo() {
         <Button onClick={() => setStarted(true)}>Play Demo</Button>
       ) : (
         <>
-          <Button id="gemini-tts-btn">Gemini TTS Action</Button>
-          <div className="absolute bottom-4 right-4 max-w-[240px] rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 shadow-sm dark:border-amber-900/60 dark:bg-amber-950/80 dark:text-amber-100">
-            <div className="flex items-start gap-2">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>panele gidip lütfen onaylayınız.</span>
-            </div>
-          </div>
+          <Button id="gemini-tts-btn">Narrated action</Button>
         </>
       )}
     </div>

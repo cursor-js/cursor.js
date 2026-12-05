@@ -45,7 +45,7 @@ await cursor
 
 ## Speech and TTS
 
-If you pass a `message`, `WaitForUserPlugin` emits `speech_requested` just like `SayPlugin` and `PromptPlugin`. That means `SpeechPlugin` or `GeminiTTSPlugin` can narrate the handoff step automatically.
+If you pass a `message`, `WaitForUserPlugin` emits `speech_requested` just like `SayPlugin` and `PromptPlugin`. That means `SpeechPlugin`, with the browser voice or any [TTS provider](/docs/plugins/tts), can narrate the handoff step automatically.
 
 ```typescript
 import { Cursor, SpeechPlugin } from '@cursor.js/core';

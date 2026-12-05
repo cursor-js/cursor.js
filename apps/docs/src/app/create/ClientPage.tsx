@@ -38,7 +38,6 @@ import {
 import {
   TrailPlugin,
   ParticlePlugin,
-  GeminiTTSPlugin,
   OutlinePlugin,
   FloatingPlugin,
   SpotlightPlugin,
@@ -100,7 +99,7 @@ type SettingsState = {
   };
   soundConfig: { volume: number; clickSoundUrl: string; typingSoundUrl: string };
   speechConfig: { lang: string; rate: number; pitch: number; voiceName: string };
-  geminiTtsConfig: { speaker: string; style: string; model: string; language: string };
+  geminiTtsConfig: { speaker: string; endpoint: string };
   outlineConfig: { resolution: number };
   indicatorConfig: { color: string; size: number };
   themeConfig: {
@@ -178,10 +177,8 @@ const initialSettings: SettingsState = {
   soundConfig: { volume: 0.5, clickSoundUrl: '/click.mp3', typingSoundUrl: '/typing.mp3' },
   speechConfig: { lang: 'en-US', rate: 1, pitch: 1, voiceName: '' },
   geminiTtsConfig: {
-    speaker: 'Achernar',
-    style: 'default',
-    model: 'models/gemini-2.0-flash',
-    language: 'en',
+    speaker: 'Aoede',
+    endpoint: '/api/tts',
   },
   outlineConfig: { resolution: 2 },
   indicatorConfig: { color: '#000000', size: 12 },
@@ -345,11 +342,11 @@ export function ClientPage() {
     if (settings.plugins.say) activeCore.push('SayPlugin');
     if (settings.plugins.prompt) activeCore.push('PromptPlugin');
     if (settings.plugins.speech) activeCore.push('SpeechPlugin');
+    if (settings.plugins.geminiTts) activeCore.push('SpeechPlugin', 'ttsEndpoint');
 
     // Pro
     if (settings.plugins.trail) activePro.push('TrailPlugin');
     if (settings.plugins.particle) activePro.push('ParticlePlugin');
-    if (settings.plugins.geminiTts) activePro.push('GeminiTTSPlugin');
     if (settings.plugins.outline) activePro.push('OutlinePlugin');
     if (settings.plugins.floating) {
       activePro.push('FloatingPlugin');
@@ -399,7 +396,9 @@ export function ClientPage() {
     };
 
     if (settings.plugins.theme) {
-      initLines.push(`cursor.use(${getThemePluginCode(settings.themeConfig.cursorSelection, settings.themeConfig.presetSelection)});`);
+      initLines.push(
+        `cursor.use(${getThemePluginCode(settings.themeConfig.cursorSelection, settings.themeConfig.presetSelection)});`,
+      );
     }
     if (settings.plugins.indicator)
       initLines.push(`cursor.use(new IndicatorPlugin${getPluginDiff('indicatorConfig')});`);
@@ -426,9 +425,11 @@ export function ClientPage() {
     if (settings.plugins.outline)
       initLines.push(`cursor.use(new OutlinePlugin${getPluginDiff('outlineConfig')});`);
     if (settings.plugins.geminiTts) {
-      const diffStr = getPluginDiff('geminiTtsConfig');
-      const paramStr = diffStr === '()' ? '()' : diffStr;
-      initLines.push(`cursor.use(new GeminiTTSPlugin${paramStr});`);
+      const { speaker, endpoint } = settings.geminiTtsConfig;
+      initLines.push(
+        `// Your server answers at ${endpoint}; see https://cursorjs.com/docs/plugins/tts`,
+        `cursor.use(new SpeechPlugin({ voice: ${JSON.stringify(speaker)}, tts: ttsEndpoint(${JSON.stringify(endpoint)}) }));`,
+      );
     }
     if (settings.plugins.spotlight) {
       initLines.push(`cursor.use(new SpotlightPlugin());`);
@@ -478,7 +479,8 @@ export function ClientPage() {
     if (settings.plugins.speech) cursor.use(new SpeechPlugin(settings.speechConfig));
     if (settings.plugins.outline) cursor.use(new OutlinePlugin(settings.outlineConfig));
     if (settings.plugins.geminiTts) {
-      cursor.use(new GeminiTTSPlugin(settings.geminiTtsConfig));
+      // The preview has no voice endpoint, so it speaks with the browser voice.
+      cursor.use(new SpeechPlugin());
     }
     if (settings.plugins.spotlight) {
       cursor.use(new SpotlightPlugin());
@@ -709,12 +711,11 @@ export function ClientPage() {
           <SidebarItem
             id="geminiTts"
             hasDemo
-            demoUrl="/demos/geminitts"
-            label="Gemini TTS"
+            demoUrl="/demos/tts"
+            label="TTS Voice"
             icon={Mic}
             activeCategory={activeCategory}
             onClick={() => setActiveCategory('geminiTts')}
-            isPro
             hasSwitch
             switchChecked={settings.plugins.geminiTts}
             onSwitchChange={(val) =>
@@ -1059,8 +1060,8 @@ export function ClientPage() {
               className={`space-y-6 ${!settings.plugins.floating ? 'opacity-50 pointer-events-none' : ''}`}
             >
               <div className="text-muted-foreground text-sm">
-                Shared Floating UI positioning for <code>.say()</code>, <code>.prompt()</code>,
-                and <code>.waitForUser()</code> when those plugins are enabled.
+                Shared Floating UI positioning for <code>.say()</code>, <code>.prompt()</code>, and{' '}
+                <code>.waitForUser()</code> when those plugins are enabled.
               </div>
             </div>
           )}
@@ -1088,9 +1089,9 @@ export function ClientPage() {
               className={`space-y-6 ${!settings.plugins.waitForUser ? 'opacity-50 pointer-events-none' : ''}`}
             >
               <div className="text-muted-foreground text-sm">
-                Pro handoff flow for <code>.waitForUser()</code>. Pause the automation and
-                continue only after a real user interaction. Enable Spotlight as well for visual
-                target emphasis.
+                Pro handoff flow for <code>.waitForUser()</code>. Pause the automation and continue
+                only after a real user interaction. Enable Spotlight as well for visual target
+                emphasis.
               </div>
             </div>
           )}
@@ -1159,7 +1160,7 @@ export function ClientPage() {
               className={`space-y-6 ${!settings.plugins.geminiTts ? 'opacity-50 pointer-events-none' : ''}`}
             >
               <div className="space-y-2">
-                <Label>Speaker</Label>
+                <Label>Voice</Label>
                 <select
                   className="w-full border rounded-md p-2 bg-background"
                   value={settings.geminiTtsConfig.speaker}
@@ -1180,16 +1181,22 @@ export function ClientPage() {
                 </select>
               </div>
               <div className="space-y-2">
-                <Label>Style</Label>
-                <Input disabled value={settings.geminiTtsConfig.style} />
-              </div>
-              <div className="space-y-2">
-                <Label>Model</Label>
-                <Input disabled value={settings.geminiTtsConfig.model} />
-              </div>
-              <div className="space-y-2">
-                <Label>Language</Label>
-                <Input disabled value={settings.geminiTtsConfig.language} />
+                <Label>Endpoint</Label>
+                <Input
+                  value={settings.geminiTtsConfig.endpoint}
+                  onChange={(e) =>
+                    dispatch({
+                      type: 'UPDATE_GEMINI_TTS_CONFIG',
+                      key: 'endpoint',
+                      value: e.target.value,
+                    })
+                  }
+                  placeholder="/api/tts"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Your server, for example with @cursor.js/tts. The preview here uses the browser
+                  voice.
+                </p>
               </div>
             </div>
           )}

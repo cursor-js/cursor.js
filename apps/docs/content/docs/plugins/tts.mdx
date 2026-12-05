@@ -5,6 +5,10 @@ description: Narrate with any voice service, your own endpoint, or pre-generated
 
 `SpeechPlugin` speaks every line sent by `SayPlugin`, `PromptPlugin` and `WaitForUserPlugin`. By default it uses the browser's built-in voice. Give it one or more **TTS providers** and it plays their audio instead, falling back to the browser voice when none has audio.
 
+### Demo
+
+<iframe src="/demos/tts" className="w-full h-80 rounded-xl border mt-6 overflow-hidden relative" />
+
 ```ts
 import { Cursor, SayPlugin, SpeechPlugin, ttsEndpoint, ttsStatic } from '@cursor.js/core';
 

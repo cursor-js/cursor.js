@@ -6,7 +6,6 @@
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
       "env": [
         "DATABASE_URL",
-        "GEMINI_API_KEY",
         "NEON_PROJECT_ID",
         "POSTGRES_URL_NON_POOLING",
         "POSTGRES_URL",
@@ -21,10 +20,7 @@
         "POSTGRES_USER",
         "PGUSER",
         "PGHOST",
-        "POSTGRES_PASSWORD",
-        "BLOB_READ_WRITE_TOKEN",
-        "CURSORJS_INTERNAL_DEMO_USER_ID",
-        "NEXT_PUBLIC_CURSORJS_INTERNAL_DEMO_LICENSE_KEY"
+        "POSTGRES_PASSWORD"
       ]
     },
     "dev": {
