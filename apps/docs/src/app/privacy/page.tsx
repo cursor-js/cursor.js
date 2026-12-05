@@ -11,16 +11,15 @@ export default function PrivacyPage() {
       <h1 className="text-3xl font-bold tracking-tight">Privacy Policy</h1>
       <div className="mt-8 space-y-6 text-sm leading-7 text-muted-foreground">
         <p>
-          Cursor.js collects only the information required to operate the site, process purchases,
-          deliver licenses, and provide support.
+          This site has no accounts and sells nothing. It counts page views with Vercel Web
+          Analytics, which does not use cookies.
         </p>
         <p>
-          Contact details, order references, and license-related records may be retained for
-          billing, fraud prevention, and customer service purposes.
+          If you send feedback from the home page, we store your message and your IP address. The IP
+          address is used only to prevent duplicate submissions.
         </p>
         <p>
-          Privacy requests can be sent to
-          {' '}
+          Privacy requests can be sent to{' '}
           <a className="text-foreground underline" href="mailto:support@cursorjs.com">
             support@cursorjs.com
           </a>

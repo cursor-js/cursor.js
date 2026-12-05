@@ -34,11 +34,6 @@ export interface WaitForUserSpeechOptions {
   [key: string]: unknown;
 }
 
-export interface WaitForUserGeminiTtsOptions {
-  waitUntilFinished?: boolean;
-  [key: string]: unknown;
-}
-
 export interface WaitForUserOptions {
   message?: string;
   target?: string | HTMLElement;
@@ -52,7 +47,6 @@ export interface WaitForUserOptions {
   /** Wait for speech/TTS playback to finish before continuing after the user resumes. */
   waitUntilFinished?: boolean;
   speech?: WaitForUserSpeechOptions;
-  geminiTts?: WaitForUserGeminiTtsOptions;
   spotlight?: boolean;
   backdrop?: boolean;
   targetPadding?: number;
@@ -186,7 +180,6 @@ export class WaitForUserPlugin implements CursorPlugin {
             speak: options.speak,
             waitUntilFinished: options.waitUntilFinished ?? false,
             speech: options.speech,
-            geminiTts: options.geminiTts,
           })
         : Promise.resolve();
 

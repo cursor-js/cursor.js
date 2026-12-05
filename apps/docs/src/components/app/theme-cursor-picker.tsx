@@ -29,19 +29,9 @@ export function ThemeCursorPicker({
   onSelectPreset: (slot: (typeof themeCursorSlots)[number], presetId: string) => void;
   disabled?: boolean;
 }) {
-  const hasProCursors = themeCursorSlots.some((slot) =>
-    themeCursorCatalog[slot].some((entry) => entry.source === 'pro'),
-  );
-
   return (
     <TooltipProvider delayDuration={120}>
       <div className={cn('space-y-8', disabled && 'opacity-50 pointer-events-none')}>
-        {hasProCursors ? (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="h-[10px] w-[10px] rounded-full bg-orange-300" />
-            <span>pro cursor</span>
-          </div>
-        ) : null}
         {themeCursorSlots.map((slot) => {
           const selectedEntry = findCursorEntry(slot, selection[slot]);
           const selectedPreset = findCursorPreset(selectedEntry, presets[slot]);
@@ -56,7 +46,6 @@ export function ThemeCursorPicker({
                   const activePreset = isSelected
                     ? (findCursorPreset(entry, presets[slot]) ?? entry.presets[0])
                     : entry.presets[0];
-                  const isPro = entry.source === 'pro';
 
                   const trigger = (
                     <button
@@ -64,13 +53,8 @@ export function ThemeCursorPicker({
                       onClick={() => onSelectCursor(slot, entry.exportName)}
                       className={cn(
                         'relative aspect-square rounded-md border bg-card text-left transition',
-                        isPro
-                          ? 'border-orange-300/70 hover:border-orange-500/80'
-                          : 'hover:border-foreground/30',
-                        isSelected &&
-                          (isPro
-                            ? 'border-orange-500 shadow-sm shadow-orange-500/20'
-                            : 'border-foreground shadow-sm'),
+                        'hover:border-foreground/30',
+                        isSelected && 'border-foreground shadow-sm',
                       )}
                     >
                       <div className="flex h-full items-center justify-center rounded-sm bg-muted/60">
@@ -84,16 +68,6 @@ export function ThemeCursorPicker({
                           }}
                         />
                       </div>
-                      {isPro ? (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="absolute top-[5px] right-[5px] h-[10px] w-[10px] rounded-full bg-orange-300" />
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="z-[100000]">
-                            Pro
-                          </TooltipContent>
-                        </Tooltip>
-                      ) : null}
                       {isSelected ? (
                         <span className="absolute right-1.5 bottom-1.5 rounded-full bg-background/90 p-1 shadow-sm">
                           <Check className="h-4 w-4 text-foreground" />
@@ -143,13 +117,8 @@ export function ThemeCursorPicker({
                                   }}
                                   className={cn(
                                     'aspect-square h-9 w-9 rounded-[3px] border text-center transition',
-                                    isPro
-                                      ? 'border-orange-300/70 hover:border-orange-500/80'
-                                      : 'hover:border-foreground/30',
-                                    active &&
-                                      (isPro
-                                        ? 'border-orange-500 shadow-sm shadow-orange-500/20'
-                                        : 'border-foreground shadow-sm'),
+                                    'hover:border-foreground/30',
+                                    active && 'border-foreground shadow-sm',
                                   )}
                                 >
                                   <div className="flex h-full items-center justify-center rounded-[2px] bg-muted/60">

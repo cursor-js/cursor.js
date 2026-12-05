@@ -24,8 +24,7 @@ pnpm --filter @cursor.js/core test src/core/Cursor.test.ts
 Run a single app's dev server with a filter (`pnpm dev` runs **every** package's `dev` task at once via Turbo):
 
 ```bash
-pnpm --filter docs dev            # Next.js site + backend; wraps `next dev` with an ngrok tunnel (scripts/dev-with-ngrok.mjs)
-pnpm --filter docs dev:app        # Plain `next dev`, no tunnel
+pnpm --filter docs dev            # Next.js site (next dev)
 pnpm --filter chrome-extension dev    # vite build --watch → load apps/chrome-extension/dist as an unpacked MV3 extension
 pnpm --filter chrome-extension lint   # Type-check only (tsc --noEmit)
 ```
@@ -44,15 +43,15 @@ This is a **pnpm + Turborepo monorepo** (`packages/*` + `apps/*`). Everything is
 | Math             | `packages/core/src/core/utils.ts`           | Bezier curves, Fitts's Law path generation                                                                                                                                                         |
 | Plugin API       | `packages/core/src/plugins/`                | `CursorPlugin` interface; core plugins: Theme, Indicator, Ripple, ClickSound, Logging, Say, Speech, Prompt. TTS providers (`ttsEndpoint`, `ttsStatic`, `createSpeechKey`) live in `plugins/tts.ts` |
 | TTS Server       | `packages/tts/`                             | `@cursor.js/tts`: `createTTSHandler` for the `ttsEndpoint` protocol, Gemini/OpenAI adapters, memory and file caches. Server-side, no DOM                                                           |
-| Extra Plugins    | `packages/plugins/`                         | Trail, Particle, Outline, Spotlight, Floating, WaitForUser, GeminiTTS plugins and cursor themes (`./cursors`); browser global `CursorJsPlugins`                                                    |
-| Site & Backend   | `apps/docs/`                                | Next.js 16 app — **not just docs** (see below): fumadocs content, marketing, shadcn registry, better-auth, Postgres, Gemini TTS dashboard/API                                                      |
+| Extra Plugins    | `packages/plugins/`                         | Trail, Particle, Outline, Spotlight, Floating, WaitForUser plugins and cursor themes (`./cursors`); browser global `CursorJsPlugins`                                                               |
+| Site & Backend   | `apps/docs/`                                | Next.js 16 app — **not just docs** (see below): fumadocs content, marketing, demos, `/create` builder, shadcn registry, feedback form                                                              |
 | Chrome Extension | `apps/chrome-extension/`                    | MV3 extension built with Vite (`service-worker.ts`, popup, side panel) — demo editor for Cursor.js sequences                                                                                       |
 
 Public exports are gated through `packages/core/src/index.ts`. Any new export must be added there.
 
 ### `apps/docs` is full-stack, not just docs
 
-Despite the name, `apps/docs` is the product website **and** its backend: a **Postgres** database (**Drizzle ORM** + **Neon**; schema `src/lib/db/schema.ts`, config `drizzle.config.ts`, migrations `drizzle/`), **better-auth** accounts, **Vercel Blob** storage, `@google/genai` for TTS, and a shadcn-style component registry (`registry.json` + `registry/`, served at `/r`). Secrets (`DATABASE_URL`, `POSTGRES_*`, `GEMINI_API_KEY`, `BLOB_READ_WRITE_TOKEN`, …) are declared in `turbo.json` and injected via env. Before writing app code, read `apps/docs/AGENTS.md` (its `CLAUDE.md` just imports it): it flags a **non-standard Next.js** build — consult `node_modules/next/dist/docs/` first — and mandates the `<Gem />` icon (never the 💎 emoji) and `<auto-type-table>` for documenting options.
+Despite the name, `apps/docs` is the product website: fumadocs content, demos, the `/create` builder and a shadcn-style component registry (`registry.json` + `registry/`, served at `/r`). A small **Postgres** database (**Drizzle ORM** + **Neon**; schema `src/lib/db/schema.ts`, config `drizzle.config.ts`, migrations `drizzle/`, applied by hand with `drizzle-kit`) stores only home-page feedback. There are no accounts, licenses or payments. The hosted Gemini TTS service was retired: `/api/tts` answers 410 for old clients, and narration recorded earlier is still served from the Vercel Blob store through the `/voices/*` rewrite. The site's own demos narrate with `ttsStatic('/voices')` from `public/voices` (see `src/lib/site-voice.ts`); to record missing lines, run `pnpm --filter docs dev` with `GEMINI_API_KEY` set, play the demos, and commit the new files — `/api/voices` records only in development and answers 204 in production. Secrets (`DATABASE_URL`, `POSTGRES_*`, …) are declared in `turbo.json` and injected via env. Before writing app code, read `apps/docs/AGENTS.md` (its `CLAUDE.md` just imports it): it flags a **non-standard Next.js** build — consult `node_modules/next/dist/docs/` first — and mandates `<auto-type-table>` for documenting options.
 
 ## Critical Conventions
 
@@ -86,14 +85,6 @@ Short description of the change for CHANGELOG.
 ```
 
 Pure internal refactors, chores, and style changes with no public API impact do not need a changeset.
-
-## Gemini TTS Approval Flow
-
-The `GeminiTTSPlugin` (Pro) requests uncached narration from the hosted Cursor.js TTS API with a license key; cached CDN audio plays without a new request. Non-obvious rules (full detail in root `AGENTS.md`):
-
-- The repo ships a **public internal demo license key** — public _by design_, not a leaked secret.
-- An uncached request does **not** synthesize audio immediately. It is written to the owner's `/dashboard/gemini-tts` approval queue and only generated after the signed-in owner manually approves it; approved audio is then cached on the CDN.
-- Manual approval is the **only** abuse gate for the MVP — there is intentionally no rate limiting, domain allowlist, or origin check. Abuse can enqueue pending requests but cannot force generation or spend cost.
 
 ## Task Workflow (Slash Commands)
 

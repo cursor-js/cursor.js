@@ -14,7 +14,7 @@ export interface CursorColorPreset {
   colors: Record<string, string>;
 }
 
-interface ProCursorCatalogEntry {
+interface PluginCursorCatalogEntry {
   exportName: string;
   label: string;
   slot: CursorSlot;
@@ -30,14 +30,13 @@ interface ProCursorCatalogEntry {
 
 export type ThemeCursorSelection = Record<CursorSlot, string>;
 export type ThemeCursorPresetSelection = Record<CursorSlot, string>;
-export type ThemeCursorSource = 'core' | 'pro';
+export type ThemeCursorSource = 'core' | 'plugins';
 
 type ThemeCursorFactory = (
   options?: ThemePluginCursorFactoryOptions | { colors?: Record<string, string> },
 ) => ReturnType<ThemePluginCursorFactory>;
 
-export interface ThemeCursorCatalogEntry
-  extends Omit<ProCursorCatalogEntry, 'factory'> {
+export interface ThemeCursorCatalogEntry extends Omit<PluginCursorCatalogEntry, 'factory'> {
   factory: ThemeCursorFactory;
   source: ThemeCursorSource;
 }
@@ -113,10 +112,10 @@ function createCoreCatalogEntry(entry: CoreCursorDefinition): ThemeCursorCatalog
   };
 }
 
-function createProCatalogEntry(entry: ProCursorCatalogEntry): ThemeCursorCatalogEntry {
+function createPluginCatalogEntry(entry: PluginCursorCatalogEntry): ThemeCursorCatalogEntry {
   return {
     ...entry,
-    source: 'pro',
+    source: 'plugins',
   };
 }
 
@@ -133,9 +132,24 @@ const coreCatalog = coreCursorDefinitions.reduce(
 );
 
 export const themeCursorCatalog: Record<CursorSlot, ThemeCursorCatalogEntry[]> = {
-  default: [...coreCatalog.default, ...cursorCatalog.default.map((entry) => createProCatalogEntry(entry as ProCursorCatalogEntry))],
-  pointer: [...coreCatalog.pointer, ...cursorCatalog.pointer.map((entry) => createProCatalogEntry(entry as ProCursorCatalogEntry))],
-  text: [...coreCatalog.text, ...cursorCatalog.text.map((entry) => createProCatalogEntry(entry as ProCursorCatalogEntry))],
+  default: [
+    ...coreCatalog.default,
+    ...cursorCatalog.default.map((entry) =>
+      createPluginCatalogEntry(entry as PluginCursorCatalogEntry),
+    ),
+  ],
+  pointer: [
+    ...coreCatalog.pointer,
+    ...cursorCatalog.pointer.map((entry) =>
+      createPluginCatalogEntry(entry as PluginCursorCatalogEntry),
+    ),
+  ],
+  text: [
+    ...coreCatalog.text,
+    ...cursorCatalog.text.map((entry) =>
+      createPluginCatalogEntry(entry as PluginCursorCatalogEntry),
+    ),
+  ],
 };
 
 export const initialThemeCursorSelection: ThemeCursorSelection = {
@@ -191,7 +205,7 @@ export function getThemeCursorImports(selection: ThemeCursorSelection): string[]
       if (!exportName) return null;
 
       const entry = findCursorEntry(slot, exportName);
-      return entry?.source === 'pro' ? entry.exportName : null;
+      return entry?.source === 'plugins' ? entry.exportName : null;
     })
     .filter(
       (value, index, values): value is string => Boolean(value) && values.indexOf(value) === index,

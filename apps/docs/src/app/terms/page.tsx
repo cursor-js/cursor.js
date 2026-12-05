@@ -15,12 +15,17 @@ export default function TermsPage() {
           applicable laws and these terms.
         </p>
         <p>
-          Pro purchases grant the license scope described on the pricing page. You are responsible
-          for safeguarding any license keys delivered to you.
+          cursor.js is open-source software. The code is licensed under the{' '}
+          <a
+            className="text-foreground underline"
+            href="https://github.com/cursor-js/cursor.js/blob/main/LICENSE"
+          >
+            MIT License
+          </a>
+          , which governs how you may use, copy, modify and distribute it.
         </p>
         <p>
-          The service is provided on an as-is basis. For support questions, contact
-          {' '}
+          The service is provided on an as-is basis. For support questions, contact{' '}
           <a className="text-foreground underline" href="mailto:support@cursorjs.com">
             support@cursorjs.com
           </a>

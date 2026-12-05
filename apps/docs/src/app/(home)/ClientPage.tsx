@@ -23,17 +23,17 @@ import {
 import {
   TrailPlugin,
   ParticlePlugin,
-  GeminiTTSPlugin,
   OutlinePlugin,
   FloatingPlugin,
   SpotlightPlugin,
   WaitForUserPlugin,
 } from '@cursor.js/plugins';
+import { SITE_VOICE, SITE_VOICE_LANG, siteVoiceProviders } from '@/lib/site-voice';
 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Info, Gem, Play, Pause, RotateCcw, Copy, Check, Settings } from 'lucide-react';
+import { Info, Play, Pause, RotateCcw, Copy, Check, Settings } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -206,8 +206,8 @@ const initialSettings: SettingsState = {
     presetSelection: initialThemePresetSelection,
   },
   geminiTtsConfig: {
-    speaker: 'Achernar',
-    language: 'en',
+    speaker: SITE_VOICE,
+    language: SITE_VOICE_LANG,
   },
 };
 
@@ -529,13 +529,13 @@ c.move('#btn1')
     }
 
     if (plugins.geminiTts) {
+      // Recorded Gemini narration from public/voices; lines without a file use the browser voice.
       cursor.use(
-        new GeminiTTSPlugin({
-          licenseKey: process.env.NEXT_PUBLIC_CURSORJS_INTERNAL_DEMO_LICENSE_KEY,
-          speaker: geminiTtsConfig.speaker,
-          language: geminiTtsConfig.language,
-          model: 'gemini-3.1-flash-tts-preview',
-          style: 'Read aloud in a warm, welcoming tone.',
+        new SpeechPlugin({
+          voiceName: 'Google US English',
+          lang: SITE_VOICE_LANG,
+          voice: geminiTtsConfig.speaker,
+          tts: siteVoiceProviders(),
         }),
       );
     }
@@ -1156,10 +1156,7 @@ c.move('#btn1')
                             <AccordionItem value="geminitTts" className="relative">
                               <SettingsAccordionTrigger className="hover:no-underline">
                                 <div className="flex items-center gap-1.5">
-                                  Gemini TTS
-                                  <span title="Pro" className="flex items-center">
-                                    <Gem className="w-4 h-4 text-orange-500" />
-                                  </span>
+                                  Gemini Voice
                                   <HoverCard>
                                     <HoverCardTrigger asChild>
                                       <Info className="w-4 h-4 text-muted-foreground hover:text-foreground cursor-pointer" />
@@ -1169,11 +1166,13 @@ c.move('#btn1')
                                       className="p-0 z-[9999999] overflow-hidden border bg-background rounded-lg shadow-md w-[320px] p-4 text-sm"
                                     >
                                       <p>
-                                        Generates high-quality human voice using Google Gemini TTS.
+                                        Plays narration recorded with Google Gemini and served as
+                                        files with <code>ttsStatic()</code>. Lines without a
+                                        recording use the browser voice.
                                       </p>
                                       <p className="mt-2 font-medium">
-                                        Notice the &apos;cursor-js-tts-loading&apos; class is
-                                        applied while the audio is generating!
+                                        The cursor gets the &apos;cursor-js-tts-loading&apos; class
+                                        while the audio loads.
                                       </p>
                                     </HoverCardContent>
                                   </HoverCard>
@@ -1215,6 +1214,7 @@ c.move('#btn1')
                                         <SelectValue placeholder="Select Speaker" />
                                       </SelectTrigger>
                                       <SelectContent>
+                                        <SelectItem value="Aoede">Aoede</SelectItem>
                                         <SelectItem value="Achernar">Achernar</SelectItem>
                                         <SelectItem value="Achird">Achird</SelectItem>
                                         <SelectItem value="Algenib">Algenib</SelectItem>
@@ -1274,9 +1274,6 @@ c.move('#btn1')
                               <SettingsAccordionTrigger className="hover:no-underline">
                                 <div className="flex items-center gap-1.5">
                                   Floating
-                                  <span title="Pro" className="flex items-center">
-                                    <Gem className="w-4 h-4 text-orange-500" />
-                                  </span>
                                   <HoverCard>
                                     <HoverCardTrigger asChild>
                                       <Info className="w-4 h-4 text-muted-foreground hover:text-foreground cursor-pointer" />
@@ -1322,9 +1319,6 @@ c.move('#btn1')
                               <SettingsAccordionTrigger className="w-full pr-12 hover:no-underline">
                                 <div className="flex items-center gap-1.5">
                                   Outline
-                                  <span title="Pro" className="flex items-center">
-                                    <Gem className="w-4 h-4 text-orange-500" />
-                                  </span>
                                   <HoverCard>
                                     <HoverCardTrigger asChild>
                                       <Info className="w-4 h-4 text-muted-foreground hover:text-foreground cursor-pointer" />
@@ -1369,9 +1363,6 @@ c.move('#btn1')
                               <SettingsAccordionTrigger className="hover:no-underline">
                                 <div className="flex items-center gap-1.5">
                                   Trail
-                                  <span title="Pro" className="flex items-center">
-                                    <Gem className="w-4 h-4 text-orange-500" />
-                                  </span>
                                   <HoverCard>
                                     <HoverCardTrigger asChild>
                                       <Info className="w-4 h-4 text-muted-foreground hover:text-foreground cursor-pointer" />
@@ -1508,9 +1499,6 @@ c.move('#btn1')
                               <SettingsAccordionTrigger className="hover:no-underline">
                                 <div className="flex items-center gap-1.5">
                                   Particle
-                                  <span title="Pro" className="flex items-center">
-                                    <Gem className="w-4 h-4 text-orange-500" />
-                                  </span>
                                   <HoverCard>
                                     <HoverCardTrigger asChild>
                                       <Info className="w-4 h-4 text-muted-foreground hover:text-foreground cursor-pointer" />
@@ -1950,9 +1938,6 @@ c.move('#btn1')
                               <SettingsAccordionTrigger className="hover:no-underline">
                                 <div className="flex items-center gap-1.5">
                                   Spotlight
-                                  <span title="Pro" className="flex items-center">
-                                    <Gem className="w-4 h-4 text-orange-500" />
-                                  </span>
                                   <HoverCard>
                                     <HoverCardTrigger asChild>
                                       <Info className="w-4 h-4 text-muted-foreground hover:text-foreground cursor-pointer" />
@@ -1997,9 +1982,6 @@ c.move('#btn1')
                               <SettingsAccordionTrigger className="hover:no-underline">
                                 <div className="flex items-center gap-1.5">
                                   Wait For User
-                                  <span title="Pro" className="flex items-center">
-                                    <Gem className="w-4 h-4 text-orange-500" />
-                                  </span>
                                   <HoverCard>
                                     <HoverCardTrigger asChild>
                                       <Info className="w-4 h-4 text-muted-foreground hover:text-foreground cursor-pointer" />

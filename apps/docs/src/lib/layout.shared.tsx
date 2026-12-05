@@ -1,5 +1,4 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { UserMenu } from '@/components/app/user-menu';
 
 export function baseOptions(): BaseLayoutProps {
   return {
@@ -19,19 +18,9 @@ export function baseOptions(): BaseLayoutProps {
         active: 'nested-url',
       },
       {
-        text: 'Pro',
-        url: '/pro',
-        active: 'nested-url',
-      },
-      {
         text: 'Create',
         url: '/create',
         active: 'nested-url',
-      },
-      {
-        type: 'custom',
-        secondary: true,
-        children: <UserMenu />,
       },
     ],
   };

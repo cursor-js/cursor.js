@@ -1,5 +1,4 @@
 export { TrailPlugin, type TrailPluginOptions } from './TrailPlugin';
-export { GeminiTTSPlugin, type GeminiTTSMode, type GeminiTTSOptions } from './GeminiTTSPlugin';
 export { ParticlePlugin, type ParticlePluginOptions } from './ParticlePlugin';
 export { OutlinePlugin, type OutlinePluginOptions } from './OutlinePlugin';
 export { SpotlightPlugin, type SpotlightOptions } from './SpotlightPlugin';
