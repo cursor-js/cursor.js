@@ -3,25 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
-      "env": [
-        "DATABASE_URL",
-        "NEON_PROJECT_ID",
-        "POSTGRES_URL_NON_POOLING",
-        "POSTGRES_URL",
-        "POSTGRES_PRISMA_URL",
-        "POSTGRES_DATABASE",
-        "POSTGRES_HOST",
-        "PGPASSWORD",
-        "PGDATABASE",
-        "PGHOST_UNPOOLED",
-        "POSTGRES_URL_NO_SSL",
-        "DATABASE_URL_UNPOOLED",
-        "POSTGRES_USER",
-        "PGUSER",
-        "PGHOST",
-        "POSTGRES_PASSWORD"
-      ]
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "dev": {
       "cache": false,
