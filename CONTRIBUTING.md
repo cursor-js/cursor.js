@@ -29,7 +29,7 @@ Useful commands:
 ```bash
 pnpm --filter @cursor.js/core test
 pnpm --filter @cursor.js/plugins test
-pnpm --filter docs dev:app
+pnpm --filter docs dev
 pnpm lint
 pnpm format
 ```
