@@ -49,4 +49,4 @@ https://cursorjs.com/docs
 
 ## License
 
-MIT
+MIT for the code. The cursor artwork in `src/assets` is not covered yet; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

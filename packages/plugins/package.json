@@ -6,7 +6,8 @@
   "license": "MIT",
   "type": "module",
   "files": [
-    "dist"
+    "dist",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "browser": "dist/cursorjs-plugins.global.js",
   "unpkg": "dist/cursorjs-plugins.global.js",
