@@ -1,7 +1,6 @@
 {
   "name": "@cursor.js/plugins",
   "version": "0.0.0",
-  "private": true,
   "description": "Extra plugins for cursor.js: trail, particles, outline, spotlight, floating bubbles, wait-for-user steps and cursor themes.",
   "license": "MIT",
   "type": "module",
