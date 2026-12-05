@@ -1,54 +1,42 @@
 'use client';
 
-import { useState } from 'react';
-import { addFeedback, getFeedbacks } from '@/lib/actions';
+import { useState, type MouseEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { ThumbsUp, ThumbsDown } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { ExternalLink, ThumbsUp, ThumbsDown } from 'lucide-react';
 
-type Feedback = {
-  id: number;
-  type: string;
-  message: string;
-  createdAt: Date | null;
-};
+const DISCUSSIONS_URL = 'https://github.com/cursor-js/cursor.js/discussions';
 
-export function FeedbackSection({
-  initialFeedbacks,
-  hasSubmittedInitial,
-}: {
-  initialFeedbacks: Feedback[];
-  hasSubmittedInitial?: boolean;
-}) {
-  const [feedbacks, setFeedbacks] = useState<Feedback[]>(initialFeedbacks);
+function newDiscussionUrl(type: 'love' | 'hate', message: string): string {
+  const firstLine = message.trim().split('\n')[0].slice(0, 60);
+  const params = new URLSearchParams({
+    category: 'general',
+    title: `${type === 'love' ? 'Love it' : 'Hate it'}: ${firstLine}`,
+    body: message.trim(),
+  });
+  return `${DISCUSSIONS_URL}/new?${params.toString()}`;
+}
+
+/**
+ * "Love it or Hate it?" without a database: a real submit opens a new GitHub Discussion with the
+ * message filled in. The home tour also drives this form; its clicks are not trusted user events,
+ * so they only show the thank-you state and never open GitHub.
+ */
+export function FeedbackSection() {
   const [message, setMessage] = useState('');
   const [type, setType] = useState<'love' | 'hate' | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [hasSubmitted, setHasSubmitted] = useState(hasSubmittedInitial || false);
+  const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = async () => {
+  const handleSubmit = (event: MouseEvent<HTMLButtonElement>) => {
     if (!message.trim() || !type) return;
 
-    setLoading(true);
-    setErrorMsg('');
-    try {
-      await addFeedback(type, message);
-      const updated = await getFeedbacks();
-      setFeedbacks(updated);
-      setMessage('');
-      setType(null);
-      setHasSubmitted(true);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Something went wrong.';
-      setErrorMsg(message);
-      if (message.includes('already submitted')) {
-        setHasSubmitted(true);
-      }
-    } finally {
-      setLoading(false);
+    if (event.nativeEvent.isTrusted) {
+      window.open(newDiscussionUrl(type, message), '_blank', 'noopener,noreferrer');
     }
+
+    setMessage('');
+    setType(null);
+    setSubmitted(true);
   };
 
   return (
@@ -58,15 +46,12 @@ export function FeedbackSection({
           Love it or Hate it?
         </h2>
         <p className="mt-4 text-lg text-muted-foreground">
-          Let us know what you think about cursor.js
+          Tell us what you think about cursor.js on GitHub Discussions.
         </p>
       </div>
 
-      {!hasSubmitted ? (
-        <div className="bg-card text-card-foreground rounded-xl border shadow-sm p-6 mb-12">
-          {errorMsg && (
-            <div className="mb-4 text-sm font-medium text-red-500 text-center">{errorMsg}</div>
-          )}
+      {!submitted ? (
+        <div className="bg-card text-card-foreground rounded-xl border shadow-sm p-6 mb-8">
           <div className="flex gap-4 mb-6">
             <Button
               id="feedback-love"
@@ -94,50 +79,40 @@ export function FeedbackSection({
             onChange={(e) => setMessage(e.target.value)}
             className="min-h-[120px] mb-6 resize-none"
           />
-          <div className="flex justify-end">
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">
+              Opens a new discussion on GitHub with your message filled in.
+            </p>
             <Button
               id="feedback-submit"
               className="w-full sm:w-auto"
               onClick={handleSubmit}
-              disabled={!message.trim() || !type || loading}
+              disabled={!message.trim() || !type}
             >
-              {loading ? 'Submitting...' : 'Submit Feedback'}
+              Post on GitHub
+              <ExternalLink className="ml-2 h-4 w-4" />
             </Button>
           </div>
         </div>
       ) : (
-        <div className="bg-card text-card-foreground rounded-xl border shadow-sm p-8 mb-12 text-center">
+        <div className="bg-card text-card-foreground rounded-xl border shadow-sm p-8 mb-8 text-center">
           <h3 className="text-xl font-semibold mb-2">Thank you for your feedback!</h3>
-          <p className="text-muted-foreground">You have already submitted your response.</p>
+          <p className="text-muted-foreground">
+            Finish posting it in the GitHub tab, or read what others said below.
+          </p>
         </div>
       )}
 
-      <div className="space-y-4">
-        <h3 className="text-xl font-semibold mb-6">Recent Feedback</h3>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {feedbacks.map((fb) => (
-            <Card key={fb.id} className="overflow-hidden">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-2 mb-3">
-                  {fb.type === 'love' ? (
-                    <ThumbsUp className="h-5 w-5 text-green-500" />
-                  ) : (
-                    <ThumbsDown className="h-5 w-5 text-red-500" />
-                  )}
-                  <span className="text-sm text-muted-foreground" suppressHydrationWarning>
-                    {fb.createdAt ? new Date(fb.createdAt).toLocaleDateString() : 'Just now'}
-                  </span>
-                </div>
-                <p className="text-sm text-foreground line-clamp-4">{fb.message}</p>
-              </CardContent>
-            </Card>
-          ))}
-          {feedbacks.length === 0 && (
-            <p className="text-muted-foreground col-span-full text-center py-8">
-              No feedback yet. Be the first!
-            </p>
-          )}
-        </div>
+      <div className="text-center">
+        <a
+          href={DISCUSSIONS_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground underline"
+        >
+          Read the discussions on GitHub
+          <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+        </a>
       </div>
     </div>
   );

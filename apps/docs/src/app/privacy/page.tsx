@@ -15,8 +15,8 @@ export default function PrivacyPage() {
           Analytics, which does not use cookies.
         </p>
         <p>
-          If you send feedback from the home page, we store your message and your IP address. The IP
-          address is used only to prevent duplicate submissions.
+          The site stores nothing you type. Feedback from the home page opens GitHub Discussions,
+          where GitHub&apos;s privacy statement applies to what you post.
         </p>
         <p>
           Privacy requests can be sent to{' '}
