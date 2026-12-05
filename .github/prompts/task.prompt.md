@@ -23,7 +23,6 @@ Determine the **primary** task type for branch naming and commit message prefix.
 Follow these exact steps sequentially. Complete one step before moving to the next:
 
 1. **Branch Creation**:
-   - **Important:** If the task is specifically for the `packages/pro` package, navigate to `packages/pro` first and execute all git operations inside that submodule.
    - Use the `git-flow-branch-creator` skill/tool to create an appropriate branch based on the primary task type (e.g., `feat/`, `fix/`, `refactor/`, `chore/`).
    - Wait for the branch to be successfully created before proceeding.
 
