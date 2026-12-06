@@ -1,5 +1,15 @@
 # @cursor.js/core
 
+## 0.10.0
+
+### Minor Changes
+
+- 482a066: `SpeechPlugin` can narrate with any voice: pass TTS providers in the new `tts` option and they are tried in order before the browser voice. Adds `ttsEndpoint()` for your own endpoint, `ttsStatic()` for pre-generated files, `createSpeechKey()`, and the `voice`, `fallback` and `timeout` options. A destroyed cursor now also stops its narration.
+
+### Patch Changes
+
+- 116a50c: Declare the MIT license, add a README and LICENSE to the package, publish only `dist`, and export `./package.json`.
+
 ## 0.9.0
 
 ### Minor Changes

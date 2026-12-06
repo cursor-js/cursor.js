@@ -1,5 +1,19 @@
 # docs
 
+## 0.5.4
+
+### Patch Changes
+
+- afad5ef: Add CORS preflight support to the Gemini TTS API and expire stale pending TTS requests after seven days.
+- Updated dependencies [116a50c]
+- Updated dependencies [62943b5]
+- Updated dependencies [482a066]
+- Updated dependencies [524d63e]
+- Updated dependencies [6798b60]
+  - @cursor.js/core@0.10.0
+  - @cursor.js/plugins@1.0.0
+  - @cursor.js/tts@0.1.0
+
 ## 0.5.3
 
 ### Patch Changes

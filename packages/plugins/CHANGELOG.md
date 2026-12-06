@@ -1,5 +1,17 @@
 # @cursor.js/plugins
 
+## 1.0.0
+
+### Major Changes
+
+- 62943b5: First open-source release of the former private `@cursor.js/pro` package, now `@cursor.js/plugins` under MIT. The browser build is `dist/cursorjs-plugins.global.js` with the global `CursorJsPlugins`, and the cursor catalog exports are renamed to `cursorCatalog`, `CursorCatalog` and `CursorCatalogEntry`. The Bibata cursor themes are not included, because their artwork is licensed under GPL-3.0. `GeminiTTSPlugin` is not included: narrate with `SpeechPlugin` and a TTS provider from `@cursor.js/core` instead.
+
+### Patch Changes
+
+- Updated dependencies [116a50c]
+- Updated dependencies [482a066]
+  - @cursor.js/core@0.10.0
+
 This package was published privately as `@cursor.js/pro` until 3.1.0. The entries below are its history.
 
 ## 3.1.0
@@ -18,7 +30,6 @@ This package was published privately as `@cursor.js/pro` until 3.1.0. The entrie
   prompt, and wait-for-user flows.
 
   Breaking change:
-
   - remove FloatingSayPlugin
   - remove FloatingPromptPlugin
   - remove FloatingWaitForUserPlugin
