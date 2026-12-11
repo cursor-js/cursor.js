@@ -312,7 +312,7 @@ describe('SpeechPlugin with TTS providers', () => {
       .then(() => {
         done = true;
       });
-    await flush();
+    await vi.waitFor(() => expect(FakeAudio.instances).toHaveLength(1));
     expect(done).toBe(false);
 
     FakeAudio.instances[0].finish();
@@ -338,7 +338,7 @@ describe('SpeechPlugin with TTS providers', () => {
     cursor.use(new SpeechPlugin({ tts: provider, mode: 'interrupt', fallback: false }));
 
     void cursor.emitAsync('speech_requested', 'first');
-    await flush();
+    await vi.waitFor(() => expect(signals).toHaveLength(1));
     await cursor.emitAsync('speech_requested', 'second');
 
     expect(signals[0].aborted).toBe(true);
@@ -386,7 +386,8 @@ describe('SpeechPlugin with TTS providers', () => {
 
     await cursor.emitAsync('speech_requested', 'playing');
     void cursor.emitAsync('speech_requested', 'loading');
-    await flush();
+    // The speech key is hashed with crypto.subtle first, which can take more than one tick.
+    await vi.waitFor(() => expect(signals).toHaveLength(1));
 
     cursor.destroy();
 
