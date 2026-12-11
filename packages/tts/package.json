@@ -1,6 +1,6 @@
 {
   "name": "@cursor.js/tts",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Server side of cursor.js narration: one request handler, text-to-speech adapters and caches.",
   "license": "MIT",
   "type": "module",
