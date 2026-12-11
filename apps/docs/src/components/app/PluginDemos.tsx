@@ -63,8 +63,8 @@ export function ThemeDemo() {
     <div className="box-border flex h-full w-full max-w-sm flex-col justify-center space-y-4 overflow-hidden p-4 mx-auto text-left">
       <h4 className="text-sm font-semibold mb-2">Theme Plugin</h4>
       <p className="text-xs text-muted-foreground mb-3">
-        Core plugin for high-quality SVG themes, dynamic "I-beam" text cursors on inputs, and
-        hotspot awareness. Required for standard visually optimal behavior.
+        Core plugin for high-quality SVG themes, dynamic &quot;I-beam&quot; text cursors on inputs,
+        and hotspot awareness. Required for standard visually optimal behavior.
       </p>
 
       <div className="flex items-center justify-between mb-4">
@@ -223,7 +223,7 @@ export function IndicatorDemo() {
       <div className="box-border relative h-full w-full max-w-sm space-y-4 overflow-hidden p-4">
         <h4 className="text-sm font-semibold mb-2">Indicator Plugin</h4>
         <p className="text-xs text-muted-foreground mb-4">
-          Watch the arrow pointing to the cursor's location when it goes completely out of the
+          Watch the arrow pointing to the cursor&apos;s location when it goes completely out of the
           screen boundaries. Start scrolling down.
         </p>
 
@@ -375,8 +375,8 @@ export function LoggingDemo() {
     <div className="box-border flex h-full w-full max-w-sm flex-col justify-center space-y-4 overflow-hidden p-4 mx-auto text-left">
       <h4 className="text-sm font-semibold mb-2">Logging Plugin</h4>
       <p className="text-xs text-muted-foreground mb-3">
-        Open Developer Tools (F12) to see verbose logging of the cursor's coordinates, steps, and
-        plugin states.
+        Open Developer Tools (F12) to see verbose logging of the cursor&apos;s coordinates, steps,
+        and plugin states.
       </p>
 
       <div className="flex items-center justify-between mb-4">
@@ -450,21 +450,22 @@ export function TrailDemo() {
 export function SayDemo() {
   useEffect(() => {
     let isActive = true;
-    let cursor: any;
+    let cursor: Cursor | undefined;
 
     async function init() {
       // Dynamic imports to avoid SSR issues with some plugins if any
       const { Cursor, SayPlugin } = await import('@cursor.js/core');
       if (!isActive) return;
 
-      cursor = new Cursor({ speed: 0.8 });
-      cursor.use(new SayPlugin({}));
+      const demo = new Cursor({ speed: 0.8 });
+      cursor = demo;
+      demo.use(new SayPlugin({}));
 
       async function runLoop() {
         if (!isActive) return;
-        await cursor.hover('#say-btn').say('Clicking this button!').click().wait(1000);
+        await demo.hover('#say-btn').say('Clicking this button!').click('#say-btn').wait(1000);
         if (!isActive) return;
-        await cursor.move({ x: 50, y: 50 }).say('Done.').wait(1000);
+        await demo.move(50, 50).say('Done.').wait(1000);
         if (!isActive) return;
         runLoop();
       }
@@ -492,14 +493,16 @@ export function SpeechDemo() {
     if (!started) return;
 
     let isActive = true;
-    let cursor: any;
+    let cursor: Cursor | undefined;
 
     async function init() {
-      const { Cursor, SpeechPlugin } = await import('@cursor.js/core');
+      const { Cursor, SayPlugin, SpeechPlugin } = await import('@cursor.js/core');
       if (!isActive) return;
 
-      cursor = new Cursor({ speed: 0.8 });
-      cursor.use(
+      const demo = new Cursor({ speed: 0.8 });
+      cursor = demo;
+      demo.use(new SayPlugin({}));
+      demo.use(
         new SpeechPlugin({
           lang: 'en-GB',
         }),
@@ -507,9 +510,9 @@ export function SpeechDemo() {
 
       async function runLoop() {
         if (!isActive) return;
-        await cursor
+        await demo
           .hover('#speech-btn')
-          .speak('I am about to click this button')
+          .say('I am about to click this button')
           .click('#speech-btn')
           .wait(2000);
         if (!isActive) return;
@@ -542,15 +545,16 @@ export function TTSDemo() {
   useEffect(() => {
     if (!started) return;
     let isActive = true;
-    let cursor: any;
+    let cursor: Cursor | undefined;
 
     async function init() {
       const { Cursor, SayPlugin, SpeechPlugin } = await import('@cursor.js/core');
       if (!isActive) return;
 
-      cursor = new Cursor({ speed: 0.8 });
-      cursor.use(new SayPlugin({}));
-      cursor.use(
+      const demo = new Cursor({ speed: 0.8 });
+      cursor = demo;
+      demo.use(new SayPlugin({}));
+      demo.use(
         new SpeechPlugin({
           // Recorded narration served as files, the setup the TTS docs recommend for public pages.
           voice: SITE_VOICE,
@@ -561,7 +565,7 @@ export function TTSDemo() {
 
       async function runLoop() {
         if (!isActive) return;
-        await cursor
+        await demo
           .hover('#gemini-tts-btn')
           .say('I have a realistic voice now.')
           .click('#gemini-tts-btn')
@@ -604,11 +608,10 @@ export function OutlineDemo() {
       c.move('#btn1').wait(300);
 
       // Outline circle
-      (c as any).outlineCircle('#btn1', { duration: 1000 }).wait(500).move('#btn2').wait(300);
+      c.outlineCircle('#btn1', { duration: 1000 }).wait(500).move('#btn2').wait(300);
 
       // Outline underline
-      (c as any)
-        .outlineUnderline('#btn2', { duration: 1000, loopCount: 2 })
+      c.outlineUnderline('#btn2', { duration: 1000, loopCount: 2 })
         .wait(500)
         .move(10, 10)
         .wait(500)
@@ -638,18 +641,19 @@ export function OutlineDemo() {
 export function PromptDemo() {
   useEffect(() => {
     let isActive = true;
-    let cursor: any;
+    let cursor: Cursor | undefined;
 
     async function init() {
       const { Cursor, PromptPlugin } = await import('@cursor.js/core');
       if (!isActive) return;
 
-      cursor = new Cursor({ speed: 0.8 });
-      cursor.use(new PromptPlugin());
+      const demo = new Cursor({ speed: 0.8 });
+      cursor = demo;
+      demo.use(new PromptPlugin());
 
       async function runLoop() {
         if (!isActive) return;
-        await cursor
+        await demo
           .hover('#prompt-btn-1')
           .prompt('Displaying near cursor...', { position: 'cursor' })
           .wait(500)
@@ -724,7 +728,7 @@ export function WaitForUserDemo() {
         .click('#wait-for-user-trigger')
         .wait(400)
         .do((c) =>
-          (c as any).waitForUser({
+          c.waitForUser({
             target: '#wait-for-user-confirm',
             event: 'click',
             message: 'Your turn: accept the handoff and confirm this step.',
@@ -826,7 +830,7 @@ export function FloatingWaitForUserDemo() {
         .click('#floating-wait-trigger')
         .wait(400)
         .do((c) =>
-          (c as any).waitForUser({
+          c.waitForUser({
             target: '#floating-wait-confirm',
             event: 'click',
             message: 'Your turn: review the floating handoff and continue.',
@@ -915,12 +919,12 @@ export function SpotlightDemo() {
 
       await cursor
         .move('#spotlight-card-a')
-        .do((c) => (c as any).spotlight('#spotlight-card-a', { backdrop: true, padding: 14 }))
+        .do((c) => c.spotlight('#spotlight-card-a', { backdrop: true, padding: 14 }))
         .wait(900)
         .move('#spotlight-card-b')
-        .do((c) => (c as any).spotlight('#spotlight-card-b', { backdrop: false, padding: 12 }))
+        .do((c) => c.spotlight('#spotlight-card-b', { backdrop: false, padding: 12 }))
         .wait(900)
-        .do((c) => (c as any).removeSpotlight())
+        .do((c) => c.removeSpotlight())
         .wait(500);
 
       if (!isActive) return;

@@ -44,6 +44,36 @@ cursor.use(new MyClickLoggerPlugin());
 cursor.click('.any-element'); // Output: Custom Plugin caught a click on: [Element]
 ```
 
+### Adding a chainable method
+
+A plugin can add its own step to the chain, the way `SayPlugin` adds `say()`. Register the step with `addStep`, and declare the method for TypeScript by augmenting `@cursor.js/core/augment`, the module that declares `Cursor`:
+
+```ts
+import type { Cursor, CursorPlugin } from '@cursor.js/core';
+
+declare module '@cursor.js/core/augment' {
+  interface Cursor {
+    flash(selector: string): this;
+  }
+}
+
+export class FlashPlugin implements CursorPlugin {
+  name = 'flash';
+
+  install(cursor: Cursor) {
+    Object.getPrototypeOf(cursor).flash = function (this: Cursor, selector: string) {
+      return this.addStep(async () => {
+        document.querySelector(selector)?.animate([{ opacity: 0.2 }, { opacity: 1 }], 400);
+      });
+    };
+  }
+}
+
+new Cursor().use(new FlashPlugin()).hover('#save').flash('#save');
+```
+
+Augment `@cursor.js/core/augment`, not `@cursor.js/core`: TypeScript does not merge new members into a class that the package root only re-exports.
+
 ### Asynchronous Limitations
 
 When writing standard custom plugins, remember:

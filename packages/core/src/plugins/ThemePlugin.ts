@@ -1,5 +1,5 @@
-import type { CursorPlugin } from './CursorPlugin';
-import type { Cursor } from '../core/Cursor';
+import type { CursorPlugin } from './CursorPlugin.js';
+import type { Cursor } from '../core/Cursor.js';
 
 export interface ThemeCursorItem {
   html: string;
@@ -218,7 +218,7 @@ export class ThemePlugin implements CursorPlugin {
         this.lastElement = element;
         this.autoDetectCursor(element);
       }
-    } catch (e) {
+    } catch {
       // ignore
     }
   }

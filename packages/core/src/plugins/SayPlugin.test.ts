@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { Cursor } from '../core/Cursor';
-import { SayPlugin } from './SayPlugin';
+import { Cursor } from '../core/Cursor.js';
+import { SayPlugin } from './SayPlugin.js';
 
 class FloatingProviderPlugin {
   name = 'floating';

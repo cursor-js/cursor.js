@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { Cursor } from '../core/Cursor';
-import { ClickSoundPlugin } from './ClickSoundPlugin';
+import { Cursor } from '../core/Cursor.js';
+import { ClickSoundPlugin } from './ClickSoundPlugin.js';
 
 describe('ClickSoundPlugin', () => {
   let mockAudioContext: any;

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Cursor, PromptPlugin, SayPlugin } from '@cursor.js/core';
-import { FloatingPlugin } from './FloatingPlugin';
-import { WaitForUserPlugin } from './WaitForUserPlugin';
+import { FloatingPlugin } from './FloatingPlugin.js';
+import { WaitForUserPlugin } from './WaitForUserPlugin.js';
 
 const floatingUi = vi.hoisted(() => ({
   computePosition: vi.fn(),

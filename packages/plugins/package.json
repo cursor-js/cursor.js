@@ -43,7 +43,8 @@
     "dev": "vite build --watch",
     "build": "tsc && vite build && vite build -c vite.config.browser.ts",
     "devtools:snippet": "pnpm build && node ./scripts/generate-devtools-snippet.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:types": "tsc -p type-tests/tsconfig.json"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.1",

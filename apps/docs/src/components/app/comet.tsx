@@ -1,19 +1,13 @@
-import { useMemo, useEffect, useState } from 'react';
-import { useTheme } from 'next-themes';
+import { useMemo } from 'react';
+import { useHydrated } from '@/hooks/use-hydrated';
+import { seededRandom } from '@/lib/seeded-random';
 import './comet.css';
 
 export function Comet({ angle = 45, isVisible = true }) {
-  const { resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const hydrated = useHydrated();
 
   const fallingStars = useMemo(() => {
-    // Return empty array on server to avoid hydration mismatch
-    if (!mounted) return [];
-
+    const random = seededRandom(Math.round(angle * 1000));
     const goldSparkles = [
       '#f8ffc4',
       '#ffed8a',
@@ -32,11 +26,11 @@ export function Comet({ angle = 45, isVisible = true }) {
     const sinA = Math.sin(rad);
 
     return Array.from({ length: 30 }, (_, i) => {
-      const p = Math.pow(Math.random(), 2); // Yıldızları orijine (kuyruğun başına) daha fazla yığmak için kare aldık.
+      const p = Math.pow(random(), 2); // Yıldızları orijine (kuyruğun başına) daha fazla yığmak için kare aldık.
       const base = p * 120; // Dağılma mesafesini (eskiden 320) büyük ölçüde azalttık.
-      const ox = (Math.random() - 0.5) * 30;
-      const oy = (Math.random() - 0.5) * 30;
-      const dist = 60 + Math.random() * 120;
+      const ox = (random() - 0.5) * 30;
+      const oy = (random() - 0.5) * 30;
+      const dist = 60 + random() * 120;
 
       return {
         id: i,
@@ -44,14 +38,14 @@ export function Comet({ angle = 45, isVisible = true }) {
         y: 30 + base * sinA + oy,
         dx: dist * cosA,
         dy: dist * sinA,
-        size: 6 + Math.random() * 14,
-        duration: 1.5 + Math.random() * 2.5,
-        delay: -Math.random() * 4, // Negatif delay ile render olur olmaz sayfa öncesinden başlamış gibi hemen dökülürler.
-        color: colors[Math.floor(Math.random() * colors.length)],
-        isRound: Math.random() > 0.5,
+        size: 6 + random() * 14,
+        duration: 1.5 + random() * 2.5,
+        delay: -random() * 4, // Negatif delay ile render olur olmaz sayfa öncesinden başlamış gibi hemen dökülürler.
+        color: colors[Math.floor(random() * colors.length)],
+        isRound: random() > 0.5,
       };
     });
-  }, [resolvedTheme, angle]);
+  }, [angle]);
 
   return (
     <div
@@ -69,37 +63,42 @@ export function Comet({ angle = 45, isVisible = true }) {
         <div className="tail-glow-2" />
       </div>
 
-      {fallingStars.map((star) =>
+      {/* Rendered after hydration: Math.cos and Math.sin may round differently on the server. */}
+      {(hydrated ? fallingStars : []).map((star) =>
         star.isRound ? (
           <div
             key={star.id}
             className="falling-star"
-            style={{
-              left: `${star.x}px`,
-              top: `${star.y}px`,
-              width: `${star.size}px`,
-              height: `${star.size}px`,
-              background: star.color,
-              '--dx': `${star.dx}px`,
-              '--dy': `${star.dy}px`,
-              '--duration': `${star.duration}s`,
-              '--delay': `${star.delay}s`,
-            } as React.CSSProperties}
+            style={
+              {
+                left: `${star.x}px`,
+                top: `${star.y}px`,
+                width: `${star.size}px`,
+                height: `${star.size}px`,
+                background: star.color,
+                '--dx': `${star.dx}px`,
+                '--dy': `${star.dy}px`,
+                '--duration': `${star.duration}s`,
+                '--delay': `${star.delay}s`,
+              } as React.CSSProperties
+            }
           />
         ) : (
           <div
             key={star.id}
             className="star-shape"
-            style={{
-              left: `${star.x}px`,
-              top: `${star.y}px`,
-              '--size': `${star.size}px`,
-              '--color': star.color,
-              '--dx': `${star.dx}px`,
-              '--dy': `${star.dy}px`,
-              '--duration': `${star.duration}s`,
-              '--delay': `${star.delay}s`,
-            } as React.CSSProperties}
+            style={
+              {
+                left: `${star.x}px`,
+                top: `${star.y}px`,
+                '--size': `${star.size}px`,
+                '--color': star.color,
+                '--dx': `${star.dx}px`,
+                '--dy': `${star.dy}px`,
+                '--duration': `${star.duration}s`,
+                '--delay': `${star.delay}s`,
+              } as React.CSSProperties
+            }
           >
             <StarSVG color={star.color} />
           </div>

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { RipplePlugin } from './RipplePlugin';
-import { Cursor } from '../core/Cursor';
+import { RipplePlugin } from './RipplePlugin.js';
+import { Cursor } from '../core/Cursor.js';
 
 describe('RipplePlugin', () => {
   let plugin: RipplePlugin;

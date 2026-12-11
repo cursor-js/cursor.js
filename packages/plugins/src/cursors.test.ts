@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import * as cursors from './cursors';
-import { cursorCatalog, figmaPointer, macosCursor, windows11Cursor } from './cursors';
+import * as cursors from './cursors.js';
+import { cursorCatalog, figmaPointer, macosCursor, windows11Cursor } from './cursors.js';
 
 describe('cursor themes', () => {
   it('creates valid theme cursor items', () => {

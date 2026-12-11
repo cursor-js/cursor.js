@@ -11,7 +11,8 @@ export interface OutlinePluginOptions {
   type?: 'circle' | 'underline';
 }
 
-declare module '@cursor.js/core' {
+// Augment the module that declares Cursor; augmenting the package root does not merge.
+declare module '@cursor.js/core/augment' {
   interface Cursor {
     outlineCircle(target: string, options?: OutlinePluginOptions): this;
     outlineUnderline(target: string, options?: OutlinePluginOptions): this;

@@ -1,5 +1,5 @@
-import type { Cursor } from '../core/Cursor';
-import type { CursorPlugin } from './CursorPlugin';
+import type { Cursor } from '../core/Cursor.js';
+import type { CursorPlugin } from './CursorPlugin.js';
 
 /**
  * @deprecated Use `SoundPlugin` instead. It supports both click and typing sounds.

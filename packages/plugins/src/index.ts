@@ -1,7 +1,7 @@
-export { TrailPlugin, type TrailPluginOptions } from './TrailPlugin';
-export { ParticlePlugin, type ParticlePluginOptions } from './ParticlePlugin';
-export { OutlinePlugin, type OutlinePluginOptions } from './OutlinePlugin';
-export { SpotlightPlugin, type SpotlightOptions } from './SpotlightPlugin';
+export { TrailPlugin, type TrailPluginOptions } from './TrailPlugin.js';
+export { ParticlePlugin, type ParticlePluginOptions } from './ParticlePlugin.js';
+export { OutlinePlugin, type OutlinePluginOptions } from './OutlinePlugin.js';
+export { SpotlightPlugin, type SpotlightOptions } from './SpotlightPlugin.js';
 export {
   FloatingPlugin,
   createFloatingPromptPositioner,
@@ -9,7 +9,7 @@ export {
   createFloatingWaitForUserPositioner,
   type FloatingPluginOptions,
   type FloatingPositionerOptions,
-} from './FloatingPlugin';
+} from './FloatingPlugin.js';
 export {
   WaitForUserPlugin,
   type WaitForUserContext,
@@ -21,4 +21,4 @@ export {
   type WaitForUserPositionerContext,
   type WaitForUserReason,
   type WaitForUserResult,
-} from './WaitForUserPlugin';
+} from './WaitForUserPlugin.js';

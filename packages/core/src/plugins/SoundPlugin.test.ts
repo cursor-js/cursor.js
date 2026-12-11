@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { SoundPlugin } from './SoundPlugin';
-import type { Cursor } from '../core/Cursor';
+import { SoundPlugin } from './SoundPlugin.js';
+import type { Cursor } from '../core/Cursor.js';
 
 describe('SoundPlugin', () => {
   beforeEach(() => {

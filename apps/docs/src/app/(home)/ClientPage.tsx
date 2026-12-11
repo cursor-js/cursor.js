@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useHydrated } from '@/hooks/use-hydrated';
 import dynamic from 'next/dynamic';
 import { useTheme } from 'next-themes';
 
@@ -274,7 +275,7 @@ type FeedbackSentiment = 'love' | 'hate';
 
 export function ClientPage({ hasSubmittedFeedback = false }: { hasSubmittedFeedback?: boolean }) {
   const { resolvedTheme } = useTheme();
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useHydrated();
   // Todo state
   const [todos, setTodos] = useState(initialTodos);
   const [todoInput, setTodoInput] = useState('');
@@ -374,10 +375,6 @@ c.move('#btn1')
   const isThemeReady = isMounted && (resolvedTheme === 'dark' || resolvedTheme === 'light');
   const editorColorMode = isThemeReady && resolvedTheme === 'dark' ? 'dark' : 'light';
   const [sandboxSrcDoc, setSandboxSrcDoc] = useState('');
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   useEffect(() => {
     if (!isThemeReady) {

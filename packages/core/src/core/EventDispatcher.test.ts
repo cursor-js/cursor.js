@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { EventDispatcher } from './EventDispatcher';
+import { EventDispatcher } from './EventDispatcher.js';
 
 describe('EventDispatcher & Utils', () => {
   let element: HTMLInputElement;
@@ -51,7 +51,7 @@ describe('EventDispatcher & Utils', () => {
   });
 
   it('triggers a sequence of events on click', () => {
-    let eventLog: string[] = [];
+    const eventLog: string[] = [];
     const logEvent = (e: Event) => eventLog.push(e.type);
 
     const types = ['mouseenter', 'mouseover', 'mousedown', 'mouseup', 'click'];

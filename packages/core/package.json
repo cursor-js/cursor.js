@@ -22,7 +22,9 @@
       "import": "./dist/cursor.js",
       "require": "./dist/cursor.umd.cjs"
     },
-    "./cursor.css": "./dist/cursor.css",
+    "./augment": {
+      "types": "./dist/src/core/Cursor.d.ts"
+    },
     "./package.json": "./package.json"
   },
   "repository": {
@@ -38,7 +40,8 @@
     "preview": "vite preview -c vite.config.demo.ts",
     "lint": "eslint \"src/**/*.ts\"",
     "format": "prettier --write \"src/**/*.ts\"",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:types": "tsc -p type-tests/tsconfig.json"
   },
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "^8.58.1",

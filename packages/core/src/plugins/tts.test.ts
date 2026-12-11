@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createSpeechKey, ttsEndpoint, ttsStatic, type TTSRequest } from './tts';
+import { createSpeechKey, ttsEndpoint, ttsStatic, type TTSRequest } from './tts.js';
 
 // Reference values computed with Node's crypto module from the canonical JSON strings below.
 // The server package (@cursor.js/tts) pins the same values, so client and server keys match.

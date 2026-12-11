@@ -8,7 +8,8 @@
     "test": "turbo run test",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "release": "turbo run build --filter=@cursor.js/core --filter=@cursor.js/plugins && changeset publish"
+    "release": "turbo run build --filter='./packages/*' && node scripts/check-packages.mjs && changeset publish",
+    "check:packages": "node scripts/check-packages.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^2.30.0",

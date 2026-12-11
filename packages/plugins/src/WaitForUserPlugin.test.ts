@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Cursor } from '@cursor.js/core';
-import { SpotlightPlugin } from './SpotlightPlugin';
-import { WaitForUserPlugin, type WaitForUserResult } from './WaitForUserPlugin';
+import { SpotlightPlugin } from './SpotlightPlugin.js';
+import { WaitForUserPlugin, type WaitForUserResult } from './WaitForUserPlugin.js';
 
 class FloatingProviderPlugin {
   name = 'floating';

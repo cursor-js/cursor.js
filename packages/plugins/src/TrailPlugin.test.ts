@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Cursor } from '@cursor.js/core';
-import { TrailPlugin } from './TrailPlugin';
+import { TrailPlugin } from './TrailPlugin.js';
 
 describe('TrailPlugin', () => {
   let cursor: Cursor;

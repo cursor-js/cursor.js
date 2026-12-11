@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useReducer, useEffect, useRef } from 'react';
+import { useState, useReducer, useRef } from 'react';
 import {
   Settings,
   MousePointer2,
@@ -18,11 +18,11 @@ import {
   ScanLine,
   Flashlight,
   Code,
-  ExternalLink,
   Info,
   ArrowLeft,
   MessageCircleMore,
   Hand,
+  type LucideIcon,
 } from 'lucide-react';
 import {
   Cursor,
@@ -260,7 +260,7 @@ function SidebarItem({
 }: {
   id: string;
   label: string;
-  icon: any;
+  icon: LucideIcon;
   activeCategory: string;
   onClick: () => void;
   hasSwitch?: boolean;
@@ -311,7 +311,7 @@ function SidebarItem({
 export function ClientPage() {
   const [settings, dispatch] = useReducer(settingsReducer, initialSettings);
   const [activeCategory, setActiveCategory] = useState<string>('core');
-  const actorRef = useRef<any>(null);
+  const actorRef = useRef<Cursor | null>(null);
 
   const getInitializationCode = () => {
     const coreImports: string[] = ['Cursor'];
@@ -359,7 +359,7 @@ export function ClientPage() {
       );
     }
 
-    const coreDiff: Record<string, any> = {};
+    const coreDiff: Record<string, unknown> = {};
     if (settings.coreConfig.humanize !== initialSettings.coreConfig.humanize)
       coreDiff.humanize = settings.coreConfig.humanize;
     if (settings.coreConfig.speed !== initialSettings.coreConfig.speed)
@@ -372,14 +372,10 @@ export function ClientPage() {
     const initLines = [`\nconst cursor = new Cursor(${constructorParam});\n`];
 
     const getPluginDiff = (currentKey: keyof SettingsState) => {
-      const current = settings[currentKey] as any;
-      const init = initialSettings[currentKey] as any;
-      const diff: Record<string, any> = {};
-      Object.keys(current).forEach((key) => {
-        if (current[key] !== init[key]) {
-          diff[key] = current[key];
-        }
-      });
+      const init: Record<string, unknown> = { ...initialSettings[currentKey] };
+      const diff = Object.fromEntries(
+        Object.entries(settings[currentKey]).filter(([key, value]) => value !== init[key]),
+      );
       return Object.keys(diff).length > 0 ? `(${JSON.stringify(diff)})` : '()';
     };
 
@@ -477,7 +473,7 @@ export function ClientPage() {
       cursor.use(new WaitForUserPlugin());
     }
 
-    let sequence = cursor
+    const sequence = cursor
       .move('#demo-input')
       .click('#demo-input')
       .type('#demo-input', 'Hello Cursor.js!')
@@ -486,7 +482,7 @@ export function ClientPage() {
       .wait(500);
 
     if (settings.plugins.waitForUser) {
-      sequence = (sequence.hover('#demo-button') as any).waitForUser({
+      sequence.hover('#demo-button').waitForUser({
         target: '#demo-button',
         event: 'click',
         message: 'Your turn: click the button to continue.',
@@ -497,7 +493,7 @@ export function ClientPage() {
         resumeLabel: 'Skip manually',
       });
     } else {
-      sequence = sequence.move('#demo-button').click('#demo-button');
+      sequence.move('#demo-button').click('#demo-button');
     }
   };
 

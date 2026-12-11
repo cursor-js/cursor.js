@@ -1,4 +1,4 @@
-import { setNativeValue } from './utils';
+import { setNativeValue } from './utils.js';
 
 export class EventDispatcher {
   static triggerMouseEvent(element: Element, eventType: string, options: MouseEventInit = {}) {
@@ -61,7 +61,9 @@ export class EventDispatcher {
     if (document.activeElement !== element) {
       try {
         element.focus({ preventScroll: true });
-      } catch (e) {}
+      } catch {
+        // Some elements cannot take focus; the click still goes through.
+      }
     }
   }
 }

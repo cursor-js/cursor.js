@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Cursor } from '../core/Cursor';
-import { LoggingPlugin } from './LoggingPlugin';
+import { Cursor } from '../core/Cursor.js';
+import { LoggingPlugin } from './LoggingPlugin.js';
 
 describe('LoggingPlugin & Plugin System', () => {
   it('should be able to install logging plugin and trigger hooks', async () => {

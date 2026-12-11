@@ -1,5 +1,5 @@
-import type { Cursor } from '../core/Cursor';
-import type { CursorPlugin } from './CursorPlugin';
+import type { Cursor } from '../core/Cursor.js';
+import type { CursorPlugin } from './CursorPlugin.js';
 
 export type PromptPosition = 'cursor' | 'bottom' | 'center' | 'subtitle';
 
@@ -16,7 +16,7 @@ export interface PromptOptions {
   waitUntilFinished?: boolean;
 }
 
-declare module '../core/Cursor' {
+declare module '../core/Cursor.js' {
   interface Cursor {
     prompt(message: string, options?: PromptOptions): this;
   }
@@ -60,10 +60,14 @@ export class PromptPlugin implements CursorPlugin {
   }
 
   install(cursor: Cursor) {
-    const self = this;
+    const showPrompt = this.showPrompt.bind(this);
 
-    // @ts-ignore
-    cursor.constructor.prototype.prompt = function (message: string, options?: PromptOptions) {
+    // Extend the prototype so `prompt()` chains like a built-in step.
+    Object.getPrototypeOf(cursor).prompt = function (
+      this: Cursor,
+      message: string,
+      options?: PromptOptions,
+    ) {
       return this.addStep(async () => {
         const waitSpeech = options?.waitUntilFinished ?? true;
 
@@ -74,7 +78,7 @@ export class PromptPlugin implements CursorPlugin {
 
         // Ekrana elementi çiz ve resolve'u bekle
         const promptPromise = new Promise<any>((resolve) => {
-          void self.showPrompt(this, message, options, resolve);
+          void showPrompt(this, message, options, resolve);
         });
 
         // İkisinden birini sıraya koymak yerine ikisini de aynı anda bekliyoruz

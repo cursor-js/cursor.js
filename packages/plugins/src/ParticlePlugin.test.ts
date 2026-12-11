@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { ParticlePlugin } from './ParticlePlugin';
+import { ParticlePlugin } from './ParticlePlugin.js';
 import { Cursor } from '@cursor.js/core';
 
 describe('ParticlePlugin', () => {

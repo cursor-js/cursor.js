@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { Cursor } from '../core/Cursor';
-import { ThemePlugin } from './ThemePlugin';
+import { Cursor } from '../core/Cursor.js';
+import { ThemePlugin } from './ThemePlugin.js';
 
 describe('ThemePlugin', () => {
   beforeEach(() => {
@@ -18,7 +18,7 @@ describe('ThemePlugin', () => {
       if (x > 60 && x < 100 && y > 10 && y < 50) return document.getElementById('test-btn');
       return document.getElementById('container');
     });
-    
+
     // JS dom might not have matchMedia or such? Let's just mock what's needed.
   });
 
@@ -44,7 +44,7 @@ describe('ThemePlugin', () => {
     const wrapper = c.cursor.el.querySelector('.cursor-theme-wrapper');
     expect(wrapper).not.toBeNull();
     expect(wrapper!.innerHTML).toContain('default-svg');
-    
+
     c.destroy();
   });
 
@@ -81,11 +81,14 @@ describe('ThemePlugin', () => {
   });
 
   it('auto detects text inputs via elementFromPoint on move', async () => {
-    const themePlugin = new ThemePlugin({
-      default: { html: '<svg id="default-svg"></svg>' },
-      text: { html: '<svg id="text-svg"></svg>' },
-    }, { auto: true });
-    
+    const themePlugin = new ThemePlugin(
+      {
+        default: { html: '<svg id="default-svg"></svg>' },
+        text: { html: '<svg id="text-svg"></svg>' },
+      },
+      { auto: true },
+    );
+
     const c = new Cursor();
     c.use(themePlugin);
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { Cursor } from '../core/Cursor';
-import { PromptPlugin } from './PromptPlugin';
+import { Cursor } from '../core/Cursor.js';
+import { PromptPlugin } from './PromptPlugin.js';
 
 class FloatingProviderPlugin {
   name = 'floating';
