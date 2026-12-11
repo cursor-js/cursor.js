@@ -293,7 +293,7 @@ describe('SpeechPlugin with TTS providers', () => {
     cursor.use(new SpeechPlugin({ tts: provider }));
 
     const pending = cursor.emitAsync('speech_requested', 'Hello');
-    await flush();
+    await vi.waitFor(() => expect(provider).toHaveBeenCalled());
     expect(cursor.cursor.el.classList.contains('cursor-js-tts-loading')).toBe(true);
 
     resolveAudio('https://cdn.example.com/hello.mp3');
