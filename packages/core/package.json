@@ -25,7 +25,6 @@
     "./augment": {
       "types": "./dist/src/core/Cursor.d.ts"
     },
-    "./cursor.css": "./dist/cursor.css",
     "./package.json": "./package.json"
   },
   "repository": {
