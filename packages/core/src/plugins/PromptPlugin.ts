@@ -60,10 +60,14 @@ export class PromptPlugin implements CursorPlugin {
   }
 
   install(cursor: Cursor) {
-    const self = this;
+    const showPrompt = this.showPrompt.bind(this);
 
-    // @ts-ignore
-    cursor.constructor.prototype.prompt = function (message: string, options?: PromptOptions) {
+    // Extend the prototype so `prompt()` chains like a built-in step.
+    Object.getPrototypeOf(cursor).prompt = function (
+      this: Cursor,
+      message: string,
+      options?: PromptOptions,
+    ) {
       return this.addStep(async () => {
         const waitSpeech = options?.waitUntilFinished ?? true;
 
@@ -74,7 +78,7 @@ export class PromptPlugin implements CursorPlugin {
 
         // Ekrana elementi çiz ve resolve'u bekle
         const promptPromise = new Promise<any>((resolve) => {
-          void self.showPrompt(this, message, options, resolve);
+          void showPrompt(this, message, options, resolve);
         });
 
         // İkisinden birini sıraya koymak yerine ikisini de aynı anda bekliyoruz

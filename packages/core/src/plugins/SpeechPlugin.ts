@@ -509,7 +509,7 @@ export class SpeechPlugin implements CursorPlugin {
     voices: SpeechSynthesisVoice[],
   ): void {
     // Use exact voice if specified, otherwise use first matching voice
-    let voice = this.options.voiceName
+    const voice = this.options.voiceName
       ? voices.find((v) => v.name === this.options.voiceName)
       : voices.find((v) => v.lang.startsWith(lang.split('-')[0])) ||
         voices.find((v) => v.lang === lang) ||

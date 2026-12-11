@@ -218,7 +218,7 @@ export class ThemePlugin implements CursorPlugin {
         this.lastElement = element;
         this.autoDetectCursor(element);
       }
-    } catch (e) {
+    } catch {
       // ignore
     }
   }
