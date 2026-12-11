@@ -1,4 +1,4 @@
-import { setNativeValue } from './utils';
+import { setNativeValue } from './utils.js';
 
 export class EventDispatcher {
   static triggerMouseEvent(element: Element, eventType: string, options: MouseEventInit = {}) {

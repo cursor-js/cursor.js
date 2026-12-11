@@ -13,7 +13,8 @@ export interface SpotlightOptions {
   backdropColor?: string;
 }
 
-declare module '@cursor.js/core' {
+// Augment the module that declares Cursor; augmenting the package root does not merge.
+declare module '@cursor.js/core/augment' {
   interface Cursor {
     spotlight(target: string | HTMLElement, options?: SpotlightOptions): this;
     removeSpotlight(): this;

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { EventDispatcher } from './EventDispatcher';
+import { EventDispatcher } from './EventDispatcher.js';
 
 describe('EventDispatcher & Utils', () => {
   let element: HTMLInputElement;

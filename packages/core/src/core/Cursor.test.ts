@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { Cursor } from './Cursor';
+import { Cursor } from './Cursor.js';
 
 describe('Cursor', () => {
   let btn: HTMLButtonElement;

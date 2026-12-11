@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Cursor } from '@cursor.js/core';
-import { OutlinePlugin } from './OutlinePlugin';
+import { OutlinePlugin } from './OutlinePlugin.js';
 
 /* DOM mock (mocking getBoundingClientRect is required) */
 beforeEach(() => {
@@ -15,7 +15,7 @@ beforeEach(() => {
     right: 150,
     x: 50,
     y: 50,
-    toJSON: () => {}
+    toJSON: () => {},
   });
 
   vi.useFakeTimers();
@@ -34,13 +34,13 @@ describe('OutlinePlugin', () => {
     const cursor = new Cursor();
     const plugin = new OutlinePlugin({ resolution: 2 });
     cursor.use(plugin);
-    
+
     const moveSpy = vi.spyOn(cursor.cursor, 'moveTo');
 
     cursor.outlineCircle('#target', { duration: 10 });
-    
+
     await vi.runAllTimersAsync();
-    
+
     expect(moveSpy).toHaveBeenCalled();
   });
 
@@ -48,13 +48,13 @@ describe('OutlinePlugin', () => {
     const cursor = new Cursor();
     const plugin = new OutlinePlugin({ resolution: 2 });
     cursor.use(plugin);
-    
+
     const moveSpy = vi.spyOn(cursor.cursor, 'moveTo');
 
     cursor.outlineUnderline('#target', { duration: 10, loopCount: 2 });
-    
+
     await vi.runAllTimersAsync();
-    
+
     expect(moveSpy).toHaveBeenCalled();
   });
 
@@ -64,12 +64,12 @@ describe('OutlinePlugin', () => {
     cursor.use(plugin);
 
     cursor.outlineCircle('#target', { duration: 1000 });
-    
+
     // Yarı yolda yok et
     setTimeout(() => {
       cursor.destroy();
     }, 200);
-    
+
     await vi.runAllTimersAsync();
 
     // Destroy edildikten sonra move bitmiş olmalı, tam adım atmamış olmalı

@@ -1,14 +1,14 @@
-import { describe, it, expect } from "vitest";
-import { bezierCurve, generateHumanPath } from "./utils";
+import { describe, it, expect } from 'vitest';
+import { bezierCurve, generateHumanPath } from './utils.js';
 
-describe("utils (Math / Coordinates)", () => {
-  it("should interpolate correctly with bezierCurve", () => {
+describe('utils (Math / Coordinates)', () => {
+  it('should interpolate correctly with bezierCurve', () => {
     // 0 = p0, 1 = p3
     expect(bezierCurve(0, 0, 10, 20, 100)).toBeCloseTo(0);
     expect(bezierCurve(1, 0, 10, 20, 100)).toBeCloseTo(100);
   });
 
-  it("should generate humanized path between two points", () => {
+  it('should generate humanized path between two points', () => {
     const startX = 0,
       startY = 0,
       endX = 100,

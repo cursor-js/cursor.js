@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Cursor } from '@cursor.js/core';
-import { SpotlightPlugin } from './SpotlightPlugin';
+import { SpotlightPlugin } from './SpotlightPlugin.js';
 
 beforeEach(() => {
   document.body.innerHTML = '<button id="target">Target</button>';

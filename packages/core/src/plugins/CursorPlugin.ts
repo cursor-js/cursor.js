@@ -1,4 +1,4 @@
-import type { Cursor } from '../core/Cursor';
+import type { Cursor } from '../core/Cursor.js';
 
 export interface CursorPlugin {
   name: string;

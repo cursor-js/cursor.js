@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { GhostCursor } from './GhostCursor';
+import { GhostCursor } from './GhostCursor.js';
 
 describe('GhostCursor', () => {
   beforeEach(() => {
@@ -29,7 +29,7 @@ describe('GhostCursor', () => {
     expect(cursor.x).toBe(100);
     expect(cursor.y).toBe(200);
     // Absolute position check
-    expect(cursor.el.style.transform).toBe('translate(100px, 200px) scale(1)'); 
+    expect(cursor.el.style.transform).toBe('translate(100px, 200px) scale(1)');
   });
 
   it('can scale the cursor size', () => {
@@ -43,10 +43,12 @@ describe('GhostCursor', () => {
 
   it('uses the provided initial position and fades in after mount', () => {
     let revealFrame: FrameRequestCallback | null = null;
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback: FrameRequestCallback) => {
-      revealFrame = callback;
-      return 1;
-    });
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(
+      (callback: FrameRequestCallback) => {
+        revealFrame = callback;
+        return 1;
+      },
+    );
 
     const cursor = new GhostCursor({ initialX: 50, initialY: 75 });
 
@@ -61,7 +63,7 @@ describe('GhostCursor', () => {
     expect(cursor.el.style.opacity).toBe('1');
   });
 
-  it('removes elements on destroy', () => {        
+  it('removes elements on destroy', () => {
     const cursor = new GhostCursor();
 
     cursor.destroy();

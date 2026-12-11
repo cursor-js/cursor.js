@@ -1,5 +1,5 @@
-import type { Cursor } from '../core/Cursor';
-import type { CursorPlugin } from './CursorPlugin';
+import type { Cursor } from '../core/Cursor.js';
+import type { CursorPlugin } from './CursorPlugin.js';
 
 export type SayBubblePosition = 'cursor' | 'bottom' | 'center' | 'subtitle';
 
@@ -12,7 +12,7 @@ export interface SayOptions {
   waitUntilFinished?: boolean;
 }
 
-declare module '../core/Cursor' {
+declare module '../core/Cursor.js' {
   interface Cursor {
     say(text: string, options?: SayOptions): this;
   }

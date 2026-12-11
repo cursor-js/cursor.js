@@ -1,7 +1,7 @@
-import type { Cursor } from '../core/Cursor';
-import type { CursorPlugin } from './CursorPlugin';
-import { SayPlugin as SayPluginClass } from './SayPlugin';
-import { createSpeechKey, type TTSAudio, type TTSProvider } from './tts';
+import type { Cursor } from '../core/Cursor.js';
+import type { CursorPlugin } from './CursorPlugin.js';
+import { SayPlugin as SayPluginClass } from './SayPlugin.js';
+import { createSpeechKey, type TTSAudio, type TTSProvider } from './tts.js';
 
 export type SpeechMode = 'queue' | 'interrupt' | 'overlap';
 
@@ -30,7 +30,7 @@ interface ActiveAudio {
   finish: () => void;
 }
 
-declare module './SayPlugin' {
+declare module './SayPlugin.js' {
   interface SayOptions {
     speech?: {
       waitUntilFinished?: boolean;

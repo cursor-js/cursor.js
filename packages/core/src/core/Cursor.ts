@@ -1,7 +1,7 @@
-import { GhostCursor } from './GhostCursor';
-import { EventDispatcher } from './EventDispatcher';
-import { generateHumanPath } from './utils';
-import type { CursorPlugin } from '../plugins/CursorPlugin';
+import { GhostCursor } from './GhostCursor.js';
+import { EventDispatcher } from './EventDispatcher.js';
+import { generateHumanPath } from './utils.js';
+import type { CursorPlugin } from '../plugins/CursorPlugin.js';
 
 export type CursorEvent = 'pause' | 'play' | 'destroy' | string;
 export type EventCallback = (...args: any[]) => void;

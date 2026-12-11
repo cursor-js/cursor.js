@@ -1,5 +1,5 @@
 import type { Cursor, CursorPlugin } from '@cursor.js/core';
-import { SpotlightPlugin, type SpotlightOptions } from './SpotlightPlugin';
+import { SpotlightPlugin, type SpotlightOptions } from './SpotlightPlugin.js';
 
 export type WaitForUserReason = 'event' | 'predicate' | 'manual' | 'timeout' | 'cancel';
 export type WaitForUserEvent =
@@ -87,7 +87,8 @@ interface FloatingWaitForUserProvider {
   getWaitForUserPositioner: () => WaitForUserPositioner | undefined;
 }
 
-declare module '@cursor.js/core' {
+// Augment the module that declares Cursor; augmenting the package root does not merge.
+declare module '@cursor.js/core/augment' {
   interface Cursor {
     waitForUser(options?: WaitForUserOptions): this;
   }

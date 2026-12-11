@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { Cursor } from '../core/Cursor';
-import { SayPlugin } from './SayPlugin';
-import { SpeechPlugin } from './SpeechPlugin';
+import { Cursor } from '../core/Cursor.js';
+import { SayPlugin } from './SayPlugin.js';
+import { SpeechPlugin } from './SpeechPlugin.js';
 
 describe('SpeechPlugin', () => {
   let cursor: Cursor;

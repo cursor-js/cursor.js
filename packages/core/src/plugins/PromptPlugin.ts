@@ -1,5 +1,5 @@
-import type { Cursor } from '../core/Cursor';
-import type { CursorPlugin } from './CursorPlugin';
+import type { Cursor } from '../core/Cursor.js';
+import type { CursorPlugin } from './CursorPlugin.js';
 
 export type PromptPosition = 'cursor' | 'bottom' | 'center' | 'subtitle';
 
@@ -16,7 +16,7 @@ export interface PromptOptions {
   waitUntilFinished?: boolean;
 }
 
-declare module '../core/Cursor' {
+declare module '../core/Cursor.js' {
   interface Cursor {
     prompt(message: string, options?: PromptOptions): this;
   }

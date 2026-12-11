@@ -17,7 +17,7 @@ import type {
   SayPositioner,
   SayPositionerContext,
 } from '@cursor.js/core';
-import type { WaitForUserPositioner, WaitForUserPositionerContext } from './WaitForUserPlugin';
+import type { WaitForUserPositioner, WaitForUserPositionerContext } from './WaitForUserPlugin.js';
 
 export interface FloatingPositionerOptions {
   /** Preferred panel placement relative to the cursor. Default is "bottom-start". */
