@@ -1,7 +1,8 @@
 import { Play, Pause, RotateCcw, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { ReactNode, useState, useEffect } from 'react';
+import type { ReactNode } from 'react';
+import { useHydrated } from '@/hooks/use-hydrated';
 import { cn } from '@/lib/utils';
 
 interface FloatingPlayerProps {
@@ -21,11 +22,7 @@ export function FloatingPlayer({
   onRestart,
   settingsContent,
 }: FloatingPlayerProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useHydrated();
 
   return (
     <div

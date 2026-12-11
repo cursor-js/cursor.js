@@ -6,7 +6,6 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/h
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import {
-  findCursorEntry,
   findCursorPreset,
   themeCursorCatalog,
   themeCursorSlots,
@@ -33,9 +32,6 @@ export function ThemeCursorPicker({
     <TooltipProvider delayDuration={120}>
       <div className={cn('space-y-8', disabled && 'opacity-50 pointer-events-none')}>
         {themeCursorSlots.map((slot) => {
-          const selectedEntry = findCursorEntry(slot, selection[slot]);
-          const selectedPreset = findCursorPreset(selectedEntry, presets[slot]);
-
           return (
             <section key={slot} className="space-y-3">
               <h4 className="text-sm font-semibold capitalize">{slot}</h4>
