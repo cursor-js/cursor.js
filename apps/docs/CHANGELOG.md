@@ -1,5 +1,17 @@
 # docs
 
+## 0.5.5
+
+### Patch Changes
+
+- Updated dependencies [f29be62]
+- Updated dependencies [a80a6ed]
+- Updated dependencies [a80a6ed]
+- Updated dependencies [f4ca601]
+  - @cursor.js/core@0.10.1
+  - @cursor.js/plugins@1.0.1
+  - @cursor.js/tts@0.1.1
+
 ## 0.5.4
 
 ### Patch Changes

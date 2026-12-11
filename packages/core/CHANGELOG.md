@@ -1,5 +1,12 @@
 # @cursor.js/core
 
+## 0.10.1
+
+### Patch Changes
+
+- f29be62: Remove the `./cursor.css` export. It pointed to a file the package never shipped, so importing it always failed; the cursor sets its own inline styles.
+- a80a6ed: Types now resolve in projects that use `moduleResolution: "nodenext"`: the declaration files use explicit `.js` paths instead of extensionless and folder imports. Plugin authors can add methods to `Cursor` by augmenting the new types-only entry `@cursor.js/core/augment`, the module that declares the class.
+
 ## 0.10.0
 
 ### Minor Changes
