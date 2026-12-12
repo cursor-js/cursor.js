@@ -14,8 +14,7 @@ The main entry point for creating an automated cursor sequence. It initializes t
 ### Example
 
 ```ts
-import { Cursor } from '@cursor.js/core';
-import { RipplePlugin } from '@cursor.js/core/plugins';
+import { Cursor, RipplePlugin } from '@cursor.js/core';
 import { TrailPlugin } from '@cursor.js/plugins';
 
 const cursor = new Cursor({
@@ -29,4 +28,35 @@ cursor.use(new RipplePlugin({ color: 'rgba(0,0,0,0.2)', size: 50, duration: 800 
 cursor.use(new TrailPlugin({ color: '#ff0000', thickness: 3, length: 15, fadeDuration: 800 }));
 
 cursor.hover('.login-button').click('.login-button');
+```
+
+### How long a move takes
+
+A move takes the time a person would need: a little longer for a longer distance, but never seconds. At `speed: 1` that is about 0.3 seconds for 50 px and 0.75 seconds for 1700 px. `speed` multiplies the pace, so the default of `0.5` takes twice as long.
+
+Set `moveDuration` when you need an exact time, for example to match a recorded voice. It can also depend on the distance:
+
+```ts
+new Cursor({ moveDuration: 600 });
+
+new Cursor({ moveDuration: (distance) => Math.min(900, 450 + distance / 4) });
+```
+
+`speed` and `moveDuration` can change during a sequence with [`setState()`](/docs/core-api/setState).
+
+### Reduced motion
+
+When the system asks for reduced motion, the cursor glides to its target in a short, straight line (at most 0.3 seconds) instead of a curve. It still moves visibly, so people can follow where it goes. Use `reducedMotion: 'calm'` to always move this way, or `'ignore'` to keep the normal motion.
+
+`humanize: false` is different: the cursor jumps to its target without any motion in between.
+
+### Background tabs
+
+A sequence keeps running when its tab is in the background, although browsers slow timers down there, so steps take longer. Pause it yourself if people should not miss anything:
+
+```ts
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) cursor.pause();
+  else cursor.play();
+});
 ```

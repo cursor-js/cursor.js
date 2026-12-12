@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bezierCurve, generateHumanPath } from './utils.js';
+import { bezierCurve, createHumanPath, generateHumanPath } from './utils.js';
 
 describe('utils (Math / Coordinates)', () => {
   it('should interpolate correctly with bezierCurve', () => {
@@ -24,5 +24,15 @@ describe('utils (Math / Coordinates)', () => {
     const last = path[path.length - 1];
     expect(last.x).toBeCloseTo(endX);
     expect(last.y).toBeCloseTo(endY);
+  });
+
+  it('samples a human path by progress', () => {
+    const path = createHumanPath(0, 0, 400, 200);
+
+    expect(path(0)).toEqual({ x: 0, y: 0 });
+    expect(path(1)).toEqual({ x: 400, y: 200 });
+    expect(path(1.5)).toEqual({ x: 400, y: 200 });
+    expect(path(0.5).x).toBeGreaterThan(100);
+    expect(path(0.5).x).toBeLessThan(300);
   });
 });

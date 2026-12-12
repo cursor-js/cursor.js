@@ -1,3 +1,5 @@
+import { easeInOut } from './motion.js';
+
 export function bezierCurve(t: number, p0: number, p1: number, p2: number, p3: number): number {
   const u = 1 - t;
   const tt = t * t;
@@ -13,8 +15,17 @@ export function bezierCurve(t: number, p0: number, p1: number, p2: number, p3: n
   return p;
 }
 
-export function generateHumanPath(startX: number, startY: number, endX: number, endY: number) {
-  const distance = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+/**
+ * Creates a slightly curved, eased path and returns a function that gives the position at a
+ * progress from 0 to 1. Sample it by elapsed time to animate a move of a fixed duration.
+ */
+export function createHumanPath(
+  startX: number,
+  startY: number,
+  endX: number,
+  endY: number,
+): (progress: number) => { x: number; y: number } {
+  const distance = Math.hypot(endX - startX, endY - startY);
 
   // Control points based on distance for curvature
   const cp1X = startX + (endX - startX) * 0.25 + (Math.random() - 0.5) * distance * 0.2;
@@ -23,22 +34,23 @@ export function generateHumanPath(startX: number, startY: number, endX: number, 
   const cp2X = startX + (endX - startX) * 0.75 + (Math.random() - 0.5) * distance * 0.2;
   const cp2Y = startY + (endY - startY) * 0.75 + (Math.random() - 0.5) * distance * 0.2;
 
-  const points = [];
-  // Number of steps based on distance
-  const steps = Math.max(10, Math.floor(distance / 5));
+  return (progress) => {
+    const easeT = easeInOut(Math.min(Math.max(progress, 0), 1));
 
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    // Ease-in-out time calculation
-    const easeT = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-
-    points.push({
+    return {
       x: bezierCurve(easeT, startX, cp1X, cp2X, endX),
       y: bezierCurve(easeT, startY, cp1Y, cp2Y, endY),
-    });
-  }
+    };
+  };
+}
 
-  return points;
+/** The points of a human-like path, one about every 5 px. */
+export function generateHumanPath(startX: number, startY: number, endX: number, endY: number) {
+  const path = createHumanPath(startX, startY, endX, endY);
+  const distance = Math.hypot(endX - startX, endY - startY);
+  const steps = Math.max(10, Math.floor(distance / 5));
+
+  return Array.from({ length: steps + 1 }, (_, i) => path(i / steps));
 }
 
 // React 16+ native setter wrapper

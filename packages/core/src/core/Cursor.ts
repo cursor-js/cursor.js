@@ -1,6 +1,13 @@
 import { GhostCursor } from './GhostCursor.js';
 import { EventDispatcher } from './EventDispatcher.js';
-import { generateHumanPath } from './utils.js';
+import { createHumanPath } from './utils.js';
+import {
+  CALM_MOVE_MS,
+  createCalmPath,
+  naturalMoveTime,
+  nextFrame,
+  systemPrefersReducedMotion,
+} from './motion.js';
 import type { CursorPlugin } from '../plugins/CursorPlugin.js';
 
 export type CursorEvent = 'pause' | 'play' | 'destroy' | string;
@@ -8,9 +15,35 @@ export type EventCallback = (...args: any[]) => void;
 export type CursorStartPoint = { x: number; y: number } | Element | string;
 
 export interface CursorOptions {
-  speed?: number; // 0 to 1
-  humanize?: boolean; // Default true
-  size?: number; // Cursor scale size default 1
+  /**
+   * Multiplier for how fast the cursor moves. At `1` a move takes 0.3 to 0.8 seconds depending on
+   * the distance, at `0.5` twice as long.
+   * @default 0.5
+   */
+  speed?: number;
+  /**
+   * Moves along a natural, slightly curved path. With `false` the cursor jumps to its target.
+   * @default true
+   */
+  humanize?: boolean;
+  /**
+   * Exact time of a move in milliseconds, or a function that returns it for a distance in pixels.
+   * Replaces the time that `speed` gives.
+   */
+  moveDuration?: number | ((distance: number) => number);
+  /**
+   * What to do for people who prefer reduced motion. `'auto'` follows the system setting, `'calm'`
+   * always uses the calmer motion and `'ignore'` never does. Calm motion is a short, straight glide
+   * instead of a curve; the cursor never disappears from one place to reappear in another.
+   * @default 'auto'
+   */
+  reducedMotion?: 'auto' | 'calm' | 'ignore';
+  /**
+   * Scale of the cursor.
+   * @default 1
+   */
+  size?: number;
+  /** Where the cursor starts. Defaults to the center of the viewport. */
   startPoint?: CursorStartPoint;
 }
 
@@ -47,7 +80,7 @@ export class Cursor {
       ...options,
     };
     const { startPoint, ...stateOptions } = this.options;
-    this.state = { ...stateOptions }; // Initialize state with serializable runtime options
+    this.state = { ...stateOptions }; // Everything that setState() can change later
     const initialPosition = this.resolveInitialPosition(startPoint);
     this.cursor = new GhostCursor({
       initialX: initialPosition.x,
@@ -178,18 +211,6 @@ export class Cursor {
     });
   }
 
-  private async moveAlongPoints(
-    points: Iterable<CursorPoint>,
-    speedMultiplier: number,
-    signal: AbortSignal = this.abortController.signal,
-  ) {
-    await this.forEachAbortable(points, async (point) => {
-      this.cursor.moveTo(point.x, point.y);
-      this.plugins.forEach((p) => p.onMove?.(point.x, point.y));
-      await this.delay(16 / speedMultiplier, signal); // Speed-adjusted delay internally
-    });
-  }
-
   private clearHoveredElement() {
     if (!this.currentHoveredElement) {
       return;
@@ -233,65 +254,75 @@ export class Cursor {
       });
       return;
     }
+
+    await this.runFor(ms, undefined, signal);
+  }
+
+  /**
+   * Lets `ms` milliseconds pass, not counting paused time, and calls `onFrame` on every frame with
+   * the progress from 0 to 1. The last call always gets 1, also when `next()` skips the rest.
+   */
+  private runFor(
+    ms: number,
+    onFrame?: (progress: number) => void,
+    signal: AbortSignal = this.abortController.signal,
+  ): Promise<void> {
     return new Promise<void>((resolve, reject) => {
-      let start = performance.now();
+      let last = performance.now();
       let elapsed = 0;
-      let cleanupAbort = () => {};
+      let removeAbortListener = () => {};
+
+      const fail = (error: unknown) => {
+        if (!this.activeDelayResolvers.delete(finish)) return;
+        removeAbortListener();
+        reject(error);
+      };
 
       const finish = () => {
-        if (!this.activeDelayResolvers.delete(finish)) {
-          return;
+        // Settle first: a plugin may call next() or destroy() from the last onFrame.
+        if (!this.activeDelayResolvers.delete(finish)) return;
+        removeAbortListener();
+
+        try {
+          onFrame?.(1);
+          this.throwIfAborted(signal);
+          resolve();
+        } catch (error) {
+          reject(error);
         }
-
-        cleanupAbort();
-        resolve();
       };
-
-      const abort = () => {
-        if (!this.activeDelayResolvers.delete(finish)) {
-          return;
-        }
-
-        cleanupAbort();
-        reject(new CursorAbortError());
-      };
-
-      this.activeDelayResolvers.add(finish);
-      cleanupAbort = this.addAbortListener(signal, abort);
 
       const loop = () => {
-        if (!this.activeDelayResolvers.has(finish)) return; // Means skipped/aborted
+        if (!this.activeDelayResolvers.has(finish)) return; // Skipped or aborted
 
-        if (signal.aborted) {
-          abort();
-          return;
-        }
-
-        const current = performance.now();
-        const delta = current - start;
-        start = current;
-
-        if (!this.isGlobalPaused) {
-          elapsed += delta;
-        }
+        const now = performance.now();
+        if (!this.isGlobalPaused) elapsed += now - last;
+        last = now;
 
         if (elapsed >= ms) {
           finish();
-        } else {
-          // Use setTimeout as a fallback in non-browser environments like tests
-          if (typeof window !== 'undefined' && window.requestAnimationFrame) {
-            window.requestAnimationFrame(loop);
-          } else {
-            setTimeout(loop, 16);
+          return;
+        }
+
+        if (onFrame && !this.isGlobalPaused) {
+          try {
+            onFrame(elapsed / ms);
+          } catch (error) {
+            fail(error);
+            return;
           }
         }
+
+        nextFrame(loop);
       };
 
-      if (typeof window !== 'undefined' && window.requestAnimationFrame) {
-        window.requestAnimationFrame(loop);
-      } else {
-        setTimeout(loop, 16);
+      this.activeDelayResolvers.add(finish);
+      removeAbortListener = this.addAbortListener(signal, () => fail(new CursorAbortError()));
+      if (signal.aborted) {
+        fail(new CursorAbortError());
+        return;
       }
+      nextFrame(loop);
     });
   }
 
@@ -591,17 +622,45 @@ export class Cursor {
   }
 
   private async moveGhostCursorTo(targetX: number, targetY: number) {
+    this.throwIfAborted();
     this.plugins.forEach((p) => p.onMoveStart?.(targetX, targetY));
 
-    const speedMultiplier = this.options.speed ?? 0.5;
+    const from = { x: this.cursor.x, y: this.cursor.y };
+    const to = { x: targetX, y: targetY };
+    const distance = Math.hypot(to.x - from.x, to.y - from.y);
+    const show = ({ x, y }: CursorPoint) => {
+      this.cursor.moveTo(x, y);
+      this.plugins.forEach((p) => p.onMove?.(x, y));
+    };
 
-    if (this.options.humanize) {
-      const points = generateHumanPath(this.cursor.x, this.cursor.y, targetX, targetY);
-      await this.moveAlongPoints(points, speedMultiplier);
-    } else {
-      this.cursor.moveTo(targetX, targetY);
-      this.plugins.forEach((p) => p.onMove?.(targetX, targetY));
+    if (!this.options.humanize || distance < 1) {
+      show(to);
+      return;
     }
+
+    const calm = this.usesCalmMotion();
+    const path = calm ? createCalmPath(from, to) : createHumanPath(from.x, from.y, to.x, to.y);
+    const duration = this.getMoveDuration(distance);
+
+    await this.runFor(calm ? Math.min(duration, CALM_MOVE_MS) : duration, (progress) =>
+      show(path(progress)),
+    );
+  }
+
+  private usesCalmMotion(): boolean {
+    const { reducedMotion } = this.options;
+    if (reducedMotion === 'calm') return true;
+    if (reducedMotion === 'ignore') return false;
+    return systemPrefersReducedMotion();
+  }
+
+  private getMoveDuration(distance: number): number {
+    const { moveDuration } = this.options;
+    const custom = typeof moveDuration === 'function' ? moveDuration(distance) : moveDuration;
+    if (custom !== undefined && Number.isFinite(custom)) return Math.max(0, custom);
+
+    // A speed of 0 would never arrive.
+    return naturalMoveTime(distance) / Math.max(this.getSpeed(), 0.05);
   }
 
   destroy() {
@@ -654,6 +713,12 @@ export class Cursor {
       }
       if (newState.humanize !== undefined) {
         this.options.humanize = newState.humanize;
+      }
+      if ('moveDuration' in newState) {
+        this.options.moveDuration = newState.moveDuration;
+      }
+      if (newState.reducedMotion !== undefined) {
+        this.options.reducedMotion = newState.reducedMotion;
       }
       if (newState.size !== undefined) {
         this.cursor.setSize(newState.size);
