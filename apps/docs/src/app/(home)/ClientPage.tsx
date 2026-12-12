@@ -890,6 +890,8 @@ c.move('#btn1')
         (ctx) =>
           ctx.say('The demo has ended here. You can explore the rest of the site to learn more.', {
             position: 'subtitle',
+            // The player destroys the cursor when the sequence ends, which would cut this line off.
+            waitUntilFinished: true,
           }),
       );
   };
