@@ -1,5 +1,11 @@
 # @cursor.js/tts
 
+## 0.1.1
+
+### Patch Changes
+
+- f4ca601: Ship the compiled files. Version 0.1.0 was published without its `dist` folder, so none of its entry points could be imported.
+
 ## 0.1.0
 
 ### Minor Changes

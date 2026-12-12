@@ -1,5 +1,14 @@
 # @cursor.js/plugins
 
+## 1.0.1
+
+### Patch Changes
+
+- a80a6ed: `waitForUser()`, `spotlight()`, `removeSpotlight()`, `outlineCircle()` and `outlineUnderline()` are now visible on `Cursor` in TypeScript, and the declaration files resolve under `moduleResolution: "nodenext"`.
+- Updated dependencies [f29be62]
+- Updated dependencies [a80a6ed]
+  - @cursor.js/core@0.10.1
+
 ## 1.0.0
 
 ### Major Changes
