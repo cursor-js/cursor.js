@@ -1,5 +1,12 @@
 # docs
 
+## 0.5.6
+
+### Patch Changes
+
+- Updated dependencies [d2807b9]
+  - @cursor.js/core@0.10.2
+
 ## 0.5.5
 
 ### Patch Changes
