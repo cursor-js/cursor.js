@@ -19,7 +19,30 @@ beforeEach(() => {
     }) as DOMRect;
 });
 
+/** jsdom has no layout: gives a box to every element outside `[data-hidden]`. */
+function mockLayout() {
+  vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
+    const boxes = this.closest('[data-hidden]') ? [] : [new DOMRect(0, 0, 10, 10)];
+    return boxes as unknown as DOMRectList;
+  });
+}
+
 describe('SpotlightPlugin', () => {
+  it('lights the visible match of a selector, like the cursor', async () => {
+    mockLayout();
+    document.querySelector('#target')!.classList.add('action');
+    document.body.insertAdjacentHTML(
+      'afterbegin',
+      '<div data-hidden><button class="action"></button></div>',
+    );
+    const cursor = new Cursor().use(new SpotlightPlugin());
+
+    await cursor.spotlight('.action', { padding: 0 });
+
+    vi.restoreAllMocks();
+    expect(document.querySelector<HTMLElement>('.cursor-js-spotlight')?.style.left).toBe('100px');
+  });
+
   it('installs spotlight helpers onto the cursor', () => {
     const cursor = new Cursor();
     cursor.use(new SpotlightPlugin());

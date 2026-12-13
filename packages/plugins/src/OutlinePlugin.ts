@@ -64,7 +64,7 @@ export class OutlinePlugin implements CursorPlugin {
     const config = { ...this.options, ...opts };
 
     this.cursor.addStep(async () => {
-      const element = document.querySelector(selector);
+      const element = this.cursor.findElement(selector);
       if (!(element instanceof Element)) {
         return;
       }

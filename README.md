@@ -1,6 +1,6 @@
 # cursor.js
 
-A realistic, human-like virtual cursor for interactive tutorials, product demos, frontend automation and end-to-end testing. It moves along Bezier curves (inspired by Fitts's Law) and dispatches real DOM events (`mousedown`, `click`, `input`, …) inside the page, so it works with React, Vue, Angular or plain HTML.
+A realistic, human-like virtual cursor for interactive tutorials, product demos, frontend automation and end-to-end testing. It moves along Bezier curves (inspired by Fitts's Law) and dispatches real DOM events (`pointerdown`, `mousedown`, `click`, `input`, …) inside the page, so it works with React, Vue, Angular or plain HTML.
 
 Everything in this repository is free and open source under the [MIT License](LICENSE).
 
@@ -43,7 +43,7 @@ await cursor
 
 - **Visual layer (`packages/core/src/core/GhostCursor.ts`)**: renders the cursor element with `position: absolute` in page coordinates.
 - **Engine and queue (`packages/core/src/core/Cursor.ts`)**: a chainable, promise-based action queue with `.hover()`, `.click()`, `.type()` and more, plus humanized animation timing.
-- **Event dispatcher (`packages/core/src/core/EventDispatcher.ts`)**: dispatches real `MouseEvent` and `Event` objects, marks hovered elements with the `actor-hover` class, and works around React 16+'s value setter so `input` and `change` events register.
+- **Event dispatcher (`packages/core/src/core/EventDispatcher.ts`)**: reproduces the `PointerEvent` and `MouseEvent` sequence of a real mouse, marks hovered elements with the `actor-hover` class, and works around React 16+'s value setter so `input` and `change` events register.
 - **Math utilities (`packages/core/src/core/utils.ts`)**: Bezier paths for humanized movement.
 
 ## Contributing

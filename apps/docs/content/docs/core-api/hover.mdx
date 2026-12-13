@@ -5,7 +5,7 @@ description: Move cursor to the target element.
 
 ## `hover()`
 
-Moves the virtual cursor to the specified target.
+Moves the virtual cursor to the specified target and hovers it with the same pointer and mouse events as a real mouse. Tooltips, hover cards and menus that open on hover react to it.
 
 ### Use Cases
 
@@ -22,3 +22,24 @@ cursor.hover('#button-1').wait(500);
 // Pass an element instead of a selector
 cursor.hover(document.querySelector('#card')!);
 ```
+
+### Hover styles
+
+A script cannot turn on the CSS `:hover` state. The hovered element gets the class `actor-hover` instead, so add it to your hover styles:
+
+```css
+.card:hover,
+.card.actor-hover {
+  transform: translateY(-2px);
+}
+```
+
+With Tailwind CSS 4, one line makes every `hover:` utility react to the cursor:
+
+```css
+@custom-variant hover (&:is(:hover, .actor-hover));
+```
+
+### When the hover ends
+
+The element stays hovered until the cursor goes somewhere else. On the way to another element the cursor only leaves what the two do not share, so a hover menu stays open while the cursor moves from its button to its items.

@@ -1,6 +1,6 @@
 # @cursor.js/core
 
-A human-like virtual cursor for interactive tutorials, demos, frontend automation and testing. It moves along Bezier curves and dispatches real DOM events (`mousedown`, `click`, `input`, …), so it works with React, Vue, Angular or plain HTML. No dependencies.
+A human-like virtual cursor for interactive tutorials, demos, frontend automation and testing. It moves along Bezier curves and dispatches real DOM events (`pointerdown`, `mousedown`, `click`, `input`, …), so it works with React, Vue, Angular or plain HTML. No dependencies.
 
 ## Install
 

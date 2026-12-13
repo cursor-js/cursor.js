@@ -32,8 +32,11 @@ const DEFAULT_OPTIONS: Required<SpotlightOptions> = {
 export class SpotlightPlugin implements CursorPlugin {
   name = 'spotlight';
   private spotlightElement: HTMLElement | null = null;
+  private cursor: Cursor | null = null;
 
   install(cursor: Cursor) {
+    this.cursor = cursor;
+
     // @ts-ignore Prototype extension follows the existing plugin pattern in this codebase.
     cursor.constructor.prototype.spotlight = function (
       target: string | HTMLElement,
@@ -122,7 +125,10 @@ export class SpotlightPlugin implements CursorPlugin {
     if (!target) return null;
 
     if (typeof target === 'string') {
-      const element = document.querySelector(target);
+      // show() also works on its own, before the plugin is installed.
+      const element = this.cursor
+        ? this.cursor.findElement(target)
+        : document.querySelector(target);
       return element instanceof HTMLElement ? element : null;
     }
 

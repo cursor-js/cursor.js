@@ -1,5 +1,6 @@
 import { GhostCursor } from './GhostCursor.js';
-import { EventDispatcher } from './EventDispatcher.js';
+import { EventDispatcher, type PointerPosition } from './EventDispatcher.js';
+import { findElement } from './targets.js';
 import { createHumanPath } from './utils.js';
 import {
   CALM_MOVE_MS,
@@ -52,6 +53,12 @@ export interface CursorPoint {
   y: number;
 }
 
+/** How long a click holds the button down. */
+const PRESS_MS = 60;
+
+/** How long the page gets to react after the pointer left an element. */
+const LEAVE_SETTLE_MS = 30;
+
 class CursorAbortError extends Error {
   constructor() {
     super('Cursor operation aborted.');
@@ -70,6 +77,8 @@ export class Cursor {
   private abortController = new AbortController();
   private activeDelayResolvers = new Set<() => void>();
   private currentHoveredElement: Element | null = null;
+  /** The element the simulated pointer is on, followed by its ancestors. */
+  private pointerPath: Element[] = [];
   private listeners: Record<string, EventCallback[]> = {};
 
   constructor(options: CursorOptions = {}) {
@@ -211,14 +220,47 @@ export class Cursor {
     });
   }
 
-  private clearHoveredElement() {
-    if (!this.currentHoveredElement) {
-      return;
+  private setHoveredElement(element: Element | null) {
+    if (this.currentHoveredElement && this.currentHoveredElement !== element) {
+      EventDispatcher.toggleMimicHover(this.currentHoveredElement, false);
     }
+    this.currentHoveredElement = element;
+  }
 
-    EventDispatcher.toggleMimicHover(this.currentHoveredElement, false);
-    EventDispatcher.triggerMouseEvent(this.currentHoveredElement, 'mouseleave');
-    this.currentHoveredElement = null;
+  /** The element the pointer is on. Falls back to the closest ancestor that is still in the page. */
+  private get pointerElement(): Element | null {
+    return this.pointerPath.find((element) => element.isConnected) ?? null;
+  }
+
+  private movePointerTo(
+    element: Element | null,
+    position: PointerPosition = {
+      clientX: this.cursor.x - window.scrollX,
+      clientY: this.cursor.y - window.scrollY,
+    },
+  ) {
+    const from = this.pointerElement;
+    this.pointerPath = [];
+    for (let node = element; node; node = node.parentElement) this.pointerPath.push(node);
+    EventDispatcher.movePointer(from, element, position);
+  }
+
+  /** Takes the pointer off the hovered element when the cursor goes to a place, not an element. */
+  private leaveHoveredElement() {
+    this.setHoveredElement(null);
+    if (this.pointerElement) this.movePointerTo(document.body);
+  }
+
+  /**
+   * Takes the pointer off the elements that do not contain the next target. It travels on the
+   * closest common ancestor, so a menu does not close on the way from its button to its items.
+   */
+  private leaveTowards(target: Element) {
+    // Like a mouse, the first time it comes in over the page and not out of nowhere.
+    if (!this.pointerElement) this.movePointerTo(document.body);
+
+    const common = this.pointerPath.find((element) => element.contains(target));
+    if (common !== this.pointerElement) this.movePointerTo(common ?? null);
   }
 
   then<TResult1 = void, TResult2 = never>(
@@ -333,7 +375,7 @@ export class Cursor {
 
     const element =
       typeof startPoint === 'string'
-        ? document.querySelector(startPoint)
+        ? findElement(startPoint)
         : startPoint instanceof Element
           ? startPoint
           : null;
@@ -360,15 +402,11 @@ export class Cursor {
   }
 
   private async _hover(selector: string | Element) {
-    const element = typeof selector === 'string' ? document.querySelector(selector) : selector;
+    const element = findElement(selector);
     if (!element) throw new Error(`Element not found: ${selector}`);
 
-    if (this.currentHoveredElement && this.currentHoveredElement !== element) {
-      EventDispatcher.toggleMimicHover(this.currentHoveredElement, false);
-      EventDispatcher.triggerMouseEvent(this.currentHoveredElement, 'mouseleave');
-    }
-
-    this.currentHoveredElement = element;
+    this.setHoveredElement(element);
+    this.leaveTowards(element);
 
     this.plugins.forEach((p) => p.onHoverStart?.(element));
     this.throwIfAborted();
@@ -394,17 +432,9 @@ export class Cursor {
       await this.moveGhostCursorTo(targetX, targetY);
     }
 
+    // The hover stays until the cursor goes somewhere else.
     EventDispatcher.toggleMimicHover(element, true);
-    EventDispatcher.triggerMouseEvent(element, 'mouseenter');
-
-    // Simulate mouseleave and revert to default state logically when focus is done
-    // But since it's a script sequence, we just wait a tiny bit to give the user time
-    // and let the next action trigger elements.
-    // To restore the default cursor, we trigger an empty state update since ThemePlugin resets on 'default'
-    // Usually hover stays until next move. If they want default instantly after it finishes:
-    // Actually, in auto mode, it should be naturally handled if we reset state when moving away.
-    // Let's explicitly trigger a mouseleave from the previous element if we had one.
-    // However, the cleanest way to revert to default is to let the user chain a `move(x,y)` out.
+    this.movePointerTo(element);
   }
 
   // 2. Click command
@@ -415,7 +445,7 @@ export class Cursor {
   }
 
   private async _click(selector: string | Element) {
-    const element = typeof selector === 'string' ? document.querySelector(selector) : selector;
+    const element = findElement(selector);
     if (!element) throw new Error(`Element not found: ${selector}`);
 
     await this._hover(element);
@@ -425,13 +455,21 @@ export class Cursor {
     // effects (like ripple or particles) before synchronously taking focus
     await this.delay(300);
 
-    EventDispatcher.click(element as HTMLElement);
+    const release = EventDispatcher.press(element);
+    try {
+      // Libraries render the menu they open on the press before the button comes up again.
+      await this.delay(PRESS_MS);
+    } catch (error) {
+      release('cancel');
+      throw error;
+    }
+    release();
   }
 
   // 3. Type command
   type(selector: string | Element, text: string, options?: { delay?: number }): this {
     return this.enqueue(async () => {
-      const element = typeof selector === 'string' ? document.querySelector(selector) : selector;
+      const element = findElement(selector);
       if (!element) throw new Error(`Element not found: ${selector}`);
 
       await this._click(element);
@@ -454,6 +492,14 @@ export class Cursor {
   }
 
   /**
+   * Plugin-facing helper that resolves a target the way the cursor does: the first visible match of
+   * a selector, or the first match when none is visible.
+   */
+  public findElement(target: string | Element): Element | null {
+    return findElement(target);
+  }
+
+  /**
    * Plugin-facing helper for inline waits that should respect pause/abort semantics.
    */
   public async sleep(ms: number): Promise<void> {
@@ -464,6 +510,7 @@ export class Cursor {
    * Plugin-facing helper for inline animated movement that preserves humanized motion.
    */
   public async glideTo(targetX: number, targetY: number): Promise<void> {
+    this.leaveHoveredElement();
     await this.moveGhostCursorTo(targetX, targetY);
   }
 
@@ -473,7 +520,7 @@ export class Cursor {
   public teleportTo(targetX: number, targetY: number): void {
     this.cursor.moveTo(targetX, targetY);
     this.plugins.forEach((p) => p.onMove?.(targetX, targetY));
-    this.clearHoveredElement();
+    this.leaveHoveredElement();
   }
 
   public getSpeed(): number {
@@ -513,7 +560,7 @@ export class Cursor {
 
   waitForEvent(selector: string | Element, eventName: string): this {
     return this.enqueue(() => {
-      const element = typeof selector === 'string' ? document.querySelector(selector) : selector;
+      const element = findElement(selector);
 
       if (!element) {
         console.warn(`Element not found for waitForEvent: ${selector}`);
@@ -607,8 +654,7 @@ export class Cursor {
         targetX = selectorOrX;
         targetY = y;
       } else {
-        const element =
-          typeof selectorOrX === 'string' ? document.querySelector(selectorOrX) : selectorOrX;
+        const element = typeof selectorOrX === 'number' ? null : findElement(selectorOrX);
         if (!element || !(element instanceof Element))
           throw new Error(`Element not found: ${selectorOrX}`);
 
@@ -617,7 +663,14 @@ export class Cursor {
         targetY = rect.top + window.scrollY + rect.height / 2;
       }
 
+      const leaves = this.pointerElement !== null;
       this.teleportTo(targetX, targetY);
+
+      if (leaves) {
+        // A mouse keeps sending moves. Tooltips wait for one after the pointer left them.
+        await this.delay(LEAVE_SETTLE_MS);
+        this.movePointerTo(this.pointerElement);
+      }
     });
   }
 
@@ -631,6 +684,7 @@ export class Cursor {
     const show = ({ x, y }: CursorPoint) => {
       this.cursor.moveTo(x, y);
       this.plugins.forEach((p) => p.onMove?.(x, y));
+      if (this.pointerElement) this.movePointerTo(this.pointerElement);
     };
 
     if (!this.options.humanize || distance < 1) {
@@ -671,7 +725,8 @@ export class Cursor {
     this.isDestroyed = true;
     this.abortActiveWork();
 
-    this.clearHoveredElement();
+    this.setHoveredElement(null);
+    if (this.pointerElement) this.movePointerTo(null);
 
     this.emit('destroy');
     this.plugins.forEach((p) => p.onDestroy?.());
