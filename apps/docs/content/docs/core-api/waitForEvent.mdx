@@ -1,16 +1,17 @@
 ---
 title: waitForEvent()
-description: Suspends the queue until a native DOM event natively drops.
+description: Wait until a DOM event reaches an element.
 ---
 
-## `waitForEvent(selector: string | Element, eventName: string)`
+## `waitForEvent(target, eventName)`
 
-Temporarily blocks the `Cursor` automated action queue asynchronously awaiting an explicitly named vanilla JavaScript event firing against a target element.
+Pauses the sequence until the given DOM event reaches the element. The element does not need to be in the page yet.
 
 ### Use Cases
 
-- **Reacting to custom app events:** Pausing until a video finishes (`ended` event) before the cursor navigates to a new page.
-- **Waiting for CSS transitions:** Pausing until a side-menu finishes sliding entirely into the screen before the cursor clicks on its inner links.
+- **Your own events:** continue when your app dispatches something like `report-ready`.
+- **Media:** continue when a video has ended.
+- **Input from the person:** continue when they change a field.
 
 ### Example
 
@@ -18,7 +19,13 @@ Temporarily blocks the `Cursor` automated action queue asynchronously awaiting a
 const cursor = new Cursor();
 
 cursor
-  .click('.form-submit')
-  .waitForEvent('.loading-modal', 'transitionend') // Blocks
-  .hover('.next'); // Executes once modal closes cleanly
+  .hover('#country')
+  .waitForEvent('#country', 'change') // The person picks a country
+  .hover('#city');
 ```
+
+### Good to know
+
+- To wait for a press, use [`waitForPress()`](/docs/core-api/waitForPress). Many menus and buttons react to a press without a `click` event.
+- To wait for an element, use [`waitFor()`](/docs/core-api/waitFor).
+- There is no time limit. [`next()`](/docs/core-api/next) skips the wait.

@@ -217,10 +217,7 @@ describe('Cursor pointer events', () => {
   });
 
   it('goes to the first visible match of a selector', async () => {
-    const visible = $('#item');
-    vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
-      return (this === visible ? [new DOMRect(0, 0, 10, 10)] : []) as unknown as DOMRectList;
-    });
+    $('#trigger').style.display = 'none';
     const clicked: string[] = [];
     document.body.addEventListener('click', (event) => {
       clicked.push((event.target as Element).id);

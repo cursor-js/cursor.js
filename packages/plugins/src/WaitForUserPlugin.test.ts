@@ -80,6 +80,25 @@ describe('WaitForUserPlugin', () => {
     expect(document.querySelector('.cursor-js-wait-for-user-overlay')).toBeNull();
   });
 
+  it('resumes on a press when a menu button swallows the click', async () => {
+    document.body.innerHTML = '<button id="menu">Menu</button>';
+    const button = document.querySelector('#menu')!;
+    button.addEventListener('pointerdown', (event) => event.preventDefault());
+    const onResume = vi.fn();
+    const done = vi.fn();
+
+    cursor.waitForUser({ target: '#menu', event: 'press', onResume }).then(done);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    button.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }),
+    );
+    document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+    await vi.waitFor(() => expect(done).toHaveBeenCalled());
+
+    expect(onResume).toHaveBeenCalledTimes(1);
+    expect(onResume.mock.calls[0][0]).toMatchObject({ reason: 'event', target: button });
+  });
+
   it('resumes when the predicate becomes true', async () => {
     let finished = false;
     const results: WaitForUserResult[] = [];

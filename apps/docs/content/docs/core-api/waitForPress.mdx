@@ -1,0 +1,49 @@
+---
+title: waitForPress()
+description: Show a control and wait until the person presses it.
+---
+
+## `waitForPress(target)`
+
+Moves the cursor to a control and waits until the person presses it. This is the core of a guided tour: the cursor points, the person acts.
+
+### Example
+
+```ts
+import { Cursor, SayPlugin } from '@cursor.js/core';
+
+const cursor = new Cursor().use(new SayPlugin());
+
+// Keeps a message on screen while the person thinks. The next say() replaces it.
+const untilNext = { duration: 10 * 60 * 1000 };
+
+cursor
+  .say('Open the menu.', untilNext)
+  .waitForPress('#menu-button')
+  .say('Now choose Export.', untilNext)
+  .waitForPress('#export')
+  .say('Well done!');
+```
+
+### What counts as a press
+
+- A press with a mouse, touch, pen or keyboard, or a click from assistive technology. Menus and selects of libraries such as Radix UI and React Aria open before a `click` happens, so a `click` listener never hears many of these presses. `waitForPress()` does.
+- A press that comes while the cursor is still on its way. Nobody has to wait for the cursor.
+- Not a press: scrolling that starts on the control, dragging off it, typing in a field, and a disabled control.
+
+### Good to know
+
+- **The control can appear later.** The step waits for it, so you do not need `waitFor()` before it.
+- **There is no time limit.** Offer a way on with [`next()`](/docs/core-api/next), for example from your own "Next" button.
+- **Skip what is already open.** Pressing an open menu button closes it. Check first:
+
+```ts
+const isOpen = () => document.querySelector('#menu-button')?.ariaExpanded === 'true';
+
+cursor.if(
+  () => !isOpen(),
+  (c) => c.waitForPress('#menu-button'),
+);
+```
+
+For a step with a message panel, a spotlight and buttons, use the [`WaitForUserPlugin`](/docs/plugins/wait-for-user).

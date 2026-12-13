@@ -1,0 +1,29 @@
+---
+title: waitFor()
+description: Wait until an element is visible, is in the page, or is gone.
+---
+
+## `waitFor()`
+
+Pauses the sequence until an element is ready. Use it when the next step needs something that a click opens or loads, instead of guessing a time with [`wait()`](/docs/core-api/wait).
+
+### Example
+
+```ts
+const cursor = new Cursor();
+
+cursor
+  .click('#open-report')
+  .waitFor('#report') // visible
+  .waitFor('.spinner', { state: 'hidden' }) // no spinner left
+  .hover('#report .total');
+```
+
+### Options
+
+<auto-type-table path="../../../../../packages/core/src/core/Cursor.ts" name="WaitForOptions" />
+
+### Good to know
+
+- When the time is up, the sequence stops with an error such as `Waited 10000 ms, but #report is not visible.`
+- [`pause()`](/docs/core-api/pause) stops the clock, and [`next()`](/docs/core-api/next) skips the wait.

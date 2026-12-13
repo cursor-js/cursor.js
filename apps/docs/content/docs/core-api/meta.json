@@ -10,6 +10,8 @@
     "if",
     "until",
     "wait",
+    "waitFor",
+    "waitForPress",
     "waitForEvent",
     "stop",
     "pause",
