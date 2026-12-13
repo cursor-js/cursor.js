@@ -1,5 +1,13 @@
 # @cursor.js/plugins
 
+## 1.0.2
+
+### Patch Changes
+
+- b26fdc8: `spotlight()`, `outlineCircle()`, `outlineUnderline()` and `waitForUser()` use the first visible match of a selector, like the cursor does.
+- Updated dependencies [b26fdc8]
+  - @cursor.js/core@0.10.3
+
 ## 1.0.1
 
 ### Patch Changes
