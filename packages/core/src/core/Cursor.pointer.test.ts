@@ -49,6 +49,7 @@ describe('Cursor pointer events', () => {
 
   afterEach(() => {
     cursor.destroy();
+    vi.useRealTimers();
     vi.restoreAllMocks();
     document.body.innerHTML = '';
   });
@@ -114,7 +115,6 @@ describe('Cursor pointer events', () => {
   });
 
   it('leaves the hovered element before it travels and enters the next one on arrival', async () => {
-    cursor = new Cursor({ startPoint: { x: 0, y: 0 }, moveDuration: 120 });
     await cursor.hover('#trigger');
     const log = record(['pointerleave', 'pointerenter'], $('#trigger'), $('#other'));
     const travelMoves = vi.fn();
@@ -122,11 +122,13 @@ describe('Cursor pointer events', () => {
       if (event.target === document.body) travelMoves(event.clientX);
     });
 
-    cursor.hover('#other');
-    await vi.waitFor(() => expect(travelMoves.mock.calls.length).toBeGreaterThan(1));
+    vi.useFakeTimers();
+    cursor.setState({ humanize: true, moveDuration: 400 }).hover('#other');
+    await vi.advanceTimersByTimeAsync(200);
+    expect(travelMoves.mock.calls.length).toBeGreaterThan(1);
     expect(log).toEqual(['pointerleave:trigger']);
 
-    await cursor;
+    await vi.advanceTimersByTimeAsync(400);
     expect(log).toEqual(['pointerleave:trigger', 'pointerenter:other']);
   });
 
