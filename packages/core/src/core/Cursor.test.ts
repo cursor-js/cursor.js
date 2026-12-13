@@ -40,6 +40,7 @@ describe('Cursor', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -207,6 +208,7 @@ describe('Cursor', () => {
     });
 
     it('.pause() immediately halts execution in realtime, .play() resumes, .next() jumps current delay', async () => {
+      vi.useFakeTimers();
       const actor = new Cursor({ humanize: false });
       let counter = 0;
 
@@ -218,19 +220,19 @@ describe('Cursor', () => {
         .do(() => counter++);
 
       // Let first step run
-      await new Promise((r) => setTimeout(r, 20));
+      await vi.advanceTimersByTimeAsync(20);
       expect(counter).toBe(1);
 
       actor.pause(); // Realtime pause
-      await new Promise((r) => setTimeout(r, 150));
+      await vi.advanceTimersByTimeAsync(150);
       expect(counter).toBe(1); // Still 1
 
       actor.play(); // Resume
-      await new Promise((r) => setTimeout(r, 120));
+      await vi.advanceTimersByTimeAsync(120);
       expect(counter).toBe(2);
 
       actor.next(); // Skip second wait
-      await new Promise((r) => setTimeout(r, 20));
+      await vi.advanceTimersByTimeAsync(20);
       expect(counter).toBe(3);
     });
 

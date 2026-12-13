@@ -5,7 +5,7 @@ description: Simulate a click on the target element.
 
 ## `click()`
 
-Clicks on the target element using an HTML Event dispatcher. 
+Moves to the target element and clicks it with the same events, in the same order, as a real mouse in Chrome: `pointerdown`, `mousedown`, focus, `pointerup`, `mouseup` and `click`. The button stays down for a moment in between, so menus and selects from libraries such as Radix UI, React Aria and Headless UI open as they do for a person.
 
 ### Use Cases
 
@@ -17,10 +17,16 @@ Clicks on the target element using an HTML Event dispatcher.
 ```ts
 const cursor = new Cursor();
 
-cursor
-  .hover('.submit-btn')
-  .click('.submit-btn');
+cursor.hover('.submit-btn').click('.submit-btn');
 
-// Bypasses the specified input element to bypass typical React validations
-cursor.click('.checkbox-field');
+// Open a menu and pick an item
+cursor.click('#menu-button').wait(200).click('#menu-item');
 ```
+
+### Good to know
+
+- **Which element:** when a selector matches several elements, the cursor takes the first one that is visible. Hidden tabs, closed panels and `inert` parts of the page are skipped. `hover()`, `type()`, `move()` and `waitForEvent()` do the same.
+- **Cancelled events:** if the page calls `preventDefault()` on `pointerdown`, the mouse events and the focus change are skipped, as in a browser.
+- **Focus:** clicking a place that cannot have focus takes it away from the active field, so a field that saves on blur does so.
+- **Disabled controls** receive no `click`.
+- **Trusted events:** scripted events have `isTrusted: false`. The browser does not open native `<select>` lists, file dialogs or new windows for them.

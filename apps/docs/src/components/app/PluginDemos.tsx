@@ -40,7 +40,7 @@ export function ThemeDemo() {
         .wait(300)
         .click('#demo-theme-button')
         .wait(600)
-        .hover('.carousel') // arbitrary container
+        .hover('#demo-theme-title') // Back to the default cursor
         .do(
           () =>
             isActive && (document.querySelector<HTMLInputElement>('#demo-theme-input')!.value = ''),
@@ -61,7 +61,9 @@ export function ThemeDemo() {
 
   return (
     <div className="box-border flex h-full w-full max-w-sm flex-col justify-center space-y-4 overflow-hidden p-4 mx-auto text-left">
-      <h4 className="text-sm font-semibold mb-2">Theme Plugin</h4>
+      <h4 id="demo-theme-title" className="text-sm font-semibold mb-2">
+        Theme Plugin
+      </h4>
       <p className="text-xs text-muted-foreground mb-3">
         Core plugin for high-quality SVG themes, dynamic &quot;I-beam&quot; text cursors on inputs,
         and hotspot awareness. Required for standard visually optimal behavior.

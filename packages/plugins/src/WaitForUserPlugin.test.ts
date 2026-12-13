@@ -32,6 +32,23 @@ describe('WaitForUserPlugin', () => {
     expect(typeof cursor.waitForUser).toBe('function');
   });
 
+  it('points at the visible match of a selector, like the cursor', async () => {
+    vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
+      const boxes = this.closest('[data-hidden]') ? [] : [new DOMRect(0, 0, 10, 10)];
+      return boxes as unknown as DOMRectList;
+    });
+    document.body.innerHTML =
+      '<div data-hidden><button class="ok"></button></div><button class="ok" id="seen"></button>';
+    const spotlight = new SpotlightPlugin();
+    cursor.use(spotlight);
+    const show = vi.spyOn(spotlight, 'show');
+
+    void cursor.waitForUser({ target: '.ok', event: 'click', spotlight: true }).then(() => {});
+    await vi.waitFor(() => expect(show).toHaveBeenCalled());
+
+    expect(show.mock.calls[0][0]).toBe(document.querySelector('#seen'));
+  });
+
   it('waits for a matching user event before continuing the queue', async () => {
     document.body.innerHTML = '<button id="confirm">Confirm</button>';
     const pauseSpy = vi.spyOn(cursor, 'pause');

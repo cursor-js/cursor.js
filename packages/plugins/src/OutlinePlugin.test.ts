@@ -21,7 +21,28 @@ beforeEach(() => {
   vi.useFakeTimers();
 });
 
+/** jsdom has no layout: gives a box to every element outside `[data-hidden]`. */
+function mockLayout() {
+  vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
+    const boxes = this.closest('[data-hidden]') ? [] : [new DOMRect(0, 0, 10, 10)];
+    return boxes as unknown as DOMRectList;
+  });
+}
+
 describe('OutlinePlugin', () => {
+  it('outlines the visible match of a selector, like the cursor', async () => {
+    mockLayout();
+    const target = document.getElementById('target')!;
+    target.classList.add('title');
+    document.body.insertAdjacentHTML('afterbegin', '<div data-hidden><p class="title"></p></div>');
+    const cursor = new Cursor().use(new OutlinePlugin({ resolution: 2 }));
+
+    cursor.outlineCircle('.title', { duration: 10 });
+    await vi.runAllTimersAsync();
+
+    expect(target.getBoundingClientRect).toHaveBeenCalled();
+  });
+
   it('should install outline plugins onto cursor instance', () => {
     const cursor = new Cursor();
     cursor.use(new OutlinePlugin());

@@ -105,6 +105,7 @@ const PANEL_VIEWPORT_PADDING = 16;
 
 export class WaitForUserPlugin implements CursorPlugin {
   name = 'wait-for-user';
+  private cursor: Cursor | null = null;
   private activeSession: ActiveWaitSession | null = null;
   private options: Required<Omit<WaitForUserPluginOptions, 'positioner'>> & {
     positioner?: WaitForUserPositioner;
@@ -119,6 +120,7 @@ export class WaitForUserPlugin implements CursorPlugin {
   }
 
   install(cursor: Cursor) {
+    this.cursor = cursor;
     const plugin = this;
 
     // @ts-ignore Prototype extension is the existing plugin pattern in this codebase.
@@ -432,7 +434,7 @@ export class WaitForUserPlugin implements CursorPlugin {
   private resolveTarget(target: WaitForUserOptions['target']): HTMLElement | null {
     if (!target) return null;
     if (typeof target === 'string') {
-      const element = document.querySelector(target);
+      const element = this.cursor?.findElement(target);
       return element instanceof HTMLElement ? element : null;
     }
 
