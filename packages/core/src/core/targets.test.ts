@@ -35,6 +35,13 @@ describe('findElement', () => {
     expect(findElement('a')?.id).toBe('second');
   });
 
+  it('skips matches that a style hides where there is no layout, as in jsdom', () => {
+    document.body.innerHTML =
+      '<div style="display: none"><a id="first"></a></div><a id="second"></a>';
+
+    expect(findElement('a')?.id).toBe('second');
+  });
+
   it('falls back to the first match when none is visible', () => {
     mockLayout();
     document.body.innerHTML = '<div data-hidden><a id="first"></a><a id="second"></a></div>';

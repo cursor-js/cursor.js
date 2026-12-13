@@ -1,6 +1,7 @@
 import { GhostCursor } from './GhostCursor.js';
 import { EventDispatcher, type PointerPosition } from './EventDispatcher.js';
-import { findElement } from './targets.js';
+import { listenForPress } from './press.js';
+import { findElement, findElements, isVisible } from './targets.js';
 import { createHumanPath } from './utils.js';
 import {
   CALM_MOVE_MS,
@@ -52,6 +53,24 @@ export interface CursorPoint {
   x: number;
   y: number;
 }
+
+export interface WaitForOptions {
+  /**
+   * What to wait for: an element that is `'visible'`, one that is in the page even if it is hidden
+   * (`'attached'`), or that no visible element matches any more (`'hidden'`).
+   * @default 'visible'
+   */
+  state?: 'visible' | 'attached' | 'hidden';
+  /**
+   * Milliseconds until the step fails with an error. Paused time does not count. Use `Infinity` to
+   * wait as long as it takes.
+   * @default 10000
+   */
+  timeout?: number;
+}
+
+/** How often waitFor() looks at the page. */
+const WAIT_POLL_MS = 50;
 
 /** How long a click holds the button down. */
 const PRESS_MS = 60;
@@ -175,31 +194,70 @@ export class Cursor {
     }
   }
 
-  private async waitForDomEvent(
-    element: Element,
-    eventName: string,
-    signal: AbortSignal = this.abortController.signal,
-  ) {
+  /**
+   * Waits until `start` calls its callback, `next()` skips the wait or `destroy()` aborts it.
+   * `start` returns a function that cleans up.
+   */
+  private waitUntil(start: (done: (error?: Error) => void) => () => void): Promise<void> {
+    const { signal } = this.abortController;
+
     return new Promise<void>((resolve, reject) => {
-      const cleanup = () => {
-        element.removeEventListener(eventName, handler);
+      let cleanup = () => {};
+      let removeAbortListener = () => {};
+
+      const settle = (error?: Error) => {
+        if (!this.activeDelayResolvers.delete(skip)) return;
         removeAbortListener();
-      };
-
-      const handler = () => {
         cleanup();
-        resolve();
+        if (error) reject(error);
+        else resolve();
+      };
+      const skip = () => settle();
+
+      this.activeDelayResolvers.add(skip);
+      removeAbortListener = this.addAbortListener(signal, () => settle(new CursorAbortError()));
+      if (signal.aborted) {
+        settle(new CursorAbortError());
+        return;
+      }
+
+      cleanup = start(settle);
+      if (!this.activeDelayResolvers.has(skip)) cleanup(); // It was done right away
+    });
+  }
+
+  private waitForState(
+    target: string | Element,
+    { state = 'visible', timeout = 10_000 }: WaitForOptions = {},
+  ): Promise<void> {
+    const isReached = () => {
+      const elements = findElements(target);
+      if (state === 'attached') return elements.some((element) => element.isConnected);
+      return elements.some(isVisible) === (state === 'visible');
+    };
+
+    return this.waitUntil((done) => {
+      let last = performance.now();
+      let waited = 0;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+
+      const check = () => {
+        const now = performance.now();
+        if (!this.isGlobalPaused) {
+          waited += now - last;
+          if (isReached()) return done();
+          if (waited >= timeout) {
+            const name = typeof target === 'string' ? target : 'the element';
+            const still = state === 'hidden' ? 'still visible' : `not ${state}`;
+            return done(new Error(`Waited ${timeout} ms, but ${name} is ${still}.`));
+          }
+        }
+        last = now;
+        timer = setTimeout(check, WAIT_POLL_MS);
       };
 
-      const abort = () => {
-        cleanup();
-        reject(new CursorAbortError());
-      };
-
-      const removeAbortListener = this.addAbortListener(signal, abort);
-
-      this.throwIfAborted(signal);
-      element.addEventListener(eventName, handler);
+      check();
+      return () => clearTimeout(timer);
     });
   }
 
@@ -500,6 +558,17 @@ export class Cursor {
   }
 
   /**
+   * Plugin-facing helper that calls `listener` each time a person presses a control, also when the
+   * control swallows the click. Returns a function that stops listening.
+   */
+  public listenForPress(
+    target: string | Element,
+    listener: (event: Event, element: Element) => void,
+  ): () => void {
+    return listenForPress(target, listener);
+  }
+
+  /**
    * Plugin-facing helper for inline waits that should respect pause/abort semantics.
    */
   public async sleep(ms: number): Promise<void> {
@@ -558,16 +627,67 @@ export class Cursor {
     return this;
   }
 
+  /**
+   * Waits until an element is visible, for example one that the last click opened. Can also wait
+   * until it is in the page or until it is gone.
+   */
+  waitFor(target: string | Element, options?: WaitForOptions): this {
+    return this.enqueue(() => this.waitForState(target, options));
+  }
+
+  /**
+   * Shows a control to the person and waits until they press it, with a mouse, touch or keyboard.
+   * Waits for the control to appear first. A press that comes before the cursor arrives counts.
+   */
+  waitForPress(target: string | Element): this {
+    return this.enqueue(async () => {
+      let pressed = false;
+
+      const press = this.waitUntil((done) =>
+        this.listenForPress(target, () => {
+          pressed = true;
+          done();
+        }),
+      );
+
+      const show = async () => {
+        await this.waitForState(target, { timeout: Infinity });
+        const element = findElement(target);
+        if (element && !pressed) await this._hover(element);
+      };
+
+      await Promise.all([press, show()]);
+    });
+  }
+
+  /**
+   * Waits until an event reaches an element. The element can appear later. To wait for a person to
+   * press a control, use `waitForPress()`: not every press ends in a `click`.
+   */
   waitForEvent(selector: string | Element, eventName: string): this {
     return this.enqueue(() => {
-      const element = findElement(selector);
-
-      if (!element) {
-        console.warn(`Element not found for waitForEvent: ${selector}`);
-        return Promise.resolve();
+      if (typeof selector === 'string' && !findElement(selector)) {
+        console.warn(`waitForEvent: ${selector} is not in the page yet; waiting for it.`);
       }
 
-      return this.waitForDomEvent(element, eventName);
+      return this.waitUntil((done) => {
+        // The next step starts when the page has handled the event.
+        const finish = () => setTimeout(() => done(), 0);
+
+        if (typeof selector !== 'string') {
+          const handler = () => void finish();
+          selector.addEventListener(eventName, handler);
+          return () => selector.removeEventListener(eventName, handler);
+        }
+
+        const handler = (event: Event) => {
+          const element = findElement(selector);
+          const path = event.composedPath();
+          if (element && (event.bubbles ? path.includes(element) : path[0] === element)) finish();
+        };
+        document.addEventListener(eventName, handler, true);
+        return () => document.removeEventListener(eventName, handler, true);
+      });
     });
   }
 

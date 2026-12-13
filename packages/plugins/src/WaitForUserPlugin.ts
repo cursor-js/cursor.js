@@ -3,6 +3,7 @@ import { SpotlightPlugin, type SpotlightOptions } from './SpotlightPlugin.js';
 
 export type WaitForUserReason = 'event' | 'predicate' | 'manual' | 'timeout' | 'cancel';
 export type WaitForUserEvent =
+  | 'press'
   | 'click'
   | 'dblclick'
   | 'input'
@@ -37,6 +38,10 @@ export interface WaitForUserSpeechOptions {
 export interface WaitForUserOptions {
   message?: string;
   target?: string | HTMLElement;
+  /**
+   * The DOM event that ends the wait, or `'press'` for any press of the target with a mouse, touch or
+   * keyboard. Prefer `'press'` for buttons: many menus and selects open before a `click` happens.
+   */
   event?: WaitForUserEvent;
   position?: WaitForUserPosition;
   predicate?: (context: WaitForUserContext) => boolean | Promise<boolean>;
@@ -406,6 +411,13 @@ export class WaitForUserPlugin implements CursorPlugin {
     listener: (eventTarget: EventTarget | null, event: Event) => void,
   ): () => void {
     const eventName = options.event ?? 'click';
+
+    if (eventName === 'press' && this.cursor) {
+      return this.cursor.listenForPress(
+        options.target ?? document.documentElement,
+        (event, element) => listener(element, event),
+      );
+    }
 
     if (typeof options.target === 'string') {
       const delegatedListener = (event: Event) => {

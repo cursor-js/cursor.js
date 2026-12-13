@@ -34,7 +34,7 @@ await cursor
   .click('#delete-button')
   .waitForUser({
     target: '#confirm-delete',
-    event: 'click',
+    event: 'press',
     message: 'Your turn: confirm the deletion to continue.',
     spotlight: true,
     backdrop: true,
@@ -42,6 +42,10 @@ await cursor
   })
   .move('#next-step');
 ```
+
+Use `event: 'press'` for buttons, menus and selects. It hears every press with a mouse, touch or keyboard, while `'click'` misses the menus of many UI libraries, which open before a click happens. Any other DOM event name, such as `'change'` or `'submit'`, works too.
+
+For a step without a panel or spotlight, [`waitForPress()`](/docs/core-api/waitForPress) in the core is enough.
 
 ## Speech and TTS
 
@@ -59,7 +63,7 @@ cursor.use(new WaitForUserPlugin());
 cursor.waitForUser({
   message: 'Review this step and continue when ready.',
   target: '#continue',
-  event: 'click',
+  event: 'press',
   speak: true,
 });
 ```
