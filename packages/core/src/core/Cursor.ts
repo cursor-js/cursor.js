@@ -117,6 +117,7 @@ export class Cursor {
   private options: CursorOptions;
   private promise: Promise<void> = Promise.resolve();
   private pendingSteps = 0;
+  private hasFailed = false;
   private hasWarnedAboutAwait = false;
   private plugins: CursorPlugin[] = [];
   public isGlobalPaused = false;
@@ -177,6 +178,12 @@ export class Cursor {
   }
 
   private enqueue(task: () => Promise<void>): this {
+    // A step that fails skips the steps behind it. The ones that are added afterwards start anew.
+    if (this.hasFailed) {
+      this.hasFailed = false;
+      this.promise = Promise.resolve();
+    }
+
     this.pendingSteps++;
     this.promise = this.promise.then(async () => {
       if (this.isDestroyed) {
@@ -187,12 +194,17 @@ export class Cursor {
       const followTimer = setInterval(this.followAnchor, FOLLOW_MS);
       try {
         await task();
-      } catch (error) {
-        if (!(error instanceof CursorAbortError)) {
-          throw error;
-        }
-      } finally {
         this.pendingSteps--;
+      } catch (error) {
+        if (error instanceof CursorAbortError) {
+          this.pendingSteps--;
+          return;
+        }
+
+        this.hasFailed = true;
+        this.pendingSteps = 0;
+        throw error;
+      } finally {
         clearInterval(followTimer);
       }
     });
@@ -284,7 +296,11 @@ export class Cursor {
         const now = performance.now();
         if (!this.isGlobalPaused) {
           waited += now - last;
-          if (isReached()) return done();
+          try {
+            if (isReached()) return done();
+          } catch (error) {
+            return done(error as Error); // The target is a function that throws
+          }
           if (waited >= timeout) {
             const name = typeof target === 'string' ? target : 'the target';
             const still = state === 'hidden' ? 'still visible' : `not ${state}`;
@@ -347,7 +363,15 @@ export class Cursor {
   }
 
   private followAnchor = () => {
-    const point = this.anchor && this.locate(this.anchor);
+    let point: CursorPoint | null;
+    try {
+      point = this.anchor ? this.locate(this.anchor) : null;
+    } catch (error) {
+      // The target is a function that throws. Let it go, to report the error only once.
+      this.setAnchor(null);
+      throw error;
+    }
+
     if (!point || Math.hypot(point.x - this.cursor.x, point.y - this.cursor.y) < 0.5) return;
     this.showAt(point);
   };
@@ -409,7 +433,8 @@ export class Cursor {
 
   /**
    * A promise for the sequence: it resolves when every step so far is done and rejects when a step
-   * fails. Read it again after you add steps.
+   * fails. The steps behind a failed one are skipped; steps that you add afterwards run again. Read
+   * it again after you add steps.
    */
   get finished(): Promise<void> {
     return this.promise;
@@ -751,13 +776,15 @@ export class Cursor {
   waitForPress(target: ElementTarget): this {
     return this.enqueue(async () => {
       let pressed = false;
+      let stopListening = () => {};
 
-      const press = this.waitUntil((done) =>
-        this.listenForPress(target, () => {
+      const press = this.waitUntil((done) => {
+        stopListening = done;
+        return this.listenForPress(target, () => {
           pressed = true;
           done();
-        }),
-      );
+        });
+      });
 
       const show = async () => {
         await this.waitForState(target, { timeout: Infinity });
@@ -765,7 +792,13 @@ export class Cursor {
         if (element && !pressed) await this._hover(element);
       };
 
-      await Promise.all([press, show()]);
+      await Promise.all([
+        press,
+        show().catch((error) => {
+          stopListening();
+          throw error;
+        }),
+      ]);
     });
   }
 

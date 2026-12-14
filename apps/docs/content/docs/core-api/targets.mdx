@@ -33,8 +33,11 @@ The cursor can also point at something that your page has no element for, such a
 const frame = document.querySelector('iframe')!;
 
 cursor.hover(() => {
+  const control = frame.contentDocument?.querySelector('#pay');
+  if (!control) return null;
+
   const outer = frame.getBoundingClientRect();
-  const inner = frame.contentDocument!.querySelector('#pay')!.getBoundingClientRect();
+  const inner = control.getBoundingClientRect();
   return {
     x: outer.x + inner.x,
     y: outer.y + inner.y,
@@ -44,7 +47,7 @@ cursor.hover(() => {
 });
 ```
 
-The cursor goes to the middle of the box and stays on it when it moves. Return `null` while the place is not there: the cursor waits where it is. An object with a `getBoundingClientRect()` method works too, so you can pass the virtual elements of Floating UI.
+The cursor goes to the middle of the box and stays on it when it moves. Return `null` while the place is not there: the cursor waits where it is. When the function throws, the step fails, or the cursor lets the place go if it was already there. An object with a `getBoundingClientRect()` method works too, so you can pass the virtual elements of Floating UI.
 
 ### Pointing without touching
 

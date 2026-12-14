@@ -46,6 +46,49 @@ describe('Cursor.finished', () => {
     await expect(cursor.click('#missing').finished).rejects.toThrow('Element not found: #missing');
   });
 
+  describe('after a step failed', () => {
+    const step = (log: string[], name: string) => async () => {
+      log.push(name);
+    };
+
+    it('skips the steps that were already waiting, and runs the ones added later', async () => {
+      const log: string[] = [];
+      const failed = cursor.click('#missing').addStep(step(log, 'waiting')).finished;
+      await expect(failed).rejects.toThrow('#missing');
+      expect(log).toEqual([]);
+
+      await cursor.addStep(step(log, 'later')).addStep(step(log, 'last')).finished;
+      expect(log).toEqual(['later', 'last']);
+    });
+
+    it('keeps rejecting until a step is added', async () => {
+      await expect(cursor.click('#missing').finished).rejects.toThrow('#missing');
+      await expect(cursor.finished).rejects.toThrow('#missing');
+
+      await expect(cursor.click('#other').finished).rejects.toThrow('#other');
+      await expect(cursor.addStep(async () => {}).finished).resolves.toBeUndefined();
+    });
+
+    it('does not count the skipped steps as running', async () => {
+      const warn = vi.spyOn(console, 'warn');
+      warn.mockClear();
+      await expect(cursor.click('#missing').wait(10).wait(10).finished).rejects.toThrow();
+
+      await cursor;
+
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('recovers from an error inside do()', async () => {
+      const log: string[] = [];
+      const failed = cursor.do((c) => c.click('#missing').addStep(step(log, 'inner'))).finished;
+      await expect(failed).rejects.toThrow('#missing');
+
+      await cursor.addStep(step(log, 'later')).finished;
+      expect(log).toEqual(['later']);
+    });
+  });
+
   it('resolves when the cursor is destroyed', async () => {
     const { finished } = cursor.wait(10_000);
     cursor.destroy();
