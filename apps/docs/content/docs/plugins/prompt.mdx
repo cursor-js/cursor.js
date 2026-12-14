@@ -36,9 +36,11 @@ import { Cursor, PromptPlugin } from '@cursor.js/core';
 const cursor = new Cursor();
 
 // Install the plugin
-cursor.use(new PromptPlugin({
-  defaultPosition: 'cursor', // Display bubble by the cursor target
-}));
+cursor.use(
+  new PromptPlugin({
+    defaultPosition: 'cursor', // Display bubble by the cursor target
+  }),
+);
 
 // Use the .prompt() method within sequence
 cursor
@@ -46,8 +48,8 @@ cursor
   .prompt('Are you sure you want to delete this?', {
     buttons: [
       { label: 'Yes', type: 'danger', onClick: 'continue' },
-      { label: 'No', type: 'secondary', onClick: () => console.log('Cancelled!') }
-    ]
+      { label: 'No', type: 'secondary', onClick: () => console.log('Cancelled!') },
+    ],
   })
   .click('.delete-btn')
   .wait(1000);
@@ -58,20 +60,18 @@ cursor
 You can override the default styled buttons and render your own fully custom DOM by passing a `render` callback.
 
 ```ts
-cursor
-  .hover('.target')
-  .prompt('Provide input', {
-    render: (container, resolve) => {
-      container.innerHTML = `
+cursor.hover('.target').prompt('Provide input', {
+  render: (container, resolve) => {
+    container.innerHTML = `
         <input type="text" id="my-input" />
         <button id="my-submit">Submit</button>
       `;
-      // When resolved, cursor resumes.
-      container.querySelector('#my-submit').onclick = () => {
-        resolve(container.querySelector('#my-input').value);
-      }
-    }
-  })
+    // When resolved, cursor resumes.
+    container.querySelector('#my-submit')!.addEventListener('click', () => {
+      resolve(container.querySelector<HTMLInputElement>('#my-input')!.value);
+    });
+  },
+});
 ```
 
 ### Positions

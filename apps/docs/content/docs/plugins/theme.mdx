@@ -1,11 +1,11 @@
 ---
 title: Theme
-description: Applies custom visual styles and animations to the cursor pointer itself.
+description: Gives the cursor a shape and colors that fit your product.
 ---
 
 ## ThemePlugin
 
-The `ThemePlugin` is a highly customizable way to adjust the colors, shapes, shadows, or even SVG source of the `GhostCursor`. This allows for creating branding-specific cursors that fit smoothly in any UI environment.
+The `ThemePlugin` replaces the plain dot with a real cursor. It switches between an arrow, a hand and a text cursor by the element under it, as an operating system does.
 
 ### Demo
 
@@ -14,26 +14,93 @@ The `ThemePlugin` is a highly customizable way to adjust the colors, shapes, sha
   className="w-full h-80 rounded-xl border mt-6 overflow-hidden relative"
 />
 
+### Usage
+
+```ts
+import { Cursor, ThemePlugin } from '@cursor.js/core';
+
+const cursor = new Cursor().use(new ThemePlugin());
+```
+
+The default cursor is dark with a light outline, so it is visible on light and dark pages.
+
+### Colors
+
+Each of the three cursors takes a `primary` and an `outline` color. Cursors that you leave out keep the default.
+
+```ts
+const colors = { primary: '#00FF26', outline: '#272727' };
+
+cursor.use(
+  new ThemePlugin({
+    default: ThemePlugin.cursors.default({ colors }),
+    pointer: ThemePlugin.cursors.pointer({ colors }),
+    text: ThemePlugin.cursors.text({ colors }),
+  }),
+);
+```
+
+### Follow the light and dark theme
+
+Use the CSS variables of your app as colors. The cursor then changes together with the page, without more code:
+
+```ts
+const colors = { primary: 'var(--foreground)', outline: 'var(--background)' };
+
+cursor.use(
+  new ThemePlugin({
+    default: ThemePlugin.cursors.default({ colors }),
+    pointer: ThemePlugin.cursors.pointer({ colors }),
+    text: ThemePlugin.cursors.text({ colors }),
+  }),
+);
+```
+
+Any CSS color works. If a variable holds only the numbers of a color, as in older shadcn/ui themes, wrap it: `hsl(var(--foreground))`.
+
+### More cursors
+
+`@cursor.js/plugins/cursors` has cursors in the style of macOS, Windows and Figma. Your bundle contains only the ones you import. They take the colors `primary` and `secondary`.
+
+```ts
+import { macosCursor, macosPointer, macosText } from '@cursor.js/plugins/cursors';
+
+cursor.use(
+  new ThemePlugin({
+    default: macosCursor(),
+    pointer: macosPointer(),
+    text: macosText(),
+  }),
+);
+```
+
+### Your own cursor
+
+Pass any HTML, usually an SVG. `hotspot` is the point that touches the page: `'top-left'` (the default), `'center'` or a position in pixels.
+
+```ts
+cursor.use(
+  new ThemePlugin({
+    default: {
+      html: '<svg width="20" height="20"><circle cx="10" cy="10" r="9" fill="tomato" /></svg>',
+      hotspot: 'center',
+    },
+  }),
+);
+```
+
 ### Options
+
+The second argument of the constructor:
 
 <auto-type-table
   path="../../../../../packages/core/src/plugins/ThemePlugin.ts"
   name="ThemePluginOptions"
 />
 
-### Usage
+With `auto: false` you choose the cursor yourself:
 
 ```ts
-import { Cursor, ThemePlugin } from 'cursor.js';
-
-const cursor = new Cursor();
-cursor.use(
-  new ThemePlugin({
-    cursorColor: '#ff0000',
-    pointerEvents: 'none',
-    shadow: true,
-    scale: 1.5,
-    transitionDuration: '300ms',
-  }),
-);
+cursor.use(new ThemePlugin(undefined, { auto: false }));
+cursor.setState({ theme: { cursor: 'pointer' } });
 ```
