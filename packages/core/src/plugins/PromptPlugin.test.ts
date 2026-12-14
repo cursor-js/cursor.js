@@ -179,7 +179,7 @@ describe('PromptPlugin', () => {
     expect(promptEl?.style.top).toBe('34px');
 
     promptEl?.querySelector('button')?.click();
-    await cursor;
+    await cursor.finished;
     expect(cleanup).toHaveBeenCalledOnce();
   });
 
@@ -202,7 +202,7 @@ describe('PromptPlugin', () => {
     expect(promptEl?.style.top).toBe('78px');
 
     promptEl?.querySelector('button')?.click();
-    await cursor;
+    await cursor.finished;
     expect(cleanup).toHaveBeenCalledOnce();
   });
 
@@ -211,7 +211,7 @@ describe('PromptPlugin', () => {
     const fixedCursor = new Cursor({ position: 'fixed' }).use(new PromptPlugin());
     fixedCursor.cursor.el.getBoundingClientRect = () => new DOMRect(100, 200, 16, 16);
 
-    void fixedCursor.prompt('Sure?', { position: 'cursor' }).then(() => {});
+    void fixedCursor.prompt('Sure?', { position: 'cursor' }).finished.then(() => {});
 
     const element = await vi.waitFor(() => {
       const found = document.querySelector<HTMLElement>('.cursor-js-prompt');

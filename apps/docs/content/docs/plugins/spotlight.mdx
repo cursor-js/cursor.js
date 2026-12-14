@@ -33,7 +33,7 @@ await cursor
   .move('#billing-email')
   .spotlight('#billing-email', { backdrop: true, padding: 14 })
   .wait(1200)
-  .removeSpotlight();
+  .removeSpotlight().finished;
 ```
 
 ## Wait For User Integration

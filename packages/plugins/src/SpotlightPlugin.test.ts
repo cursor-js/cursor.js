@@ -37,7 +37,7 @@ describe('SpotlightPlugin', () => {
     );
     const cursor = new Cursor().use(new SpotlightPlugin());
 
-    await cursor.spotlight('.action', { padding: 0 });
+    await cursor.spotlight('.action', { padding: 0 }).finished;
 
     vi.restoreAllMocks();
     expect(document.querySelector<HTMLElement>('.cursor-js-spotlight')?.style.left).toBe('100px');
@@ -56,7 +56,7 @@ describe('SpotlightPlugin', () => {
     cursor.use(new SpotlightPlugin());
 
     cursor.spotlight('#target', { padding: 10 });
-    await cursor;
+    await cursor.finished;
 
     const spotlight = document.querySelector<HTMLElement>('.cursor-js-spotlight');
     expect(spotlight).not.toBeNull();
@@ -71,7 +71,7 @@ describe('SpotlightPlugin', () => {
     cursor.use(new SpotlightPlugin());
 
     cursor.spotlight('#target').removeSpotlight();
-    await cursor;
+    await cursor.finished;
 
     expect(document.querySelector('.cursor-js-spotlight')).toBeNull();
   });
@@ -81,7 +81,7 @@ describe('SpotlightPlugin', () => {
     cursor.use(new SpotlightPlugin());
 
     cursor.spotlight('#target').spotlight('#missing-target');
-    await cursor;
+    await cursor.finished;
 
     expect(document.querySelector('.cursor-js-spotlight')).toBeNull();
   });

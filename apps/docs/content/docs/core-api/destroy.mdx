@@ -7,7 +7,7 @@ description: Permanently garbage collects the engine and DOM nodes.
 
 Safely cleans up DOM traces and notifies all plugins. Should be explicitly invoked during framework dismount phases (React `useEffect` cleanup) to ensure you avoid memory leaks.
 
-Any tasks queued in `.then()` chains halt permanently.
+The current step stops and the steps after it never run. [`finished`](/docs/core-api/finished) resolves.
 
 ### Use Cases
 
@@ -22,9 +22,7 @@ import { Cursor } from '@cursor.js/core';
 
 export default function App() {
   useEffect(() => {
-    const cursor = new Cursor()
-      .hover('#link')
-      .click('#link');
+    const cursor = new Cursor().hover('#link').click('#link');
 
     return () => {
       cursor.destroy(); // Safely clean up

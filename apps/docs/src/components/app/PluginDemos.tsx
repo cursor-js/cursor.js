@@ -465,9 +465,10 @@ export function SayDemo() {
 
       async function runLoop() {
         if (!isActive) return;
-        await demo.hover('#say-btn').say('Clicking this button!').click('#say-btn').wait(1000);
+        await demo.hover('#say-btn').say('Clicking this button!').click('#say-btn').wait(1000)
+          .finished;
         if (!isActive) return;
-        await demo.move(50, 50).say('Done.').wait(1000);
+        await demo.move(50, 50).say('Done.').wait(1000).finished;
         if (!isActive) return;
         runLoop();
       }
@@ -516,7 +517,7 @@ export function SpeechDemo() {
           .hover('#speech-btn')
           .say('I am about to click this button')
           .click('#speech-btn')
-          .wait(2000);
+          .wait(2000).finished;
         if (!isActive) return;
         runLoop();
       }
@@ -571,7 +572,7 @@ export function TTSDemo() {
           .hover('#gemini-tts-btn')
           .say('I have a realistic voice now.')
           .click('#gemini-tts-btn')
-          .wait(3000);
+          .wait(3000).finished;
         if (!isActive) return;
         runLoop();
       }
@@ -664,7 +665,7 @@ export function PromptDemo() {
           .wait(500)
           .hover('#prompt-btn-3')
           .prompt('Displaying in the center modal style...', { position: 'center' })
-          .wait(1000);
+          .wait(1000).finished;
 
         if (!isActive) return;
         runLoop();
@@ -739,13 +740,13 @@ export function WaitForUserDemo() {
             pauseEffects: true,
             resumeLabel: 'Skip manually',
           }),
-        );
+        ).finished;
 
       if (!isActive) return;
 
       setStatus('confirmed');
 
-      await cursor.move('#wait-for-user-status').wait(1200);
+      await cursor.move('#wait-for-user-status').wait(1200).finished;
 
       if (!isActive) return;
       setTimeout(() => {
@@ -844,13 +845,13 @@ export function FloatingWaitForUserDemo() {
             waitUntilFinished: false,
             resumeLabel: 'Skip manually',
           }),
-        );
+        ).finished;
 
       if (!isActive) return;
 
       setStatus('confirmed');
 
-      await cursor.move('#floating-wait-status').wait(1200);
+      await cursor.move('#floating-wait-status').wait(1200).finished;
 
       if (!isActive) return;
       setTimeout(() => {
@@ -927,7 +928,7 @@ export function SpotlightDemo() {
         .do((c) => c.spotlight('#spotlight-card-b', { backdrop: false, padding: 12 }))
         .wait(900)
         .do((c) => c.removeSpotlight())
-        .wait(500);
+        .wait(500).finished;
 
       if (!isActive) return;
       setTimeout(() => {

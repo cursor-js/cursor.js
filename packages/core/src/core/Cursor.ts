@@ -381,6 +381,18 @@ export class Cursor {
     if (common !== this.pointerElement) this.movePointerTo(common ?? null);
   }
 
+  /**
+   * A promise for the sequence: it resolves when every step so far is done and rejects when a step
+   * fails. Read it again after you add steps.
+   */
+  get finished(): Promise<void> {
+    return this.promise;
+  }
+
+  /**
+   * @deprecated Use `await cursor.finished`. Because of this method an async function cannot return a
+   * cursor: the caller gets `undefined` after the sequence. Version 1.0 removes it.
+   */
   then<TResult1 = void, TResult2 = never>(
     onfulfilled?: ((value: void) => TResult1 | PromiseLike<TResult1>) | undefined | null,
     onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null,

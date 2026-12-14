@@ -90,7 +90,7 @@ describe('Cursor', () => {
     let hovered = false;
     btn.addEventListener('mouseenter', () => (hovered = true));
 
-    await actor.hover('#test-btn');
+    await actor.hover('#test-btn').finished;
 
     expect(hovered).toBe(true);
     expect(btn.classList.contains('actor-hover')).toBe(true);
@@ -101,7 +101,7 @@ describe('Cursor', () => {
     let clicked = false;
     btn.addEventListener('click', () => (clicked = true));
 
-    await actor.click('#test-btn');
+    await actor.click('#test-btn').finished;
 
     expect(clicked).toBe(true);
   });
@@ -110,7 +110,7 @@ describe('Cursor', () => {
     const actor = new Cursor({ humanize: false, speed: 1.0 });
     const delaySpy = vi.spyOn(window, 'setTimeout');
 
-    await actor.type('#test-input', 'Hello', { delay: 10 }); // Fast typing parameter
+    await actor.type('#test-input', 'Hello', { delay: 10 }).finished; // Fast typing parameter
 
     expect(input.value).toBe('Hello');
     expect(delaySpy).toHaveBeenCalled(); // Since it has delays between keystrokes
@@ -119,14 +119,14 @@ describe('Cursor', () => {
   it('can set cursor size and teleport with move', async () => {
     const actor = new Cursor({ humanize: false });
 
-    await actor.setState({ size: 5 }).move(300, 400);
+    await actor.setState({ size: 5 }).move(300, 400).finished;
 
     expect(actor.cursor.scale).toBe(5);
     expect(actor.cursor.x).toBe(300);
     expect(actor.cursor.y).toBe(400);
 
     // Can change size over element
-    await actor.move('#test-btn').setState({ size: 1 });
+    await actor.move('#test-btn').setState({ size: 1 }).finished;
 
     expect(actor.cursor.scale).toBe(1);
     expect(actor.cursor.x).toBe(150); // width:100, x:100 => 100 + 100/2
@@ -139,7 +139,7 @@ describe('Cursor', () => {
 
     btn.addEventListener('click', () => clickCount++);
 
-    await actor.hover('#test-btn').wait(10).click('#test-btn').wait(10).click('#test-btn');
+    await actor.hover('#test-btn').wait(10).click('#test-btn').wait(10).click('#test-btn').finished;
 
     expect(clickCount).toBe(2);
   });
@@ -147,7 +147,7 @@ describe('Cursor', () => {
   it('throws when target element is not found', async () => {
     const actor = new Cursor();
 
-    await expect(actor.hover('#non-existing')).rejects.toThrow('Element not found');
+    await expect(actor.hover('#non-existing').finished).rejects.toThrow('Element not found');
   });
 
   describe('Flow Control', () => {
@@ -162,7 +162,7 @@ describe('Cursor', () => {
           counter++;
           await new Promise((r) => setTimeout(r, 10));
         })
-        .wait(10);
+        .wait(10).finished;
 
       expect(counter).toBe(1);
     });
@@ -181,7 +181,7 @@ describe('Cursor', () => {
           () => true,
           (c) => c.click('#test-btn'),
         )
-        .wait(10);
+        .wait(10).finished;
 
       expect(clicked).toBe(1);
     });
@@ -201,7 +201,7 @@ describe('Cursor', () => {
           () => state >= 3,
           (c) => c.click('#test-btn').wait(5),
         )
-        .wait(10);
+        .wait(10).finished;
 
       expect(state).toBe(3);
       expect(clicked).toBe(3);
@@ -247,7 +247,7 @@ describe('Cursor', () => {
 
       await new Promise((resolve) => setTimeout(resolve, 365));
       actor.destroy();
-      await sequence;
+      await sequence.finished;
       await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(input.value.length).toBeLessThan('Hello'.length);
@@ -262,7 +262,7 @@ describe('Cursor', () => {
 
       await new Promise((resolve) => setTimeout(resolve, 20));
       actor.destroy();
-      await sequence;
+      await sequence.finished;
       await new Promise((resolve) => setTimeout(resolve, 20));
 
       expect(counter).toBe(0);
@@ -309,7 +309,7 @@ describe('Cursor', () => {
 
       expect(actor.state).toEqual({ speed: 0.5, humanize: false, size: 1 });
 
-      await actor.wait(10).setState({ cursorType: 'pointer', color: 'red' }).wait(10);
+      await actor.wait(10).setState({ cursorType: 'pointer', color: 'red' }).wait(10).finished;
 
       expect(actor.state).toEqual({
         speed: 0.5,
@@ -328,7 +328,7 @@ describe('Cursor', () => {
         size: 1,
       });
 
-      await actor.setState({ size: 2 });
+      await actor.setState({ size: 2 }).finished;
       expect(actor.state).toEqual({
         speed: 0.5,
         humanize: false,

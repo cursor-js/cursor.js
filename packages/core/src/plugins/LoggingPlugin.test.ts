@@ -30,13 +30,13 @@ describe('LoggingPlugin & Plugin System', () => {
     const inp = document.getElementById('inp') as HTMLInputElement;
 
     // Perform an action
-    await cursor.click(btn);
-    await cursor.type(inp, 'hello');
+    await cursor.click(btn).finished;
+    await cursor.type(inp, 'hello').finished;
 
     // Add custom step test
     await cursor.addStep(async () => {
       // Custom action
-    });
+    }).finished;
 
     cursor.destroy();
 
