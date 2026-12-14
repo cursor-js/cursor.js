@@ -29,7 +29,15 @@ describe('Cursor pointer events', () => {
   let cursor: Cursor;
   const $ = (selector: string) => document.querySelector<HTMLElement>(selector)!;
 
+  /** Runs a sequence to its end on fake time. */
+  async function run(sequence: Cursor) {
+    const done = sequence.then(() => {});
+    await vi.advanceTimersByTimeAsync(2000);
+    await done;
+  }
+
   beforeEach(() => {
+    vi.useFakeTimers();
     document.body.innerHTML = `
       <div id="menu">
         <button id="trigger">Menu</button>
@@ -59,7 +67,7 @@ describe('Cursor pointer events', () => {
     const moves: PointerEvent[] = [];
     $('#trigger').addEventListener('pointermove', (event) => moves.push(event));
 
-    await cursor.hover('#trigger');
+    await run(cursor.hover('#trigger'));
 
     expect(log).toEqual([
       'pointerover:trigger',
@@ -81,7 +89,7 @@ describe('Cursor pointer events', () => {
       );
     }
 
-    await cursor.hover('#trigger');
+    await run(cursor.hover('#trigger'));
 
     expect(log.slice(0, 2)).toEqual(['pointerover:', 'pointermove:']);
     expect(log.slice(-2)).toEqual(['pointerover:trigger', 'pointermove:trigger']);
@@ -89,19 +97,19 @@ describe('Cursor pointer events', () => {
 
   it('does not leave a container while it moves between two of its children', async () => {
     const log = record(BOUNDARY, $('#menu'));
-    await cursor.hover('#trigger');
+    await run(cursor.hover('#trigger'));
     log.length = 0;
 
-    await cursor.hover('#item');
+    await run(cursor.hover('#item'));
 
     expect(log.filter((entry) => /leave|enter/.test(entry))).toEqual([]);
   });
 
   it('leaves the previous element and everything the next one is not in', async () => {
-    await cursor.hover('#item');
+    await run(cursor.hover('#item'));
     const log = record(['pointerleave', 'mouseleave'], $('#item'), $('#list'), $('#menu'));
 
-    await cursor.hover('#other');
+    await run(cursor.hover('#other'));
 
     expect(log).toEqual([
       'pointerleave:item',
@@ -115,14 +123,13 @@ describe('Cursor pointer events', () => {
   });
 
   it('leaves the hovered element before it travels and enters the next one on arrival', async () => {
-    await cursor.hover('#trigger');
+    await run(cursor.hover('#trigger'));
     const log = record(['pointerleave', 'pointerenter'], $('#trigger'), $('#other'));
     const travelMoves = vi.fn();
     document.body.addEventListener('pointermove', (event) => {
       if (event.target === document.body) travelMoves(event.clientX);
     });
 
-    vi.useFakeTimers();
     cursor.setState({ humanize: true, moveDuration: 400 }).hover('#other');
     await vi.advanceTimersByTimeAsync(200);
     expect(travelMoves.mock.calls.length).toBeGreaterThan(1);
@@ -133,27 +140,27 @@ describe('Cursor pointer events', () => {
   });
 
   it('keeps ancestors consistent when the hovered element was removed', async () => {
-    await cursor.hover('#item');
+    await run(cursor.hover('#item'));
     const log = record(['mouseleave', 'mouseenter'], $('#list'), $('#menu'), document.body);
     $('#item').remove();
 
-    await cursor.hover('#other');
+    await run(cursor.hover('#other'));
 
     expect(log).toEqual(['mouseleave:list', 'mouseleave:menu']);
   });
 
   it('leaves the hovered element when the cursor moves away without a target', async () => {
-    await cursor.hover('#trigger');
+    await run(cursor.hover('#trigger'));
     const log = record(['pointerleave', 'mouseleave'], $('#trigger'));
 
-    await cursor.move(700, 700);
+    await run(cursor.move(700, 700));
 
     expect(log).toEqual(['pointerleave:trigger', 'mouseleave:trigger']);
     expect($('#trigger').classList.contains('actor-hover')).toBe(false);
   });
 
   it('moves once more after it left an element for a place, so that tooltips close', async () => {
-    await cursor.hover('#trigger');
+    await run(cursor.hover('#trigger'));
     const log: string[] = [];
     $('#trigger').addEventListener('pointerleave', () => {
       log.push('leave');
@@ -161,13 +168,13 @@ describe('Cursor pointer events', () => {
     });
     document.body.addEventListener('pointermove', () => log.push('move'));
 
-    await cursor.move(700, 700);
+    await run(cursor.move(700, 700));
 
     expect(log).toEqual(['leave', 'move', 'page', 'move']);
   });
 
   it('leaves everything when it is destroyed', async () => {
-    await cursor.hover('#trigger');
+    await run(cursor.hover('#trigger'));
     const log = record(['pointerleave'], $('#trigger'), document.body);
 
     cursor.destroy();
@@ -178,7 +185,7 @@ describe('Cursor pointer events', () => {
   it('presses, focuses and releases in order, without entering again', async () => {
     const log = record([...PRESS, 'pointerenter', 'mouseenter'], $('#trigger'));
 
-    await cursor.click('#trigger');
+    await run(cursor.click('#trigger'));
 
     expect(log).toEqual([
       'pointerenter:trigger',
@@ -199,7 +206,7 @@ describe('Cursor pointer events', () => {
     });
     $('#trigger').addEventListener('pointerup', () => log.push('release'));
 
-    await cursor.click('#trigger');
+    await run(cursor.click('#trigger'));
 
     expect(log).toEqual(['page', 'release']);
   });
@@ -208,7 +215,7 @@ describe('Cursor pointer events', () => {
     const log = record(PRESS, $('#trigger'));
     $('#trigger').addEventListener('pointerdown', () => setTimeout(() => cursor.destroy(), 0));
 
-    await cursor.click('#trigger');
+    await run(cursor.click('#trigger'));
 
     expect(log).toEqual([
       'pointerdown:trigger',
@@ -225,7 +232,7 @@ describe('Cursor pointer events', () => {
       clicked.push((event.target as Element).id);
     });
 
-    await cursor.click('button');
+    await run(cursor.click('button'));
 
     expect(clicked).toEqual(['item']);
   });

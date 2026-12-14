@@ -245,8 +245,7 @@ export class SayPlugin implements CursorPlugin {
     const minX = window.scrollX + padding;
     const minY = window.scrollY + padding;
 
-    bubbleElement.style.left = `${this.clamp(x, minX, maxX)}px`;
-    bubbleElement.style.top = `${this.clamp(y, minY, maxY)}px`;
+    cursor.cursor.place(bubbleElement, this.clamp(x, minX, maxX), this.clamp(y, minY, maxY));
   }
 
   private clamp(value: number, min: number, max: number) {

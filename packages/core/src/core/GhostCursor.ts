@@ -1,21 +1,27 @@
 export interface GhostCursorOptions {
   initialX?: number;
   initialY?: number;
+  position?: 'absolute' | 'fixed';
+  zIndex?: number;
 }
+
+/** Draws the cursor. `x` and `y` are page coordinates, also when it is fixed to the screen. */
 
 export class GhostCursor {
   public el: HTMLDivElement;
-  public x: number = 0;
-  public y: number = 0;
   public scale: number = 1;
+  private readonly isFixed: boolean;
+  /** Where the element is, measured from the page or, when it is fixed, from the window. */
+  private left = 0;
+  private top = 0;
 
   constructor(options: GhostCursorOptions = {}) {
-    const initialX = options.initialX ?? 0;
-    const initialY = options.initialY ?? 0;
+    const { initialX = 0, initialY = 0, position = 'absolute', zIndex = 999999 } = options;
+    this.isFixed = position === 'fixed';
 
     this.el = document.createElement('div');
     this.el.style.cssText = `
-      position: absolute;
+      position: ${position};
       top: 0; left: 0;
       margin-top: -8px;
       margin-left: -8px;
@@ -23,15 +29,13 @@ export class GhostCursor {
       border-radius: 50%;
       background: rgba(0, 0, 0, 0.5);
       pointer-events: none;
-      z-index: 999999;
+      z-index: ${zIndex};
       transform-origin: center center;
       transition: transform 0.05s linear, opacity 0.16s ease-out;
       opacity: 0;
     `;
 
-    this.x = initialX;
-    this.y = initialY;
-    this.el.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.scale})`;
+    this.moveTo(initialX, initialY);
 
     document.body.appendChild(this.el);
 
@@ -48,16 +52,47 @@ export class GhostCursor {
     }
   }
 
+  get x(): number {
+    return this.left + this.scrolled.x;
+  }
+
+  set x(pageX: number) {
+    this.left = pageX - this.scrolled.x;
+  }
+
+  get y(): number {
+    return this.top + this.scrolled.y;
+  }
+
+  set y(pageY: number) {
+    this.top = pageY - this.scrolled.y;
+  }
+
   setSize(scale: number) {
     this.scale = scale;
-    this.el.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.scale})`;
+    this.render();
   }
 
   moveTo(pageX: number, pageY: number) {
     this.x = pageX;
     this.y = pageY;
-    // position relative to document page
-    this.el.style.transform = `translate(${pageX}px, ${pageY}px) scale(${this.scale})`;
+    this.render();
+  }
+
+  /** Plugin-facing helper: places an element at a position on the page, in the way of the cursor. */
+  place(element: HTMLElement | SVGElement, pageX: number, pageY: number) {
+    element.style.position = this.isFixed ? 'fixed' : 'absolute';
+    element.style.left = `${pageX - this.scrolled.x}px`;
+    element.style.top = `${pageY - this.scrolled.y}px`;
+  }
+
+  /** How far the page has moved under a fixed cursor. */
+  private get scrolled() {
+    return this.isFixed ? { x: window.scrollX, y: window.scrollY } : { x: 0, y: 0 };
+  }
+
+  private render() {
+    this.el.style.transform = `translate(${this.left}px, ${this.top}px) scale(${this.scale})`;
   }
 
   destroy() {

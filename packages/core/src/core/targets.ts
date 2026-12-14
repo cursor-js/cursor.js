@@ -34,3 +34,35 @@ export function findElement(target: string | Element): Element | null {
   if (matches.length < 2) return matches[0] ?? null;
   return matches.find(isVisible) ?? matches[0];
 }
+
+/**
+ * Whether the element has to be scrolled to: it sticks out of the window, or a scroll container
+ * hides its middle, where the cursor points.
+ */
+export function isOutOfView(element: Element): boolean {
+  const rect = element.getBoundingClientRect();
+  if (
+    rect.top < 0 ||
+    rect.bottom > window.innerHeight ||
+    rect.left < 0 ||
+    rect.right > window.innerWidth
+  ) {
+    return true;
+  }
+
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+
+  // The overflow of the body belongs to the window, so the search ends there.
+  for (let node: Element | null = element; node && node !== document.body; ) {
+    if (getComputedStyle(node).position === 'fixed') return false; // Nothing further up clips it
+    node = node.parentElement;
+    if (!node || node === document.body) break;
+
+    const clips = !['', 'visible'].includes(getComputedStyle(node).overflow);
+    const box = node.getBoundingClientRect();
+    if (clips && (x < box.left || x > box.right || y < box.top || y > box.bottom)) return true;
+  }
+
+  return false;
+}

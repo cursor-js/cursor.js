@@ -255,8 +255,7 @@ export class PromptPlugin implements CursorPlugin {
     const minX = window.scrollX + padding;
     const minY = window.scrollY + padding;
 
-    promptElement.style.left = `${this.clamp(x, minX, maxX)}px`;
-    promptElement.style.top = `${this.clamp(y, minY, maxY)}px`;
+    cursor.cursor.place(promptElement, this.clamp(x, minX, maxX), this.clamp(y, minY, maxY));
   }
 
   private clamp(value: number, min: number, max: number) {
