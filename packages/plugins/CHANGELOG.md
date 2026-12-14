@@ -1,5 +1,11 @@
 # @cursor.js/plugins
 
+## 1.0.4
+
+### Patch Changes
+
+- 821c413: Support `@cursor.js/core` 1.x next to 0.10.4 and later.
+
 ## 1.0.3
 
 ### Patch Changes
