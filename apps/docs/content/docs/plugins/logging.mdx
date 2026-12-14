@@ -5,7 +5,7 @@ description: A helpful development plugin that logs all interactions.
 
 ## LoggingPlugin
 
-The `LoggingPlugin` simplifies debugging your cursor flows by outputting an informative log for each cursor action (hover, click, type, etc) directly to the browser console.
+The `LoggingPlugin` writes to the browser console what the cursor does: where it moves, what it hovers and clicks, what it types, and why a step failed. Use it while you build a sequence.
 
 ### Demo
 
@@ -34,4 +34,21 @@ if (process.env.NODE_ENV === 'development') {
 
 // All actions are now logged.
 cursor.hover('.btn').click('.btn');
+```
+
+### Levels
+
+Each level includes the ones below it:
+
+| `level`   | Shows                                                                           |
+| --------- | ------------------------------------------------------------------------------- |
+| `'debug'` | Everything, also where the cursor moves. This is the default.                   |
+| `'info'`  | What the cursor hovers, clicks and types.                                       |
+| `'warn'`  | Clicks that cannot work, because the element is disabled or hidden.             |
+| `'error'` | Steps that failed, with the reason, such as an element that is not in the page. |
+
+To hear only about problems:
+
+```ts
+cursor.use(new LoggingPlugin({ level: 'warn' }));
 ```

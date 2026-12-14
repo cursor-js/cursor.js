@@ -1,38 +1,68 @@
 import type { Cursor } from '../core/Cursor.js';
+import { isVisible } from '../core/targets.js';
 import type { CursorPlugin } from './CursorPlugin.js';
 
 export interface LoggingPluginOptions {
+  /**
+   * The least important messages to show. `'debug'` shows everything. `'info'` shows what the cursor
+   * does, without movements. `'warn'` shows clicks that cannot work and steps that failed, and
+   * `'error'` only steps that failed.
+   * @default 'debug'
+   */
   level?: 'debug' | 'info' | 'warn' | 'error';
 }
 
+type Level = NonNullable<LoggingPluginOptions['level']>;
+
+const LEVELS: Level[] = ['debug', 'info', 'warn', 'error'];
+
 export class LoggingPlugin implements CursorPlugin {
   name = 'LoggingPlugin';
+  private readonly level: Level;
 
-  constructor(_options: LoggingPluginOptions = {}) {
-    // options is available if we add logic later
+  constructor(options: LoggingPluginOptions = {}) {
+    this.level = options.level ?? 'debug';
   }
 
   install(_cursor: Cursor) {
-    console.log('[LoggingPlugin] Installed on Cursor instance.');
+    this.write('debug', 'Installed on Cursor instance.');
   }
 
   onMoveStart(x: number, y: number) {
-    console.log(`[LoggingPlugin] Moving to (${x}, ${y})`);
+    this.write('debug', `Moving to (${x}, ${y})`);
   }
 
   onClickStart(target: Element) {
-    console.log('[LoggingPlugin] Clicking on element:', target);
+    this.write('info', 'Clicking on element:', target);
+
+    if (target.matches(':disabled')) {
+      this.write('warn', 'This element is disabled, so it gets no click:', target);
+    } else if (!isVisible(target)) {
+      this.write('warn', 'This element is hidden, so a person could not click it:', target);
+    }
   }
 
   onHoverStart(target: Element) {
-    console.log('[LoggingPlugin] Hovering on element:', target);
+    this.write('info', 'Hovering on element:', target);
   }
 
   onTypeStart(text: string) {
-    console.log(`[LoggingPlugin] Typing text: "${text}"`);
+    this.write('info', `Typing text: "${text}"`);
+  }
+
+  onError(error: unknown) {
+    this.write('error', 'A step failed:', error);
   }
 
   onDestroy() {
-    console.log('[LoggingPlugin] Destroyed. Cleaning up...');
+    this.write('debug', 'Destroyed. Cleaning up...');
+  }
+
+  private write(level: Level, message: string, ...details: unknown[]) {
+    if (LEVELS.indexOf(level) < LEVELS.indexOf(this.level)) return;
+
+    // Browsers hide console.debug() by default, so the lower levels use console.log().
+    const method = level === 'warn' || level === 'error' ? level : 'log';
+    console[method](`[LoggingPlugin] ${message}`, ...details);
   }
 }
