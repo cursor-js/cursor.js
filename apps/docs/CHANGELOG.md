@@ -1,5 +1,13 @@
 # docs
 
+## 0.5.11
+
+### Patch Changes
+
+- Updated dependencies [011dfdb]
+  - @cursor.js/core@1.2.0
+  - @cursor.js/plugins@1.0.5
+
 ## 0.5.10
 
 ### Patch Changes
