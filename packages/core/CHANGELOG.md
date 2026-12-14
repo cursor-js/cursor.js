@@ -1,5 +1,25 @@
 # @cursor.js/core
 
+## 0.10.4
+
+### Patch Changes
+
+- 5600fb1: New `cursor.finished`: a promise that resolves when every step so far is done and rejects when one fails. Use `await cursor.click('#save').finished` instead of `await cursor.click('#save')`. Waiting for the cursor itself is deprecated and will stop in version 1.0, because it makes it impossible to return a cursor from an `async` function.
+- d53c555: The cursor stays on targets that move.
+  - It steers towards a target that moves during its way, instead of going to the old place.
+  - After it arrived it stays on the element when the page is laid out again, a panel scrolls or the window is resized.
+  - It scrolls to elements that a scrolling panel hides, not only to those outside the window, and scrolls without animation for people who prefer reduced motion.
+  - New `position: 'fixed'` option that keeps the cursor on the screen like a real mouse, for pages where the `<body>` has an offset or scrolls itself. Bubbles and ripples go along.
+  - New `zIndex` option.
+  - Plugins can place their elements like the cursor with `cursor.cursor.place()`.
+
+- c756f8f: New steps that wait for the page and for the person:
+  - `waitFor(target, { state, timeout })` waits until an element is visible, is in the page, or is gone, and fails with a clear error after 10 seconds by default.
+  - `waitForPress(target)` shows a control and waits until the person presses it with a mouse, touch or keyboard. It also hears presses of menus and selects that never end in a `click`, and presses that come before the cursor arrives.
+  - `waitForEvent()` now waits for an element that is not in the page yet. Before, it logged a warning and went on at once.
+  - `next()` skips all of these waits.
+  - Plugins can use `cursor.listenForPress()`.
+
 ## 0.10.3
 
 ### Patch Changes

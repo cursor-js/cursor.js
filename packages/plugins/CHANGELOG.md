@@ -1,5 +1,16 @@
 # @cursor.js/plugins
 
+## 1.0.3
+
+### Patch Changes
+
+- d53c555: Trails and particles support the new `position: 'fixed'` option of the cursor.
+- c756f8f: `waitForUser({ event: 'press' })` resumes on any press of the target with a mouse, touch or keyboard. Use it instead of `'click'` for menus and selects, which often open without a click.
+- Updated dependencies [5600fb1]
+- Updated dependencies [d53c555]
+- Updated dependencies [c756f8f]
+  - @cursor.js/core@0.10.4
+
 ## 1.0.2
 
 ### Patch Changes
