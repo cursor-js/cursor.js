@@ -36,18 +36,20 @@ try {
 
 ### Moving from `await cursor`
 
-Earlier versions let you wait for the cursor itself with `await cursor`. That still works, but it will stop in version 1.0, because it has a trap: JavaScript waits for such an object wherever it appears in a promise, so an `async` function could never return a cursor.
+Before version 1.0 you could wait for the cursor itself. Now `await cursor` goes on at once, and the cursor writes a warning to the console when you do it while steps are running. Add `.finished`:
+
+```ts
+await cursor.click('#save'); // 0.x
+await cursor.click('#save').finished; // 1.0, and 0.10.4 or later
+```
+
+The same goes for `cursor.then(…)` and for a cursor in `Promise.all([…])`.
+
+The reason is a trap. JavaScript waits for such an object wherever it appears in a promise, so an `async` function could never return a cursor. Now it can:
 
 ```ts
 async function createCursor() {
   const { Cursor } = await import('@cursor.js/core');
-  return new Cursor(); // The caller got `undefined`
+  return new Cursor(); // In 0.x the caller got `undefined`
 }
-```
-
-Add `.finished` to prepare for it:
-
-```ts
-await cursor.click('#save'); // Before
-await cursor.click('#save').finished; // Now
 ```
