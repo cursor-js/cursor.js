@@ -24,14 +24,14 @@ The `LoggingPlugin` simplifies debugging your cursor flows by outputting an info
 ### Usage
 
 ```ts
-import { Cursor, LoggingPlugin } from 'cursor.js';
+import { Cursor, LoggingPlugin } from '@cursor.js/core';
 
 const cursor = new Cursor();
 
 if (process.env.NODE_ENV === 'development') {
-  cursor.use(new LoggingPlugin({ level: 'debug' }));
+  cursor.use(new LoggingPlugin());
 }
 
 // All actions are now logged.
-cursor.hover('.btn').click();
+cursor.hover('.btn').click('.btn');
 ```

@@ -9,10 +9,7 @@ The `SayPlugin` allows you to display a text bubble near the cursor, simulating 
 
 ### Demo
 
-<iframe
-  src="/demos/say"
-  className="w-full h-80 rounded-xl border mt-6 overflow-hidden relative"
-/>
+<iframe src="/demos/say" className="w-full h-80 rounded-xl border mt-6 overflow-hidden relative" />
 
 ### Options
 
@@ -28,9 +25,7 @@ import { Cursor, SayPlugin } from '@cursor.js/core';
 
 const cursor = new Cursor();
 
-cursor.use(new SayPlugin({
-  theme: 'dark' // optional settings
-}));
+cursor.use(new SayPlugin({ defaultPosition: 'cursor' }));
 
-cursor.hover('.btn').say('Clicking this button next!').click();
+cursor.hover('.btn').say('Clicking this button next!').click('.btn');
 ```

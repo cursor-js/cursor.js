@@ -52,16 +52,19 @@ type CoreCursorDefinition = {
 
 export const themeCursorSlots: CursorSlot[] = ['default', 'pointer', 'text'];
 
+/** The default colors of ThemePlugin in the core. */
+const DEFAULT_COLORS = { primary: '#111111', outline: '#ffffff' };
+
 const coreCursorDefinitions: CoreCursorDefinition[] = [
   {
     exportName: 'v1Default',
     label: 'V1 Default',
     slot: 'default',
     factory: ThemePlugin.cursors.default,
-    defaultColors: { primary: '#00FF26', outline: '#272727' },
+    defaultColors: DEFAULT_COLORS,
     presets: [
-      { id: 'default', label: 'V1', colors: { primary: '#00FF26', outline: '#272727' } },
-      { id: 'carbon', label: 'Carbon', colors: { primary: '#101418', outline: '#e5edf5' } },
+      { id: 'default', label: 'Ink', colors: DEFAULT_COLORS },
+      { id: 'neon', label: 'Neon', colors: { primary: '#00FF26', outline: '#272727' } },
       { id: 'sky', label: 'Sky', colors: { primary: '#0ea5e9', outline: '#082f49' } },
       { id: 'ember', label: 'Ember', colors: { primary: '#f97316', outline: '#7c2d12' } },
       { id: 'violet', label: 'Violet', colors: { primary: '#8b5cf6', outline: '#2e1065' } },
@@ -72,10 +75,10 @@ const coreCursorDefinitions: CoreCursorDefinition[] = [
     label: 'V1 Pointer',
     slot: 'pointer',
     factory: ThemePlugin.cursors.pointer,
-    defaultColors: { primary: '#00FF26', outline: '#272727' },
+    defaultColors: DEFAULT_COLORS,
     presets: [
-      { id: 'default', label: 'V1', colors: { primary: '#00FF26', outline: '#272727' } },
-      { id: 'graphite', label: 'Graphite', colors: { primary: '#111827', outline: '#f9fafb' } },
+      { id: 'default', label: 'Ink', colors: DEFAULT_COLORS },
+      { id: 'neon', label: 'Neon', colors: { primary: '#00FF26', outline: '#272727' } },
       { id: 'mint', label: 'Mint', colors: { primary: '#14b8a6', outline: '#042f2e' } },
       { id: 'rose', label: 'Rose', colors: { primary: '#f43f5e', outline: '#4c0519' } },
       { id: 'amber', label: 'Amber', colors: { primary: '#f59e0b', outline: '#451a03' } },
@@ -86,10 +89,10 @@ const coreCursorDefinitions: CoreCursorDefinition[] = [
     label: 'V1 Text',
     slot: 'text',
     factory: ThemePlugin.cursors.text,
-    defaultColors: { primary: '#00FF26', outline: '#000000' },
+    defaultColors: DEFAULT_COLORS,
     presets: [
-      { id: 'default', label: 'V1', colors: { primary: '#00FF26', outline: '#000000' } },
-      { id: 'ink', label: 'Ink', colors: { primary: '#111827', outline: '#f9fafb' } },
+      { id: 'default', label: 'Ink', colors: DEFAULT_COLORS },
+      { id: 'neon', label: 'Neon', colors: { primary: '#00FF26', outline: '#000000' } },
       { id: 'azure', label: 'Azure', colors: { primary: '#2563eb', outline: '#082f49' } },
       { id: 'orchid', label: 'Orchid', colors: { primary: '#a855f7', outline: '#2e1065' } },
       { id: 'sunset', label: 'Sunset', colors: { primary: '#fb923c', outline: '#431407' } },
@@ -162,6 +165,13 @@ export const initialThemePresetSelection: ThemeCursorPresetSelection = {
   default: 'default',
   pointer: 'default',
   text: 'default',
+};
+
+/** The home page shows the cursor in the color of the cursor.js logo. */
+export const brandThemePresetSelection: ThemeCursorPresetSelection = {
+  default: 'neon',
+  pointer: 'neon',
+  text: 'neon',
 };
 
 export function findCursorEntry(

@@ -21,7 +21,7 @@ By implementing specific lifecycle methods from the `CursorPlugin` interface, yo
 Here's an example of how you can build a very basic custom plugin that listens for the `onClickStart` hook:
 
 ```ts
-import { CursorPlugin, Cursor } from 'cursor.js';
+import { CursorPlugin, Cursor } from '@cursor.js/core';
 
 class MyClickLoggerPlugin implements CursorPlugin {
   name = 'MyClickLogger';
@@ -49,7 +49,7 @@ cursor.click('.any-element'); // Output: Custom Plugin caught a click on: [Eleme
 A plugin can add its own step to the chain, the way `SayPlugin` adds `say()`. Register the step with `addStep`, and declare the method for TypeScript by augmenting `@cursor.js/core/augment`, the module that declares `Cursor`:
 
 ```ts
-import type { Cursor, CursorPlugin } from '@cursor.js/core';
+import { Cursor, type CursorPlugin } from '@cursor.js/core';
 
 declare module '@cursor.js/core/augment' {
   interface Cursor {

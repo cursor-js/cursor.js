@@ -59,7 +59,7 @@ import { ThemeCursorPicker } from '@/components/app/theme-cursor-picker';
 import {
   buildThemePackFromSelection,
   initialThemeCursorSelection,
-  initialThemePresetSelection,
+  brandThemePresetSelection,
   type ThemeCursorPresetSelection,
   type ThemeCursorSelection,
 } from '@/lib/theme-cursors';
@@ -204,7 +204,7 @@ const initialSettings: SettingsState = {
   },
   themeConfig: {
     cursorSelection: initialThemeCursorSelection,
-    presetSelection: initialThemePresetSelection,
+    presetSelection: brandThemePresetSelection,
   },
   geminiTtsConfig: {
     speaker: SITE_VOICE,

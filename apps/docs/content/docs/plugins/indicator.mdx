@@ -24,19 +24,9 @@ The `IndicatorPlugin` allows you to show contextual information by placing a flo
 ### Usage
 
 ```ts
-import { Cursor, IndicatorPlugin } from 'cursor.js';
+import { Cursor, IndicatorPlugin } from '@cursor.js/core';
 
 const cursor = new Cursor();
-const indicator = new IndicatorPlugin();
 
-cursor.use(indicator);
-
-// Update indicator state whenever needed
-indicator.update({
-  text: 'Waiting for network...',
-  color: 'blue',
-});
-
-// Remove or hide the indicator
-indicator.hide();
+cursor.use(new IndicatorPlugin({ color: '#3b82f6', size: 48 }));
 ```

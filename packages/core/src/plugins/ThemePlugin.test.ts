@@ -121,6 +121,20 @@ describe('ThemePlugin', () => {
     expect(wrapper.style.getPropertyValue('--cursor-outline')).toBe('#0000ff');
   });
 
+  it('is dark with a light outline by default, and takes CSS variables as colors', () => {
+    const cursor = new Cursor().use(new ThemePlugin());
+    const wrapper = cursor.cursor.el.querySelector<HTMLElement>('.cursor-theme-wrapper')!;
+    expect(wrapper.style.getPropertyValue('--cursor-primary')).toBe('#111111');
+    expect(wrapper.style.getPropertyValue('--cursor-outline')).toBe('#ffffff');
+
+    const colors = { primary: 'var(--foreground)', outline: 'var(--background)' };
+    const themed = new Cursor().use(
+      new ThemePlugin({ default: ThemePlugin.cursors.default({ colors }) }),
+    );
+    const themedWrapper = themed.cursor.el.querySelector<HTMLElement>('.cursor-theme-wrapper')!;
+    expect(themedWrapper.style.getPropertyValue('--cursor-primary')).toBe('var(--foreground)');
+  });
+
   it('uses the built-in pointer hotspot offset', async () => {
     const themePlugin = new ThemePlugin();
     const c = new Cursor();
