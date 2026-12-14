@@ -29,6 +29,13 @@ try {
 }
 ```
 
+The steps that wait behind the failed one are skipped. The cursor stays usable: steps that you add afterwards run again, so you can react to the error and go on.
+
+```ts
+await cursor.click('#save').finished.catch(() => {});
+await cursor.say('Let us try something else.').finished;
+```
+
 ### Good to know
 
 - Read `finished` again after you add steps. A promise that you took earlier does not wait for them.

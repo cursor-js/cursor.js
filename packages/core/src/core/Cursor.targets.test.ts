@@ -202,6 +202,45 @@ describe('Cursor targets', () => {
     });
   });
 
+  describe('a function that throws', () => {
+    let broken: boolean;
+    const find = () => {
+      if (broken) throw new Error('broken target');
+      return null as { x: number; y: number; width: number; height: number } | null;
+    };
+
+    beforeEach(() => {
+      broken = false;
+    });
+
+    it.each(['waitFor', 'waitForPress'] as const)('fails %s() instead of hanging', async (step) => {
+      const failed = expect(cursor[step](find as () => Element | null).finished).rejects.toThrow(
+        'broken target',
+      );
+      await advance(200);
+      broken = true;
+      await advance(200);
+      await failed;
+
+      // Nothing is left of the step that failed.
+      expect(vi.getTimerCount()).toBe(0);
+      const later = vi.fn(async () => {});
+      cursor.addStep(later);
+      await advance(100);
+      expect(later).toHaveBeenCalled();
+    });
+
+    it('lets go of a place, and reports the error once', async () => {
+      cursor.hover(() => find() ?? { x: 100, y: 100, width: 0, height: 0 });
+      await advance(500);
+      broken = true;
+
+      await expect(advance(60)).rejects.toThrow('broken target');
+      await advance(1000);
+      expect(at()).toEqual({ x: 100, y: 100 });
+    });
+  });
+
   describe('a target that is gone', () => {
     it('keeps the cursor where it is when the target is removed before it leaves', async () => {
       $('#a').getBoundingClientRect = () => new DOMRect(100, 5000, 80, 40); // Has to scroll first
