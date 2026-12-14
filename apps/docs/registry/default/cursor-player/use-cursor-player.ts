@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 export type CursorPlayerState = "idle" | "running" | "paused" | "complete" | "error";
 
-export interface CursorPlayerRuntime extends PromiseLike<void> {
+export interface CursorPlayerRuntime {
+  finished: Promise<void>;
   cursor: {
     el: HTMLElement;
     x: number;
@@ -461,7 +462,7 @@ export function useCursorPlayer<TCursor extends CursorPlayerRuntime>({
       restoreCursorScale(binding.cursor, binding.activeScale);
       buildSequence(binding.cursor, binding.anchorElement);
 
-      await binding.cursor;
+      await binding.cursor.finished;
 
       if (isSameBinding(bindingRef.current, binding)) {
         initializeCursor(binding.anchorElement, binding.anchorFrameElement);

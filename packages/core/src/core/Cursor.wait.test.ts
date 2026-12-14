@@ -10,7 +10,7 @@ describe('Cursor waiting', () => {
   /** Runs a sequence and reports how it ended. */
   function track(sequence: Cursor) {
     const result: { state: 'waiting' | 'done' | 'failed'; error?: Error } = { state: 'waiting' };
-    sequence.then(
+    sequence.finished.then(
       () => {
         result.state = 'done';
       },

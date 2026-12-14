@@ -109,7 +109,7 @@ describe('Cursor motion', () => {
       void cursor
         .setState({ moveDuration: 100 })
         .addStep(() => cursor.glideTo(400, 0))
-        .then(() => {
+        .finished.then(() => {
           done = true;
         });
 
@@ -299,7 +299,7 @@ describe('Cursor motion', () => {
       void cursor
         .wait(300)
         .addStep(() => cursor.glideTo(1000, 0))
-        .then(() => {
+        .finished.then(() => {
           done = true;
         });
 
@@ -312,7 +312,7 @@ describe('Cursor motion', () => {
     it('still respects pause()', async () => {
       const cursor = new Cursor({ startPoint: { x: 0, y: 0 } });
       let done = false;
-      void cursor.wait(300).then(() => {
+      void cursor.wait(300).finished.then(() => {
         done = true;
       });
       cursor.pause();

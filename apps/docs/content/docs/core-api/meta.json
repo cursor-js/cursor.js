@@ -20,6 +20,7 @@
     "setState",
     "use",
     "removePlugin",
+    "finished",
     "destroy"
   ]
 }

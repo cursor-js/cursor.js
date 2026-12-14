@@ -19,7 +19,7 @@ await cursor
   .hover('#submit-btn')
   .wait(500)
   .click('#submit-btn')
-  .type('.search-input', 'Hello World', { delay: 50 });
+  .type('.search-input', 'Hello World', { delay: 50 }).finished;
 ```
 
 Actions are queued and run in order; `await` waits for the whole chain.
@@ -32,7 +32,7 @@ Built in: `ThemePlugin`, `IndicatorPlugin`, `RipplePlugin`, `ClickSoundPlugin`, 
 import { Cursor, SayPlugin } from '@cursor.js/core';
 
 const cursor = new Cursor().use(new SayPlugin());
-await cursor.say('Click here to start');
+await cursor.say('Click here to start').finished;
 ```
 
 More plugins (trail, particles, outline, spotlight, floating bubbles, wait-for-user steps, cursor themes) are in [`@cursor.js/plugins`](https://www.npmjs.com/package/@cursor.js/plugins).

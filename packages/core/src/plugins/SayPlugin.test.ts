@@ -53,7 +53,7 @@ describe('SayPlugin', () => {
     cursor.use(new SayPlugin());
 
     cursor.say('First line', { duration: 10_000 }).say('Second line', { duration: 50 });
-    await cursor;
+    await cursor.finished;
 
     const bubbles = Array.from(document.querySelectorAll('.cursor-js-speech-bubble'));
 
@@ -112,7 +112,7 @@ describe('SayPlugin', () => {
 
     cursor.use(new SayPlugin());
     cursor.say('Near the edge', { duration: 1000 });
-    await cursor;
+    await cursor.finished;
 
     const bubble = document.querySelector<HTMLElement>('.cursor-js-speech-bubble');
     expect(bubble).not.toBeNull();
@@ -130,7 +130,7 @@ describe('SayPlugin', () => {
 
     cursor.use(new SayPlugin({ positioner }));
     cursor.say('Custom position', { duration: 1, waitUntilFinished: true });
-    await cursor;
+    await cursor.finished;
 
     expect(positioner).toHaveBeenCalledOnce();
     expect(cleanup).toHaveBeenCalledOnce();
@@ -147,7 +147,7 @@ describe('SayPlugin', () => {
     cursor.use(new FloatingProviderPlugin(positioner) as any);
     cursor.use(new SayPlugin());
     cursor.say('Floating provider', { duration: 1, waitUntilFinished: true });
-    await cursor;
+    await cursor.finished;
 
     expect(positioner).toHaveBeenCalledOnce();
     expect(cleanup).toHaveBeenCalledOnce();
@@ -158,7 +158,7 @@ describe('SayPlugin', () => {
     const fixedCursor = new Cursor({ position: 'fixed' }).use(new SayPlugin());
     fixedCursor.cursor.el.getBoundingClientRect = () => new DOMRect(100, 200, 16, 16);
 
-    void fixedCursor.say('Hello').then(() => {});
+    void fixedCursor.say('Hello').finished.then(() => {});
 
     const element = await vi.waitFor(() => {
       const found = document.querySelector<HTMLElement>('.cursor-js-speech-bubble');

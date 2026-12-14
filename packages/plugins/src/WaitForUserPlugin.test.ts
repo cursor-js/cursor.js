@@ -43,7 +43,9 @@ describe('WaitForUserPlugin', () => {
     cursor.use(spotlight);
     const show = vi.spyOn(spotlight, 'show');
 
-    void cursor.waitForUser({ target: '.ok', event: 'click', spotlight: true }).then(() => {});
+    void cursor
+      .waitForUser({ target: '.ok', event: 'click', spotlight: true })
+      .finished.then(() => {});
     await vi.waitFor(() => expect(show).toHaveBeenCalled());
 
     expect(show.mock.calls[0][0]).toBe(document.querySelector('#seen'));
@@ -73,7 +75,7 @@ describe('WaitForUserPlugin', () => {
 
     document.querySelector<HTMLButtonElement>('#confirm')?.click();
 
-    await cursor;
+    await cursor.finished;
 
     expect(continued).toBe(true);
     expect(playSpy).toHaveBeenCalledOnce();
@@ -87,7 +89,7 @@ describe('WaitForUserPlugin', () => {
     const onResume = vi.fn();
     const done = vi.fn();
 
-    cursor.waitForUser({ target: '#menu', event: 'press', onResume }).then(done);
+    cursor.waitForUser({ target: '#menu', event: 'press', onResume }).finished.then(done);
     await new Promise((resolve) => setTimeout(resolve, 20));
     button.dispatchEvent(
       new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }),
@@ -121,7 +123,7 @@ describe('WaitForUserPlugin', () => {
 
     document.body.dataset.ready = 'true';
 
-    await cursor;
+    await cursor.finished;
 
     expect(finished).toBe(true);
     expect(results).toHaveLength(1);
@@ -144,7 +146,7 @@ describe('WaitForUserPlugin', () => {
     expect(finished).toBe(false);
 
     plugin.resume({ source: 'manual-test' });
-    await cursor;
+    await cursor.finished;
 
     expect(finished).toBe(true);
   });
@@ -159,7 +161,7 @@ describe('WaitForUserPlugin', () => {
       showOverlay: false,
     });
 
-    await cursor;
+    await cursor.finished;
 
     expect(speechHandler).toHaveBeenCalledOnce();
     expect(speechHandler.mock.calls[0]?.[0]).toBe('Please confirm this step');
@@ -188,7 +190,7 @@ describe('WaitForUserPlugin', () => {
         events.push('after-wait');
       });
 
-    await cursor;
+    await cursor.finished;
 
     expect(events).toEqual(['speech-start', 'speech-end', 'after-wait']);
   });
@@ -204,7 +206,7 @@ describe('WaitForUserPlugin', () => {
       showOverlay: false,
     });
 
-    await cursor;
+    await cursor.finished;
 
     expect(speechHandler).not.toHaveBeenCalled();
   });
@@ -225,7 +227,7 @@ describe('WaitForUserPlugin', () => {
         finished = true;
       });
 
-    await cursor;
+    await cursor.finished;
 
     expect(finished).toBe(true);
     expect(results).toHaveLength(1);
@@ -242,7 +244,7 @@ describe('WaitForUserPlugin', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 30));
     plugin.cancel('cancelled-by-test');
-    await cursor;
+    await cursor.finished;
 
     expect(onCancel).toHaveBeenCalledOnce();
     expect(onCancel.mock.calls[0]?.[0]).toMatchObject({
@@ -289,7 +291,7 @@ describe('WaitForUserPlugin', () => {
     expect(spotlight?.style.height).toBe('70px');
 
     document.querySelector<HTMLButtonElement>('.cursor-js-wait-for-user-panel button')?.click();
-    await cursor;
+    await cursor.finished;
   });
 
   it('positions the overlay panel below the target without covering it', async () => {
@@ -360,7 +362,7 @@ describe('WaitForUserPlugin', () => {
     expect(panel?.style.left).toBe('308px');
 
     panel?.querySelector('button')?.click();
-    await cursor;
+    await cursor.finished;
     rectSpy.mockRestore();
   });
 
@@ -375,7 +377,7 @@ describe('WaitForUserPlugin', () => {
       timeout: 0,
     });
 
-    await cursor;
+    await cursor.finished;
 
     expect(warnSpy).toHaveBeenCalledWith(
       '[WaitForUserPlugin] spotlight/backdrop requested, but SpotlightPlugin is not installed.',
@@ -411,7 +413,7 @@ describe('WaitForUserPlugin', () => {
     expect(panel?.style.top).toBe('78px');
 
     panel?.querySelector('button')?.click();
-    await cursor;
+    await cursor.finished;
     expect(cleanup).toHaveBeenCalledOnce();
   });
 });

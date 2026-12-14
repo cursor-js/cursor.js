@@ -36,7 +36,7 @@ await cursor.click('#delete-button').waitForUser({
   event: 'click',
   message: 'Your turn: confirm the deletion to continue.',
   spotlight: true,
-});
+}).finished;
 ```
 
 ### Without a bundler

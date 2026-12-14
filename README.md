@@ -30,7 +30,7 @@ await cursor
   .hover('#submit-btn')
   .wait(500)
   .click('#submit-btn')
-  .type('.search-input', 'Hello World', { delay: 50 });
+  .type('.search-input', 'Hello World', { delay: 50 }).finished;
 ```
 
 ## Plugins

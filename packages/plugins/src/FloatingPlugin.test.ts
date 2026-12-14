@@ -52,7 +52,7 @@ describe('FloatingPlugin', () => {
     cursor.use(new WaitForUserPlugin());
 
     cursor.say('Floating say', { duration: 1000 });
-    await cursor;
+    await cursor.finished;
     await Promise.resolve();
 
     const bubble = document.querySelector<HTMLElement>('.cursor-js-speech-bubble');
@@ -66,7 +66,7 @@ describe('FloatingPlugin', () => {
     expect(prompt?.style.left).toBe('24px');
     expect(prompt?.style.top).toBe('48px');
     prompt?.querySelector('button')?.click();
-    await cursor;
+    await cursor.finished;
 
     cursor.waitForUser({
       message: 'Floating wait',
@@ -78,7 +78,7 @@ describe('FloatingPlugin', () => {
     expect(panel?.style.left).toBe('24px');
     expect(panel?.style.top).toBe('48px');
     panel?.querySelector('button')?.click();
-    await cursor;
+    await cursor.finished;
   });
 
   it('supports enabling floating only for selected plugin families', async () => {
@@ -93,7 +93,7 @@ describe('FloatingPlugin', () => {
     cursor.use(new PromptPlugin());
 
     cursor.say('Plain say', { duration: 1000 });
-    await cursor;
+    await cursor.finished;
     await Promise.resolve();
 
     const bubble = document.querySelector<HTMLElement>('.cursor-js-speech-bubble');
@@ -105,7 +105,7 @@ describe('FloatingPlugin', () => {
     const prompt = document.querySelector<HTMLElement>('.cursor-js-prompt');
     expect(prompt?.style.left).toBe('24px');
     prompt?.querySelector('button')?.click();
-    await cursor;
+    await cursor.finished;
   });
 
   it('uses the padded target rect for wait-for-user positioning', async () => {
@@ -150,6 +150,6 @@ describe('FloatingPlugin', () => {
     });
 
     document.querySelector<HTMLElement>('.cursor-js-wait-for-user-panel button')?.click();
-    await cursor;
+    await cursor.finished;
   });
 });

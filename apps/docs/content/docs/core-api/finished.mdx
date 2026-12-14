@@ -1,0 +1,53 @@
+---
+title: finished
+description: Wait in your own code until the sequence is done.
+---
+
+## `cursor.finished`
+
+Steps run one after the other by themselves. When your own code has to wait for them, use the promise `cursor.finished`. It resolves when every step so far is done.
+
+### Example
+
+```ts
+const cursor = new Cursor();
+
+await cursor.hover('#save').click('#save').finished;
+
+showSuccessMessage();
+```
+
+### Errors
+
+The promise rejects when a step fails, for example because its element is not in the page:
+
+```ts
+try {
+  await cursor.click('#save').finished;
+} catch (error) {
+  console.error('The demo stopped:', error);
+}
+```
+
+### Good to know
+
+- Read `finished` again after you add steps. A promise that you took earlier does not wait for them.
+- It also resolves when [`destroy()`](/docs/core-api/destroy) ends the sequence early.
+
+### Moving from `await cursor`
+
+Earlier versions let you wait for the cursor itself with `await cursor`. That still works, but it will stop in version 1.0, because it has a trap: JavaScript waits for such an object wherever it appears in a promise, so an `async` function could never return a cursor.
+
+```ts
+async function createCursor() {
+  const { Cursor } = await import('@cursor.js/core');
+  return new Cursor(); // The caller got `undefined`
+}
+```
+
+Add `.finished` to prepare for it:
+
+```ts
+await cursor.click('#save'); // Before
+await cursor.click('#save').finished; // Now
+```

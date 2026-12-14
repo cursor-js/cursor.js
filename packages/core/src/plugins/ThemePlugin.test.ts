@@ -56,7 +56,7 @@ describe('ThemePlugin', () => {
     const c = new Cursor();
     c.use(themePlugin);
 
-    await c.setState({ theme: { cursor: 'text' } });
+    await c.setState({ theme: { cursor: 'text' } }).finished;
 
     const wrapper = c.cursor.el.querySelector('.cursor-theme-wrapper') as HTMLElement;
     expect(wrapper.innerHTML).toContain('text-svg');
@@ -72,7 +72,7 @@ describe('ThemePlugin', () => {
     const c = new Cursor();
     c.use(themePlugin);
 
-    await c.setState({ theme: { cursor: 'pointer' } });
+    await c.setState({ theme: { cursor: 'pointer' } }).finished;
 
     const wrapper = c.cursor.el.querySelector('.cursor-theme-wrapper') as HTMLElement;
     expect(wrapper.innerHTML).toContain('--cursor-primary');
@@ -98,7 +98,7 @@ describe('ThemePlugin', () => {
     themePlugin.onMove?.(30, 30);
 
     // await cursor queue
-    await c;
+    await c.finished;
 
     const wrapper = c.cursor.el.querySelector('.cursor-theme-wrapper') as HTMLElement;
     expect(wrapper.innerHTML).toContain('text-svg');
@@ -126,7 +126,7 @@ describe('ThemePlugin', () => {
     const c = new Cursor();
     c.use(themePlugin);
 
-    await c.setState({ theme: { cursor: 'pointer' } });
+    await c.setState({ theme: { cursor: 'pointer' } }).finished;
 
     const wrapper = c.cursor.el.querySelector('.cursor-theme-wrapper') as HTMLElement;
     expect(wrapper.style.transform).toBe('translate(-8px, -0px)');

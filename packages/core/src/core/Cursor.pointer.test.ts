@@ -31,7 +31,7 @@ describe('Cursor pointer events', () => {
 
   /** Runs a sequence to its end on fake time. */
   async function run(sequence: Cursor) {
-    const done = sequence.then(() => {});
+    const done = sequence.finished.then(() => {});
     await vi.advanceTimersByTimeAsync(2000);
     await done;
   }

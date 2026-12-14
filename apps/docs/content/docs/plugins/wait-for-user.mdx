@@ -40,7 +40,7 @@ await cursor
     backdrop: true,
     pauseEffects: true,
   })
-  .move('#next-step');
+  .move('#next-step').finished;
 ```
 
 Use `event: 'press'` for buttons, menus and selects. It hears every press with a mouse, touch or keyboard, while `'click'` misses the menus of many UI libraries, which open before a click happens. Any other DOM event name, such as `'change'` or `'submit'`, works too.

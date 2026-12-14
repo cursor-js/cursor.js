@@ -145,7 +145,7 @@ ${indentBlock(pluginsBundle, 4)}
     '[cursor.js] Default setup installs SayPlugin, SpeechPlugin, and the @cursor.js/plugins set.',
     'Create a cursor: const cursor = await createCursorDemo();',
     'Run a page-specific demo: await runCursorDemo(async (cursor) => {',
-    '  await cursor.say("Hello!").wait(500).move("h1");',
+    '  await cursor.say("Hello!").wait(500).move("h1").finished;',
     '});',
   ].join('\\n'));
 })();`;

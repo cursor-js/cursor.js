@@ -45,7 +45,7 @@ describe('createFloatingSayPositioner', () => {
   it('installs the say action with Floating UI positioning', async () => {
     cursor.use(new SayPlugin({ positioner: createFloatingSayPositioner({ autoUpdate: false }) }));
     cursor.say('Positioned by Floating UI', { duration: 1000 });
-    await cursor;
+    await cursor.finished;
     await Promise.resolve();
 
     const bubble = document.querySelector<HTMLElement>('.cursor-js-speech-bubble');
@@ -59,7 +59,7 @@ describe('createFloatingSayPositioner', () => {
   it('uses autoUpdate by default', async () => {
     cursor.use(new SayPlugin({ positioner: createFloatingSayPositioner() }));
     cursor.say('Tracks layout changes', { duration: 1000 });
-    await cursor;
+    await cursor.finished;
 
     expect(floatingUi.autoUpdate).toHaveBeenCalledOnce();
   });
