@@ -205,4 +205,22 @@ describe('PromptPlugin', () => {
     await cursor;
     expect(cleanup).toHaveBeenCalledOnce();
   });
+
+  it('stays with a cursor that is fixed to the screen', async () => {
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(1000);
+    const fixedCursor = new Cursor({ position: 'fixed' }).use(new PromptPlugin());
+    fixedCursor.cursor.el.getBoundingClientRect = () => new DOMRect(100, 200, 16, 16);
+
+    void fixedCursor.prompt('Sure?', { position: 'cursor' }).then(() => {});
+
+    const element = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('.cursor-js-prompt');
+      expect(found?.style.left).toBe('130px');
+      return found!;
+    });
+    expect(element.style).toMatchObject({ position: 'fixed', top: '190px' });
+
+    fixedCursor.destroy();
+    vi.restoreAllMocks();
+  });
 });

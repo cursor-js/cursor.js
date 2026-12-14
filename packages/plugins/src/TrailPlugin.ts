@@ -19,6 +19,7 @@ export class TrailPlugin implements CursorPlugin {
   private mousePosition: { x: number; y: number } | null = null;
   private smoothPointer: { x: number; y: number } | null = null;
   private animationFrameId: number | null = null;
+  private cursor: Cursor | null = null;
   private colorValues: string[] = [];
 
   constructor(options: TrailPluginOptions = {}) {
@@ -39,11 +40,10 @@ export class TrailPlugin implements CursorPlugin {
     }
   }
 
-  install(_cursor: Cursor): void {
+  install(cursor: Cursor): void {
+    this.cursor = cursor;
     this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    this.svg.style.position = 'absolute';
-    this.svg.style.top = '0';
-    this.svg.style.left = '0';
+    cursor.cursor.place(this.svg, 0, 0);
     this.svg.style.width = '1px';
     this.svg.style.height = '1px';
     this.svg.style.pointerEvents = 'none';
@@ -85,6 +85,9 @@ export class TrailPlugin implements CursorPlugin {
       const dist = Math.hypot(dx, dy);
 
       if (dist > 0.1) {
+        // The points are page coordinates; a fixed drawing has to move against the scroll.
+        if (this.svg) this.cursor?.cursor.place(this.svg, 0, 0);
+
         if (this.isIdle && this.svg) {
           this.isIdle = false;
           clearTimeout(this.idleTimeout);

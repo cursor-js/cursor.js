@@ -50,6 +50,24 @@ When the system asks for reduced motion, the cursor glides to its target in a sh
 
 `humanize: false` is different: the cursor jumps to its target without any motion in between.
 
+### Targets that move
+
+Pages move while a sequence runs: a banner appears, a font loads, a person scrolls. The cursor steers towards a target that moves during its way, and after it arrived it stays on the element, also in scrolling panels and when the window is resized. It lets go when it moves somewhere else. Before it hovers an element that a scrolling panel hides, it scrolls the element into view.
+
+### Placement
+
+The cursor is an element at the end of the `<body>`. By default it is placed on the page and scrolls along with it. Use `position: 'fixed'` to keep it on the screen, as a real mouse is, when:
+
+- the `<body>` has a margin or another offset and `position: relative`,
+- the `<body>` itself scrolls instead of the window, as in some app layouts,
+- scrollbars appear when the cursor comes close to the edge of the page.
+
+```ts
+new Cursor({ position: 'fixed', zIndex: 2147483647 });
+```
+
+Raise `zIndex` when your app has overlays above `999999`. Native dialogs opened with `showModal()` and popovers are in the top layer of the browser, above every `z-index`, so the cursor is behind them.
+
 ### Background tabs
 
 A sequence keeps running when its tab is in the background, although browsers slow timers down there, so steps take longer. Pause it yourself if people should not miss anything:

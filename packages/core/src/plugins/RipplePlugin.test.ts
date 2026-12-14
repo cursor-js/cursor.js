@@ -22,6 +22,17 @@ describe('RipplePlugin', () => {
     vi.restoreAllMocks();
   });
 
+  it('stays with a cursor that is fixed to the screen', () => {
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(1000);
+    const fixedCursor = new Cursor({ position: 'fixed', startPoint: { x: 50, y: 1030 } });
+    plugin.install(fixedCursor);
+
+    plugin.onClickStart(document.body);
+
+    const ripple = document.querySelector<HTMLElement>('div[style*="width: 100px"]')!;
+    expect(ripple.style).toMatchObject({ position: 'fixed', left: '50px', top: '30px' });
+  });
+
   it('should create a ripple element on click start', () => {
     const target = document.createElement('button');
     document.body.appendChild(target);

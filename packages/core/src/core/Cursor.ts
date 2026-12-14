@@ -1,7 +1,7 @@
 import { GhostCursor } from './GhostCursor.js';
 import { EventDispatcher, type PointerPosition } from './EventDispatcher.js';
 import { listenForPress } from './press.js';
-import { findElement, findElements, isVisible } from './targets.js';
+import { findElement, findElements, isOutOfView, isVisible } from './targets.js';
 import { createHumanPath } from './utils.js';
 import {
   CALM_MOVE_MS,
@@ -45,6 +45,18 @@ export interface CursorOptions {
    * @default 1
    */
   size?: number;
+  /**
+   * How the cursor element is placed. `'absolute'` keeps it on the page, so it scrolls along.
+   * `'fixed'` keeps it on the screen like a real mouse; use it when the `<body>` has an offset or
+   * scrolls itself. In both cases the cursor stays on the element it hovers.
+   * @default 'absolute'
+   */
+  position?: 'absolute' | 'fixed';
+  /**
+   * The `z-index` of the cursor element.
+   * @default 999999
+   */
+  zIndex?: number;
   /** Where the cursor starts. Defaults to the center of the viewport. */
   startPoint?: CursorStartPoint;
 }
@@ -68,6 +80,9 @@ export interface WaitForOptions {
    */
   timeout?: number;
 }
+
+/** How often a running step checks whether the hovered element moved. */
+const FOLLOW_MS = 50;
 
 /** How often waitFor() looks at the page. */
 const WAIT_POLL_MS = 50;
@@ -96,6 +111,8 @@ export class Cursor {
   private abortController = new AbortController();
   private activeDelayResolvers = new Set<() => void>();
   private currentHoveredElement: Element | null = null;
+  /** The element the cursor stays on while the page moves. */
+  private anchor: Element | null = null;
   /** The element the simulated pointer is on, followed by its ancestors. */
   private pointerPath: Element[] = [];
   private listeners: Record<string, EventCallback[]> = {};
@@ -107,12 +124,14 @@ export class Cursor {
       size: 1,
       ...options,
     };
-    const { startPoint, ...stateOptions } = this.options;
+    const { startPoint, position, zIndex, ...stateOptions } = this.options;
     this.state = { ...stateOptions }; // Everything that setState() can change later
     const initialPosition = this.resolveInitialPosition(startPoint);
     this.cursor = new GhostCursor({
       initialX: initialPosition.x,
       initialY: initialPosition.y,
+      position,
+      zIndex,
     });
 
     if (this.options.size !== undefined) {
@@ -149,12 +168,15 @@ export class Cursor {
         return;
       }
 
+      const followTimer = setInterval(this.followAnchor, FOLLOW_MS);
       try {
         await task();
       } catch (error) {
         if (!(error instanceof CursorAbortError)) {
           throw error;
         }
+      } finally {
+        clearInterval(followTimer);
       }
     });
     return this; // Allows chaining
@@ -278,7 +300,45 @@ export class Cursor {
     });
   }
 
+  /**
+   * Keeps the cursor on an element when the page scrolls or is laid out again, or lets it go with
+   * `null`. Scrolling and resizing are noticed at any time, other changes while a step runs.
+   */
+  private setAnchor(element: Element | null) {
+    if (element && !this.anchor) {
+      // Scroll events do not bubble; capturing hears every scroll container.
+      document.addEventListener('scroll', this.followAnchor, { capture: true, passive: true });
+      window.addEventListener('resize', this.followAnchor);
+    } else if (!element && this.anchor) {
+      document.removeEventListener('scroll', this.followAnchor, { capture: true });
+      window.removeEventListener('resize', this.followAnchor);
+    }
+    this.anchor = element;
+  }
+
+  private followAnchor = () => {
+    const point = this.anchor && this.locate(this.anchor);
+    if (!point || Math.hypot(point.x - this.cursor.x, point.y - this.cursor.y) < 0.5) return;
+    this.showAt(point);
+  };
+
+  /** The middle of an element on the page, or `null` when it is hidden or gone. */
+  private locate(element: Element): CursorPoint | null {
+    const rect = element.getBoundingClientRect();
+    if (!element.isConnected || (rect.width === 0 && rect.height === 0)) return null;
+    return {
+      x: rect.left + window.scrollX + rect.width / 2,
+      y: rect.top + window.scrollY + rect.height / 2,
+    };
+  }
+
+  private showAt({ x, y }: CursorPoint) {
+    this.cursor.moveTo(x, y);
+    this.plugins.forEach((p) => p.onMove?.(x, y));
+  }
+
   private setHoveredElement(element: Element | null) {
+    this.setAnchor(null);
     if (this.currentHoveredElement && this.currentHoveredElement !== element) {
       EventDispatcher.toggleMimicHover(this.currentHoveredElement, false);
     }
@@ -469,30 +529,21 @@ export class Cursor {
     this.plugins.forEach((p) => p.onHoverStart?.(element));
     this.throwIfAborted();
 
-    const rect = element.getBoundingClientRect();
-    const targetX = rect.left + window.scrollX + rect.width / 2;
-    const targetY = rect.top + window.scrollY + rect.height / 2;
-
-    if (
-      rect.top < 0 ||
-      rect.bottom > window.innerHeight ||
-      rect.left < 0 ||
-      rect.right > window.innerWidth
-    ) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (isOutOfView(element)) {
+      element.scrollIntoView({
+        behavior: this.usesCalmMotion() ? 'instant' : 'smooth',
+        block: 'center',
+      });
       await this.delay(500);
-      const newRect = element.getBoundingClientRect();
-      await this.moveGhostCursorTo(
-        newRect.left + window.scrollX + newRect.width / 2,
-        newRect.top + window.scrollY + newRect.height / 2,
-      );
-    } else {
-      await this.moveGhostCursorTo(targetX, targetY);
     }
+
+    let lastPoint = this.locate(element) ?? { x: window.scrollX, y: window.scrollY };
+    await this.moveGhostCursorTo(() => (lastPoint = this.locate(element) ?? lastPoint));
 
     // The hover stays until the cursor goes somewhere else.
     EventDispatcher.toggleMimicHover(element, true);
     this.movePointerTo(element);
+    this.setAnchor(element);
   }
 
   // 2. Click command
@@ -513,6 +564,7 @@ export class Cursor {
     // effects (like ripple or particles) before synchronously taking focus
     await this.delay(300);
 
+    this.followAnchor();
     const release = EventDispatcher.press(element);
     try {
       // Libraries render the menu they open on the press before the button comes up again.
@@ -580,15 +632,14 @@ export class Cursor {
    */
   public async glideTo(targetX: number, targetY: number): Promise<void> {
     this.leaveHoveredElement();
-    await this.moveGhostCursorTo(targetX, targetY);
+    await this.moveGhostCursorTo(() => ({ x: targetX, y: targetY }));
   }
 
   /**
    * Plugin-facing helper for immediate cursor movement with normal move hooks.
    */
   public teleportTo(targetX: number, targetY: number): void {
-    this.cursor.moveTo(targetX, targetY);
-    this.plugins.forEach((p) => p.onMove?.(targetX, targetY));
+    this.showAt({ x: targetX, y: targetY });
     this.leaveHoveredElement();
   }
 
@@ -794,16 +845,17 @@ export class Cursor {
     });
   }
 
-  private async moveGhostCursorTo(targetX: number, targetY: number) {
+  /** Moves to a target that is located again on every frame, because it can move as well. */
+  private async moveGhostCursorTo(getTarget: () => CursorPoint) {
     this.throwIfAborted();
-    this.plugins.forEach((p) => p.onMoveStart?.(targetX, targetY));
 
     const from = { x: this.cursor.x, y: this.cursor.y };
-    const to = { x: targetX, y: targetY };
+    const to = getTarget();
+    this.plugins.forEach((p) => p.onMoveStart?.(to.x, to.y));
+
     const distance = Math.hypot(to.x - from.x, to.y - from.y);
-    const show = ({ x, y }: CursorPoint) => {
-      this.cursor.moveTo(x, y);
-      this.plugins.forEach((p) => p.onMove?.(x, y));
+    const show = (point: CursorPoint) => {
+      this.showAt(point);
       if (this.pointerElement) this.movePointerTo(this.pointerElement);
     };
 
@@ -816,9 +868,20 @@ export class Cursor {
     const path = calm ? createCalmPath(from, to) : createHumanPath(from.x, from.y, to.x, to.y);
     const duration = this.getMoveDuration(distance);
 
-    await this.runFor(calm ? Math.min(duration, CALM_MOVE_MS) : duration, (progress) =>
-      show(path(progress)),
-    );
+    const steering = { x: 0, y: 0 };
+    let lastProgress = 0;
+
+    await this.runFor(calm ? Math.min(duration, CALM_MOVE_MS) : duration, (progress) => {
+      // Spreads the distance that the target moved over the time that is left.
+      const share = progress < 1 ? (progress - lastProgress) / (1 - lastProgress) : 1;
+      const target = getTarget();
+      steering.x += (target.x - to.x - steering.x) * share;
+      steering.y += (target.y - to.y - steering.y) * share;
+      lastProgress = progress;
+
+      const point = path(progress);
+      show({ x: point.x + steering.x, y: point.y + steering.y });
+    });
   }
 
   private usesCalmMotion(): boolean {

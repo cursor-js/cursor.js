@@ -11,9 +11,7 @@ describe('ParticlePlugin', () => {
     document.body.innerHTML = '';
     Element.prototype.animate = vi.fn().mockReturnValue({ finished: Promise.resolve() });
 
-    cursor = {
-      cursor: { x: 100, y: 100 },
-    } as unknown as Cursor;
+    cursor = new Cursor({ startPoint: { x: 100, y: 100 } });
     plugins = [];
     vi.useFakeTimers();
   });
@@ -44,6 +42,18 @@ describe('ParticlePlugin', () => {
     // since particles are absolute and usually container/div or svg
     const particles = document.querySelectorAll('.cursor-js-particle');
     expect(particles.length).toBe(5);
+  });
+
+  it('stays with a cursor that is fixed to the screen', () => {
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(1000);
+    const plugin = new ParticlePlugin({ particleCount: 1 });
+    plugins.push(plugin);
+    plugin.install(new Cursor({ position: 'fixed', startPoint: { x: 100, y: 1100 } }));
+
+    plugin.onClickStart!(document.body);
+
+    const particle = document.querySelector<HTMLElement>('.cursor-js-particle')!;
+    expect(particle.style).toMatchObject({ position: 'fixed', left: '100px', top: '100px' });
   });
 
   it('should remove particles after duration', () => {

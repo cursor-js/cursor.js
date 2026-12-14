@@ -69,9 +69,7 @@ export class ParticlePlugin implements CursorPlugin {
   private createParticle(x: number, y: number, angle: number): void {
     const el = document.createElement('div');
     el.className = 'cursor-js-particle';
-    el.style.position = 'absolute';
-    el.style.top = `${y}px`;
-    el.style.left = `${x}px`;
+    this.cursor?.cursor.place(el, x, y);
     el.style.width = `${this.options.size * 2.5}px`; // Elongated spark
     el.style.height = `${this.options.size}px`;
     el.style.backgroundColor = this.options.color;

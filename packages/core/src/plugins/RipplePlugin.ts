@@ -46,7 +46,6 @@ export class RipplePlugin implements CursorPlugin {
     const size = this.options.size!;
     const duration = this.options.duration!;
 
-    ripple.style.position = 'absolute';
     ripple.style.width = `${size}px`;
     ripple.style.height = `${size}px`;
     ripple.style.backgroundColor = this.options.color!;
@@ -54,8 +53,7 @@ export class RipplePlugin implements CursorPlugin {
     ripple.style.pointerEvents = 'none';
     ripple.style.transform = 'translate(-50%, -50%) scale(0)';
     ripple.style.transition = `transform ${duration}ms linear, opacity ${duration}ms linear`;
-    ripple.style.left = `${x}px`;
-    ripple.style.top = `${y}px`;
+    this.cursor.cursor.place(ripple, x, y);
     ripple.style.zIndex = '999998';
 
     document.body.appendChild(ripple);
