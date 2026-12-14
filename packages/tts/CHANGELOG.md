@@ -1,5 +1,11 @@
 # @cursor.js/tts
 
+## 0.1.2
+
+### Patch Changes
+
+- 82a16d9: Tell bundlers that the package has no side effects, so they can leave out what you do not use.
+
 ## 0.1.1
 
 ### Patch Changes
