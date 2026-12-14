@@ -13,5 +13,7 @@ export interface CursorPlugin {
   onStateChange?: (newState: Record<string, any>, oldState: Record<string, any>) => void;
   onPause?: () => void;
   onResume?: () => void;
+  /** A step failed. The steps that wait behind it are skipped. */
+  onError?: (error: unknown) => void;
   onDestroy?: () => void;
 }

@@ -203,6 +203,7 @@ export class Cursor {
 
         this.hasFailed = true;
         this.pendingSteps = 0;
+        this.plugins.forEach((p) => p.onError?.(error));
         throw error;
       } finally {
         clearInterval(followTimer);
