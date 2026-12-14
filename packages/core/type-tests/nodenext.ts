@@ -7,7 +7,12 @@ import {
   createSpeechKey,
   ttsEndpoint,
   ttsStatic,
+  type CursorOptions,
+  type CursorPoint,
+  type CursorStartPoint,
+  type PointerPosition,
   type TTSProvider,
+  type WaitForOptions,
 } from '@cursor.js/core';
 
 const providers: TTSProvider[] = [ttsStatic('/voices'), ttsEndpoint('/api/tts')];
@@ -31,3 +36,20 @@ declare module '@cursor.js/core/augment' {
 }
 
 cursor.highlight('#title').say('Here');
+
+// Every type in the signatures of the public API can be imported by name.
+const startPoint: CursorStartPoint = '#start';
+const options: CursorOptions = { startPoint, position: 'fixed', moveDuration: (px) => px };
+const wait: WaitForOptions = { state: 'hidden', timeout: 500 };
+const point: CursorPoint = { x: 1, y: 2 };
+const position: PointerPosition = { clientX: point.x, clientY: point.y };
+void position;
+
+// An async function can return a cursor, and the sequence is awaited with `finished`.
+async function create(): Promise<Cursor> {
+  return new Cursor(options);
+}
+const created: Cursor = await create();
+await created.waitFor('#panel', wait).waitForPress('#save').finished;
+// @ts-expect-error A cursor is not a promise.
+created.then(() => {});
