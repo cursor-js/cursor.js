@@ -68,8 +68,8 @@ export interface CursorOptions {
    * @default 999999
    */
   zIndex?: number;
-  /** Where the cursor starts. Defaults to the center of the viewport. */
-  startPoint?: CursorStartPoint;
+  /** Where the cursor starts. Without one, or when it is not found, the center of the viewport. */
+  startPoint?: CursorStartPoint | null;
 }
 
 export interface CursorPoint {
@@ -528,8 +528,9 @@ export class Cursor {
     });
   }
 
-  private resolveInitialPosition(startPoint?: CursorStartPoint): CursorPoint {
+  private resolveInitialPosition(startPoint?: CursorStartPoint | null): CursorPoint {
     const isPosition =
+      startPoint &&
       typeof startPoint === 'object' &&
       !(startPoint instanceof Element) &&
       !('getBoundingClientRect' in startPoint);
