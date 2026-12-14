@@ -173,13 +173,13 @@ importers:
 
   packages/plugins:
     dependencies:
-      '@cursor.js/core':
-        specifier: workspace:^
-        version: link:../core
       '@floating-ui/dom':
         specifier: ^1.7.6
         version: 1.7.6
     devDependencies:
+      '@cursor.js/core':
+        specifier: workspace:*
+        version: link:../core
       '@testing-library/dom':
         specifier: ^10.4.1
         version: 10.4.1

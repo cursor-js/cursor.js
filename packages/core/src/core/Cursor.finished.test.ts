@@ -46,23 +46,53 @@ describe('Cursor.finished', () => {
     await expect(cursor.click('#missing').finished).rejects.toThrow('Element not found: #missing');
   });
 
-  it('keeps `await cursor` working until 1.0', async () => {
-    let done = false;
-    void (async () => {
-      await cursor.wait(100);
-      done = true;
-    })();
-
-    await vi.advanceTimersByTimeAsync(50);
-    expect(done).toBe(false);
-    await vi.advanceTimersByTimeAsync(100);
-    expect(done).toBe(true);
-  });
-
   it('resolves when the cursor is destroyed', async () => {
     const { finished } = cursor.wait(10_000);
     cursor.destroy();
 
     await expect(finished).resolves.toBeUndefined();
+  });
+
+  describe('the cursor itself is not a promise', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    beforeEach(() => {
+      warn.mockClear();
+    });
+
+    it('can be returned from an async function', async () => {
+      const create = async () => cursor;
+
+      expect(await create()).toBe(cursor);
+      expect(await Promise.resolve(cursor)).toBe(cursor);
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('tells code that still waits for the cursor what to do, once', async () => {
+      let done = false;
+      cursor.wait(100).addStep(async () => {
+        done = true;
+      });
+
+      await cursor;
+      await cursor.wait(100);
+
+      expect(done).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toContain('await cursor.finished');
+    });
+
+    it('does not warn when there is nothing to wait for', async () => {
+      void cursor.wait(100).finished;
+      await vi.advanceTimersByTimeAsync(200);
+      await cursor;
+
+      cursor.wait(100);
+      cursor.destroy();
+      await vi.advanceTimersByTimeAsync(200);
+      await cursor;
+
+      expect(warn).not.toHaveBeenCalled();
+    });
   });
 });

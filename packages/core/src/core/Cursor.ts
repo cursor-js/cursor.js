@@ -105,6 +105,8 @@ export class Cursor {
   public state: Record<string, any> = {};
   private options: CursorOptions;
   private promise: Promise<void> = Promise.resolve();
+  private pendingSteps = 0;
+  private hasWarnedAboutAwait = false;
   private plugins: CursorPlugin[] = [];
   public isGlobalPaused = false;
   private isDestroyed = false;
@@ -163,8 +165,10 @@ export class Cursor {
   }
 
   private enqueue(task: () => Promise<void>): this {
+    this.pendingSteps++;
     this.promise = this.promise.then(async () => {
       if (this.isDestroyed) {
+        this.pendingSteps--;
         return;
       }
 
@@ -176,6 +180,7 @@ export class Cursor {
           throw error;
         }
       } finally {
+        this.pendingSteps--;
         clearInterval(followTimer);
       }
     });
@@ -390,14 +395,18 @@ export class Cursor {
   }
 
   /**
-   * @deprecated Use `await cursor.finished`. Because of this method an async function cannot return a
-   * cursor: the caller gets `undefined` after the sequence. Version 1.0 removes it.
+   * @deprecated A cursor is not a promise any more; use `cursor.finished`. This is always
+   * `undefined`. It only exists to warn code for 0.x, which would go on without waiting.
    */
-  then<TResult1 = void, TResult2 = never>(
-    onfulfilled?: ((value: void) => TResult1 | PromiseLike<TResult1>) | undefined | null,
-    onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null,
-  ): Promise<TResult1 | TResult2> {
-    return this.promise.then(onfulfilled, onrejected);
+  get then(): undefined {
+    if (this.pendingSteps > 0 && !this.hasWarnedAboutAwait) {
+      this.hasWarnedAboutAwait = true;
+      console.warn(
+        '[cursor.js] `await cursor` does not wait for the sequence since version 1.0. ' +
+          'Use `await cursor.finished`. See https://cursorjs.com/docs/core-api/finished',
+      );
+    }
+    return undefined;
   }
 
   private async delay(ms: number, signal: AbortSignal = this.abortController.signal) {

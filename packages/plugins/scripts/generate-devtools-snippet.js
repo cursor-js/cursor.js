@@ -101,19 +101,6 @@ ${indentBlock(pluginsBundle, 4)}
     }
   }
 
-  function createCursorHandle(cursor) {
-    return new Proxy(cursor, {
-      get(target, property, receiver) {
-        if (property === 'then') {
-          return undefined;
-        }
-
-        const value = Reflect.get(target, property, receiver);
-        return typeof value === 'function' ? value.bind(target) : value;
-      },
-    });
-  }
-
   async function createCursorDemo(options = {}) {
     const coreApi = await ensureCore(options.coreUrl);
     const pluginsApi = ensurePluginsLoaded();
@@ -121,7 +108,7 @@ ${indentBlock(pluginsBundle, 4)}
 
     installDefaultPlugins(cursor, coreApi, pluginsApi, options);
 
-    return createCursorHandle(cursor);
+    return cursor;
   }
 
   async function runCursorDemo(demo, options = {}) {
