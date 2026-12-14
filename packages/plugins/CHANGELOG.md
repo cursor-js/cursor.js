@@ -1,5 +1,11 @@
 # @cursor.js/plugins
 
+## 1.0.5
+
+### Patch Changes
+
+- 82a16d9: Importing one cursor from `@cursor.js/plugins/cursors` no longer brings all of them into your bundle: 3.6 KB instead of 40 KB for one cursor.
+
 ## 1.0.4
 
 ### Patch Changes
