@@ -85,6 +85,12 @@ describe('Cursor', () => {
     expect(actor.cursor.y).toBe(400);
   });
 
+  it('starts at the viewport center when the start element was not found', () => {
+    const actor = new Cursor({ startPoint: document.querySelector('#missing') });
+
+    expect([actor.cursor.x, actor.cursor.y]).toEqual([500, 400]);
+  });
+
   it('chains and resolves hover promise successfully', async () => {
     const actor = new Cursor({ humanize: false, speed: 1.0 }); // Fast for tests
     let hovered = false;
