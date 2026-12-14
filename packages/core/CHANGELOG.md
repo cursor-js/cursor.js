@@ -1,5 +1,11 @@
 # @cursor.js/core
 
+## 1.2.1
+
+### Patch Changes
+
+- 467c12a: `startPoint: null` starts at the center of the viewport again. Since 1.2.0 it threw an error, for example when `document.querySelector()` did not find the element. The type allows `null` now.
+
 ## 1.2.0
 
 ### Minor Changes
