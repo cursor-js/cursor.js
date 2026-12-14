@@ -1,7 +1,17 @@
 import { GhostCursor } from './GhostCursor.js';
 import { EventDispatcher, type PointerPosition } from './EventDispatcher.js';
 import { listenForPress } from './press.js';
-import { findElement, findElements, isOutOfView, isVisible } from './targets.js';
+import { observeMovement } from './movement.js';
+import {
+  centerOf,
+  findElement,
+  isOutOfView,
+  resolveTarget,
+  stateOf,
+  targetNotFound,
+  type CursorTarget,
+  type ElementTarget,
+} from './targets.js';
 import { createHumanPath } from './utils.js';
 import {
   CALM_MOVE_MS,
@@ -14,7 +24,8 @@ import type { CursorPlugin } from '../plugins/CursorPlugin.js';
 
 export type CursorEvent = 'pause' | 'play' | 'destroy' | string;
 export type EventCallback = (...args: any[]) => void;
-export type CursorStartPoint = { x: number; y: number } | Element | string;
+/** A position on the page or a target. */
+export type CursorStartPoint = { x: number; y: number } | CursorTarget;
 
 export interface CursorOptions {
   /**
@@ -113,8 +124,9 @@ export class Cursor {
   private abortController = new AbortController();
   private activeDelayResolvers = new Set<() => void>();
   private currentHoveredElement: Element | null = null;
-  /** The element the cursor stays on while the page moves. */
-  private anchor: Element | null = null;
+  /** What the cursor stays on while the page moves. */
+  private anchor: CursorTarget | null = null;
+  private stopFollowing: (() => void) | null = null;
   /** The element the simulated pointer is on, followed by its ancestors. */
   private pointerPath: Element[] = [];
   private listeners: Record<string, EventCallback[]> = {};
@@ -254,13 +266,13 @@ export class Cursor {
   }
 
   private waitForState(
-    target: string | Element,
+    target: CursorTarget,
     { state = 'visible', timeout = 10_000 }: WaitForOptions = {},
   ): Promise<void> {
     const isReached = () => {
-      const elements = findElements(target);
-      if (state === 'attached') return elements.some((element) => element.isConnected);
-      return elements.some(isVisible) === (state === 'visible');
+      const { isAttached, isVisible } = stateOf(target);
+      if (state === 'attached') return isAttached;
+      return isVisible === (state === 'visible');
     };
 
     return this.waitUntil((done) => {
@@ -274,7 +286,7 @@ export class Cursor {
           waited += now - last;
           if (isReached()) return done();
           if (waited >= timeout) {
-            const name = typeof target === 'string' ? target : 'the element';
+            const name = typeof target === 'string' ? target : 'the target';
             const still = state === 'hidden' ? 'still visible' : `not ${state}`;
             return done(new Error(`Waited ${timeout} ms, but ${name} is ${still}.`));
           }
@@ -305,20 +317,33 @@ export class Cursor {
     });
   }
 
-  /**
-   * Keeps the cursor on an element when the page scrolls or is laid out again, or lets it go with
-   * `null`. Scrolling and resizing are noticed at any time, other changes while a step runs.
-   */
-  private setAnchor(element: Element | null) {
-    if (element && !this.anchor) {
-      // Scroll events do not bubble; capturing hears every scroll container.
-      document.addEventListener('scroll', this.followAnchor, { capture: true, passive: true });
-      window.addEventListener('resize', this.followAnchor);
-    } else if (!element && this.anchor) {
-      document.removeEventListener('scroll', this.followAnchor, { capture: true });
+  /** Keeps the cursor on a target whatever moves it, or lets it go with `null`. */
+  private setAnchor(target: CursorTarget | null) {
+    this.stopFollowing?.();
+    this.stopFollowing = null;
+    this.anchor = target;
+    if (!target) return;
+
+    // Scroll events do not bubble; capturing hears every scroll container.
+    const scrolling = { capture: true, passive: true };
+    document.addEventListener('scroll', this.followAnchor, scrolling);
+    window.addEventListener('resize', this.followAnchor);
+    const stopWatching =
+      target instanceof Element
+        ? observeMovement(target, this.followAnchor)
+        : this.lookAgain(this.followAnchor);
+
+    this.stopFollowing = () => {
+      document.removeEventListener('scroll', this.followAnchor, scrolling);
       window.removeEventListener('resize', this.followAnchor);
-    }
-    this.anchor = element;
+      stopWatching();
+    };
+  }
+
+  /** Nothing tells when a place without an element moves, so it is looked up again and again. */
+  private lookAgain(callback: () => void): () => void {
+    const timer = setInterval(callback, FOLLOW_MS);
+    return () => clearInterval(timer);
   }
 
   private followAnchor = () => {
@@ -327,14 +352,10 @@ export class Cursor {
     this.showAt(point);
   };
 
-  /** The middle of an element on the page, or `null` when it is hidden or gone. */
-  private locate(element: Element): CursorPoint | null {
-    const rect = element.getBoundingClientRect();
-    if (!element.isConnected || (rect.width === 0 && rect.height === 0)) return null;
-    return {
-      x: rect.left + window.scrollX + rect.width / 2,
-      y: rect.top + window.scrollY + rect.height / 2,
-    };
+  /** The middle of a target on the page, or `null` while it is hidden or gone. */
+  private locate(target: CursorTarget): CursorPoint | null {
+    const center = centerOf(target);
+    return center && { x: center.x + window.scrollX, y: center.y + window.scrollY };
   }
 
   private showAt({ x, y }: CursorPoint) {
@@ -507,43 +528,35 @@ export class Cursor {
     });
   }
 
-  private resolveInitialPosition(startPoint?: CursorStartPoint): { x: number; y: number } {
-    if (startPoint && typeof startPoint === 'object' && 'x' in startPoint && 'y' in startPoint) {
-      return startPoint;
-    }
+  private resolveInitialPosition(startPoint?: CursorStartPoint): CursorPoint {
+    const isPosition =
+      typeof startPoint === 'object' &&
+      !(startPoint instanceof Element) &&
+      !('getBoundingClientRect' in startPoint);
+    if (isPosition) return startPoint;
 
-    const element =
-      typeof startPoint === 'string'
-        ? findElement(startPoint)
-        : startPoint instanceof Element
-          ? startPoint
-          : null;
-
-    if (element) {
-      const rect = element.getBoundingClientRect();
-      return {
-        x: rect.left + window.scrollX + rect.width / 2,
-        y: rect.top + window.scrollY + rect.height / 2,
-      };
-    }
-
-    return {
-      x: window.scrollX + window.innerWidth / 2,
-      y: window.scrollY + window.innerHeight / 2,
-    };
+    return (
+      (startPoint && this.locate(startPoint)) || {
+        x: window.scrollX + window.innerWidth / 2,
+        y: window.scrollY + window.innerHeight / 2,
+      }
+    );
   }
 
   // 1. Hover command
-  hover(selector: string | Element): this {
+  /**
+   * Moves to a target and stays on it, also when it moves. An element is hovered as by a mouse. For
+   * a place without an element the cursor only points at it and what is below notices nothing.
+   */
+  hover(target: CursorTarget): this {
     return this.enqueue(async () => {
-      await this._hover(selector);
+      const found = resolveTarget(target);
+      if (!found) throw targetNotFound(target);
+      await (found instanceof Element ? this._hover(found) : this.pointAt(target));
     });
   }
 
-  private async _hover(selector: string | Element) {
-    const element = findElement(selector);
-    if (!element) throw new Error(`Element not found: ${selector}`);
-
+  private async _hover(element: Element) {
     this.setHoveredElement(element);
     this.leaveTowards(element);
 
@@ -558,8 +571,11 @@ export class Cursor {
       await this.delay(500);
     }
 
-    let lastPoint = this.locate(element) ?? { x: window.scrollX, y: window.scrollY };
-    await this.moveGhostCursorTo(() => (lastPoint = this.locate(element) ?? lastPoint));
+    await this.travelTo(element);
+    if (!element.isConnected) {
+      this.setHoveredElement(null);
+      return;
+    }
 
     // The hover stays until the cursor goes somewhere else.
     EventDispatcher.toggleMimicHover(element, true);
@@ -567,23 +583,44 @@ export class Cursor {
     this.setAnchor(element);
   }
 
+  private async pointAt(target: CursorTarget) {
+    this.leaveHoveredElement();
+    await this.travelTo(target);
+    this.setAnchor(target);
+  }
+
+  /** Moves to a target. While it is hidden or gone, the last known place counts. */
+  private async travelTo(target: CursorTarget) {
+    let lastPoint = { x: this.cursor.x, y: this.cursor.y };
+    await this.moveGhostCursorTo(() => (lastPoint = this.locate(target) ?? lastPoint));
+  }
+
+  /** The element that a step acts on. */
+  private requireElement(target: ElementTarget, step: string): Element {
+    const found = resolveTarget(target);
+    if (!found) throw targetNotFound(target);
+    if (!(found instanceof Element)) {
+      throw new Error(`${step} needs an element, but the target is only a place on the page.`);
+    }
+    return found;
+  }
+
   // 2. Click command
-  click(selector: string | Element): this {
+  click(target: ElementTarget): this {
     return this.enqueue(async () => {
-      await this._click(selector);
+      await this._click(this.requireElement(target, 'click()'));
     });
   }
 
-  private async _click(selector: string | Element) {
-    const element = findElement(selector);
-    if (!element) throw new Error(`Element not found: ${selector}`);
-
+  private async _click(element: Element) {
     await this._hover(element);
     this.plugins.forEach((p) => p.onClickStart?.(element));
 
     // Give browser a tiny frame window to start rendering visual click
     // effects (like ripple or particles) before synchronously taking focus
     await this.delay(300);
+
+    if (!element.isConnected) return; // It was removed on the way
 
     this.followAnchor();
     const release = EventDispatcher.press(element);
@@ -598,10 +635,9 @@ export class Cursor {
   }
 
   // 3. Type command
-  type(selector: string | Element, text: string, options?: { delay?: number }): this {
+  type(target: ElementTarget, text: string, options?: { delay?: number }): this {
     return this.enqueue(async () => {
-      const element = findElement(selector);
-      if (!element) throw new Error(`Element not found: ${selector}`);
+      const element = this.requireElement(target, 'type()');
 
       await this._click(element);
 
@@ -626,7 +662,7 @@ export class Cursor {
    * Plugin-facing helper that resolves a target the way the cursor does: the first visible match of
    * a selector, or the first match when none is visible.
    */
-  public findElement(target: string | Element): Element | null {
+  public findElement(target: ElementTarget): Element | null {
     return findElement(target);
   }
 
@@ -635,7 +671,7 @@ export class Cursor {
    * control swallows the click. Returns a function that stops listening.
    */
   public listenForPress(
-    target: string | Element,
+    target: ElementTarget,
     listener: (event: Event, element: Element) => void,
   ): () => void {
     return listenForPress(target, listener);
@@ -703,7 +739,7 @@ export class Cursor {
    * Waits until an element is visible, for example one that the last click opened. Can also wait
    * until it is in the page or until it is gone.
    */
-  waitFor(target: string | Element, options?: WaitForOptions): this {
+  waitFor(target: CursorTarget, options?: WaitForOptions): this {
     return this.enqueue(() => this.waitForState(target, options));
   }
 
@@ -711,7 +747,7 @@ export class Cursor {
    * Shows a control to the person and waits until they press it, with a mouse, touch or keyboard.
    * Waits for the control to appear first. A press that comes before the cursor arrives counts.
    */
-  waitForPress(target: string | Element): this {
+  waitForPress(target: ElementTarget): this {
     return this.enqueue(async () => {
       let pressed = false;
 
@@ -736,24 +772,25 @@ export class Cursor {
    * Waits until an event reaches an element. The element can appear later. To wait for a person to
    * press a control, use `waitForPress()`: not every press ends in a `click`.
    */
-  waitForEvent(selector: string | Element, eventName: string): this {
+  waitForEvent(target: ElementTarget, eventName: string): this {
     return this.enqueue(() => {
-      if (typeof selector === 'string' && !findElement(selector)) {
-        console.warn(`waitForEvent: ${selector} is not in the page yet; waiting for it.`);
+      if (!findElement(target)) {
+        const name = typeof target === 'string' ? target : 'the target';
+        console.warn(`waitForEvent: ${name} is not in the page yet; waiting for it.`);
       }
 
       return this.waitUntil((done) => {
         // The next step starts when the page has handled the event.
         const finish = () => setTimeout(() => done(), 0);
 
-        if (typeof selector !== 'string') {
+        if (target instanceof Element) {
           const handler = () => void finish();
-          selector.addEventListener(eventName, handler);
-          return () => selector.removeEventListener(eventName, handler);
+          target.addEventListener(eventName, handler);
+          return () => target.removeEventListener(eventName, handler);
         }
 
         const handler = (event: Event) => {
-          const element = findElement(selector);
+          const element = findElement(target);
           const path = event.composedPath();
           if (element && (event.bubbles ? path.includes(element) : path[0] === element)) finish();
         };
@@ -837,26 +874,20 @@ export class Cursor {
     });
   }
 
-  move(selectorOrX: string | Element | number, y?: number): this {
+  move(targetOrX: CursorTarget | number, y?: number): this {
     return this.enqueue(async () => {
-      let targetX: number;
-      let targetY: number;
+      let point: CursorPoint;
 
-      if (typeof selectorOrX === 'number' && typeof y === 'number') {
-        targetX = selectorOrX;
-        targetY = y;
+      if (typeof targetOrX === 'number') {
+        point = { x: targetOrX, y: y ?? this.cursor.y };
       } else {
-        const element = typeof selectorOrX === 'number' ? null : findElement(selectorOrX);
-        if (!element || !(element instanceof Element))
-          throw new Error(`Element not found: ${selectorOrX}`);
-
-        const rect = element.getBoundingClientRect();
-        targetX = rect.left + window.scrollX + rect.width / 2;
-        targetY = rect.top + window.scrollY + rect.height / 2;
+        if (!resolveTarget(targetOrX)) throw targetNotFound(targetOrX);
+        // While the target is hidden, the cursor stays where it is.
+        point = this.locate(targetOrX) ?? { x: this.cursor.x, y: this.cursor.y };
       }
 
       const leaves = this.pointerElement !== null;
-      this.teleportTo(targetX, targetY);
+      this.teleportTo(point.x, point.y);
 
       if (leaves) {
         // A mouse keeps sending moves. Tooltips wait for one after the pointer left them.

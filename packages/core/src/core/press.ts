@@ -1,4 +1,4 @@
-import { findElement } from './targets.js';
+import { findElement, type ElementTarget } from './targets.js';
 
 /** How long after the release a click can still belong to the same press, for example on touch. */
 const CLICK_GRACE_MS = 100;
@@ -36,7 +36,7 @@ function releasedOn({ event: down, element, area }: Press, up: PointerEvent): bo
  * time of the press, so it can appear later. Returns a function that stops listening.
  */
 export function listenForPress(
-  target: string | Element,
+  target: ElementTarget,
   onPress: (event: Event, element: Element) => void,
 ): () => void {
   let down: Press | null = null;
