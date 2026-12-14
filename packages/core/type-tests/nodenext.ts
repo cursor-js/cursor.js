@@ -10,8 +10,12 @@ import {
   type CursorOptions,
   type CursorPoint,
   type CursorStartPoint,
+  type CursorTarget,
+  type ElementTarget,
   type PointerPosition,
+  type TargetBox,
   type TTSProvider,
+  type VirtualElement,
   type WaitForOptions,
 } from '@cursor.js/core';
 
@@ -53,3 +57,22 @@ const created: Cursor = await create();
 await created.waitFor('#panel', wait).waitForPress('#save').finished;
 // @ts-expect-error A cursor is not a promise.
 created.then(() => {});
+
+// Targets: functions, and places without an element.
+const find: ElementTarget = () => document.querySelector('#late');
+const place: VirtualElement = { getBoundingClientRect: () => new DOMRect(1, 2, 3, 4) };
+const box = (): TargetBox | null => null;
+const anywhere: CursorTarget[] = ['#a', document.body, find, place, box, () => place];
+created
+  .hover(box)
+  .hover(place)
+  .move(box)
+  .waitFor(box)
+  .click(find)
+  .type(find, 'x')
+  .waitForPress(find);
+for (const target of anywhere) created.hover(target);
+// @ts-expect-error A place cannot be clicked.
+created.click(box);
+// @ts-expect-error A place cannot be pressed.
+created.waitForPress(place);

@@ -1,3 +1,28 @@
+/** A box in the window, such as the result of `getBoundingClientRect()`. A size of 0 is a point. */
+export interface TargetBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * A place on the page that has no element of its own, such as a control inside an iframe or a mark
+ * on a canvas. The virtual elements of Floating UI fit as well.
+ */
+export interface VirtualElement {
+  getBoundingClientRect(): TargetBox;
+}
+
+/** A selector, an element, or a function that finds the element when the step runs. */
+export type ElementTarget = string | Element | (() => Element | null | undefined);
+
+/** Where the cursor can go: an element, or a place that moves. */
+export type CursorTarget =
+  | ElementTarget
+  | VirtualElement
+  | (() => Element | VirtualElement | TargetBox | null | undefined);
+
 function hasBox(element: Element): boolean {
   if (document.documentElement.getClientRects().length > 0) {
     return Array.from(element.getClientRects()).some((rect) => rect.width > 0 && rect.height > 0);
@@ -20,19 +45,59 @@ export function isVisible(element: Element): boolean {
   );
 }
 
-/** All elements that a target stands for. */
-export function findElements(target: string | Element): Element[] {
-  return typeof target === 'string' ? Array.from(document.querySelectorAll(target)) : [target];
-}
-
 /**
- * Resolves a target. Of several matches the first visible one wins, because apps often keep hidden
- * tabs and panels in the page. Without a visible match it is the first one.
+ * What a target stands for at this moment. Of several matches of a selector the first visible one
+ * wins, because apps often keep hidden tabs and panels in the page. Without a visible match it is
+ * the first one.
  */
-export function findElement(target: string | Element): Element | null {
-  const matches = findElements(target);
+export function resolveTarget(target: CursorTarget): Element | VirtualElement | TargetBox | null {
+  if (typeof target === 'function') return target() ?? null;
+  if (typeof target !== 'string') return target;
+
+  const matches = Array.from(document.querySelectorAll(target));
   if (matches.length < 2) return matches[0] ?? null;
   return matches.find(isVisible) ?? matches[0];
+}
+
+/** The element of a target, or `null` when there is none. */
+export function findElement(target: ElementTarget): Element | null {
+  const found = resolveTarget(target);
+  return found instanceof Element ? found : null;
+}
+
+/** The middle of a target in the window, or `null` while an element is hidden or gone. */
+export function centerOf(target: CursorTarget): { x: number; y: number } | null {
+  const found = resolveTarget(target);
+  if (!found) return null;
+
+  if (found instanceof Element) {
+    const { left, top, width, height } = found.getBoundingClientRect();
+    if (!found.isConnected || (width === 0 && height === 0)) return null;
+    return { x: left + width / 2, y: top + height / 2 };
+  }
+
+  const { x, y, width, height } =
+    'getBoundingClientRect' in found ? found.getBoundingClientRect() : found;
+  return { x: x + width / 2, y: y + height / 2 };
+}
+
+/** Whether a target is in the page, and whether a person can see it. */
+export function stateOf(target: CursorTarget): { isAttached: boolean; isVisible: boolean } {
+  const found: unknown[] =
+    typeof target === 'string'
+      ? Array.from(document.querySelectorAll(target))
+      : [resolveTarget(target)].filter(Boolean);
+
+  // A place without an element is there as long as the target gives one.
+  return {
+    isAttached: found.some((item) => !(item instanceof Element) || item.isConnected),
+    isVisible: found.some((item) => !(item instanceof Element) || isVisible(item)),
+  };
+}
+
+export function targetNotFound(target: CursorTarget): Error {
+  const what = typeof target === 'function' ? 'the target function returned nothing.' : target;
+  return new Error(`Element not found: ${what}`);
 }
 
 /**

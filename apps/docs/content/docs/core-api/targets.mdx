@@ -1,0 +1,65 @@
+---
+title: Targets
+description: The ways to tell the cursor where to go.
+---
+
+Steps such as [`hover()`](/docs/core-api/hover), [`click()`](/docs/core-api/click) and [`waitFor()`](/docs/core-api/waitFor) take a target. It can be a selector, an element, a function, or a place that has no element.
+
+## Selectors and elements
+
+```ts
+cursor.click('#save');
+cursor.click(document.querySelector('#save')!);
+```
+
+When a selector matches several elements, the cursor takes the first one that is visible.
+
+## Functions
+
+A function is called when the step runs, not when you write the sequence. Use it for an element that does not exist yet or that a selector cannot describe:
+
+```ts
+cursor
+  .click('#add')
+  .waitFor(() => document.querySelector('#list')!.lastElementChild)
+  .click(() => document.querySelector('#list')!.lastElementChild);
+```
+
+## Places without an element
+
+The cursor can also point at something that your page has no element for, such as a control inside an iframe, a point in a chart or a mark on a canvas. Return its box in window coordinates:
+
+```ts
+const frame = document.querySelector('iframe')!;
+
+cursor.hover(() => {
+  const outer = frame.getBoundingClientRect();
+  const inner = frame.contentDocument!.querySelector('#pay')!.getBoundingClientRect();
+  return {
+    x: outer.x + inner.x,
+    y: outer.y + inner.y,
+    width: inner.width,
+    height: inner.height,
+  };
+});
+```
+
+The cursor goes to the middle of the box and stays on it when it moves. Return `null` while the place is not there: the cursor waits where it is. An object with a `getBoundingClientRect()` method works too, so you can pass the virtual elements of Floating UI.
+
+### Pointing without touching
+
+What is below such a place gets no pointer events. Use this to show a person a control without opening its tooltip or submenu for them:
+
+```ts
+const control = document.querySelector('#more')!;
+
+cursor.hover(() => control.getBoundingClientRect());
+```
+
+### Which steps accept a place
+
+`hover()`, `move()`, `waitFor()` and the `startPoint` option. `click()`, `type()`, `waitForPress()` and `waitForEvent()` act on an element, so they need a selector, an element or a function that returns one. The cursor cannot scroll to a place; bring it into view yourself.
+
+## When a target moves or goes away
+
+The cursor follows its target during the way and after it arrived, also when no step is running. It notices scrolling, layout changes, animations and new sizes. When the target is hidden or removed, the cursor stays where it is.

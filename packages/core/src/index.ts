@@ -7,6 +7,7 @@ export {
   type EventCallback,
   type WaitForOptions,
 } from './core/Cursor.js';
+export type { CursorTarget, ElementTarget, TargetBox, VirtualElement } from './core/targets.js';
 export { GhostCursor, type GhostCursorOptions } from './core/GhostCursor.js';
 export { EventDispatcher, type PointerPosition } from './core/EventDispatcher.js';
 export * from './core/utils.js';
