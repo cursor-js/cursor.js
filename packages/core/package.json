@@ -10,6 +10,7 @@
   "license": "MIT",
   "homepage": "https://cursorjs.com",
   "type": "module",
+  "sideEffects": false,
   "files": [
     "dist"
   ],

@@ -4,6 +4,9 @@
   "description": "Extra plugins for cursor.js: trail, particles, outline, spotlight, floating bubbles, wait-for-user steps and cursor themes.",
   "license": "MIT",
   "type": "module",
+  "sideEffects": [
+    "./dist/cursorjs-plugins.global.js"
+  ],
   "files": [
     "dist"
   ],
