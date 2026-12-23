@@ -8,7 +8,7 @@ export function NotFound() {
         <h1 className="text-4xl font-bold tracking-tight">There is no page here</h1>
         <p className="mt-4 text-muted-foreground">
           The address may be old. The{' '}
-          <Link to="/docs/$" params={{ _splat: '' }} className="text-foreground underline">
+          <Link to="/docs" className="text-foreground underline">
             docs
           </Link>{' '}
           cover everything that cursor.js can do.
