@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "cd ../.. && pnpm turbo run build --filter=docs",
+  "outputDirectory": "dist/client",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/docs/ui", "destination": "/docs/ui/react" },
+    { "source": "/pro", "destination": "/docs", "permanent": true },
+    { "source": "/dashboard/:path*", "destination": "/docs/plugins/tts", "permanent": true },
+    { "source": "/login", "destination": "/", "permanent": true },
+    { "source": "/refund", "destination": "/terms", "permanent": true },
+    { "source": "/docs/pro-installation", "destination": "/docs/installation", "permanent": true },
+    { "source": "/docs/plugins/geminitts", "destination": "/docs/plugins/tts", "permanent": true },
+    { "source": "/demos/geminitts", "destination": "/demos/tts", "permanent": true },
+    { "source": "/r/index.json", "destination": "/r/registry.json", "permanent": true }
+  ],
+  "rewrites": [
+    {
+      "source": "/voices/:path*",
+      "destination": "https://thagcvsquukldham.public.blob.vercel-storage.com/tts/:path*"
+    }
+  ]
+}

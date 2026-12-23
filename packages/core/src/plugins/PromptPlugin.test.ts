@@ -66,6 +66,51 @@ describe('PromptPlugin', () => {
     expect(result).toBe('Confirmed');
   });
 
+  it('uses the options of the cursor that asks', async () => {
+    cursor.use(new PromptPlugin({ defaultPosition: 'center' }));
+    const other = new Cursor().use(new PromptPlugin({ defaultPosition: 'subtitle' }));
+
+    cursor.prompt('from one');
+    other.prompt('from two');
+    await vi.waitFor(() => {
+      const prompts = Array.from(document.querySelectorAll('.cursor-js-prompt'));
+      expect(prompts.map((prompt) => prompt.classList[1])).toEqual([
+        'cursor-js-prompt-center',
+        'cursor-js-prompt-subtitle',
+      ]);
+    });
+    other.destroy();
+  });
+
+  it('closes and goes on when next() is called', async () => {
+    const audio = new Promise<void>(() => {}); // Narration that is still playing
+    cursor.on('speech_requested', () => audio);
+    cursor.use(new PromptPlugin());
+    const after = vi.fn();
+    cursor.prompt('Continue?').do(after);
+    await vi.waitFor(() => expect(document.querySelector('.cursor-js-prompt')).not.toBeNull());
+
+    cursor.next();
+    await cursor.finished;
+
+    expect(document.querySelector('.cursor-js-prompt')).toBeNull();
+    expect(after).toHaveBeenCalledOnce();
+  });
+
+  it.each(['destroy', 'removePlugin'] as const)(
+    'does not leave the sequence hanging after %s()',
+    async (method) => {
+      cursor.use(new PromptPlugin());
+      cursor.prompt('Continue?');
+      await vi.waitFor(() => expect(document.querySelector('.cursor-js-prompt')).not.toBeNull());
+
+      cursor[method]('prompt');
+      await cursor.finished;
+
+      expect(document.querySelector('.cursor-js-prompt')).toBeNull();
+    },
+  );
+
   it('should use custom render callback if provided', async () => {
     cursor.use(new PromptPlugin());
 

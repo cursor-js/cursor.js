@@ -31,7 +31,7 @@ export class GhostCursor {
       pointer-events: none;
       z-index: ${zIndex};
       transform-origin: center center;
-      transition: transform 0.05s linear, opacity 0.16s ease-out;
+      transition: opacity 0.16s ease-out;
       opacity: 0;
     `;
 

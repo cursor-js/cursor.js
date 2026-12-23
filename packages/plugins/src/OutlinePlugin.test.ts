@@ -65,6 +65,19 @@ describe('OutlinePlugin', () => {
     expect(moveSpy).toHaveBeenCalled();
   });
 
+  it('moves the cursor that it was called on, not another one', async () => {
+    const cursor = new Cursor().use(new OutlinePlugin({ resolution: 2 }));
+    const other = new Cursor().use(new OutlinePlugin({ resolution: 2 }));
+    const moved = vi.spyOn(cursor.cursor, 'moveTo');
+    const otherMoved = vi.spyOn(other.cursor, 'moveTo');
+
+    cursor.outlineCircle('#target', { duration: 10 }).outlineUnderline('#target', { duration: 10 });
+    await vi.runAllTimersAsync();
+
+    expect(moved).toHaveBeenCalled();
+    expect(otherMoved).not.toHaveBeenCalled();
+  });
+
   it('should execute outlineUnderline with loopCount', async () => {
     const cursor = new Cursor();
     const plugin = new OutlinePlugin({ resolution: 2 });

@@ -17,22 +17,24 @@ export function bezierCurve(t: number, p0: number, p1: number, p2: number, p3: n
 
 /**
  * Creates a slightly curved, eased path and returns a function that gives the position at a
- * progress from 0 to 1. Sample it by elapsed time to animate a move of a fixed duration.
+ * progress from 0 to 1. Sample it by elapsed time to animate a move of a fixed duration. Pass a
+ * seeded `random` to get the same path every time.
  */
 export function createHumanPath(
   startX: number,
   startY: number,
   endX: number,
   endY: number,
+  random: () => number = Math.random,
 ): (progress: number) => { x: number; y: number } {
   const distance = Math.hypot(endX - startX, endY - startY);
 
   // Control points based on distance for curvature
-  const cp1X = startX + (endX - startX) * 0.25 + (Math.random() - 0.5) * distance * 0.2;
-  const cp1Y = startY + (endY - startY) * 0.25 + (Math.random() - 0.5) * distance * 0.2;
+  const cp1X = startX + (endX - startX) * 0.25 + (random() - 0.5) * distance * 0.2;
+  const cp1Y = startY + (endY - startY) * 0.25 + (random() - 0.5) * distance * 0.2;
 
-  const cp2X = startX + (endX - startX) * 0.75 + (Math.random() - 0.5) * distance * 0.2;
-  const cp2Y = startY + (endY - startY) * 0.75 + (Math.random() - 0.5) * distance * 0.2;
+  const cp2X = startX + (endX - startX) * 0.75 + (random() - 0.5) * distance * 0.2;
+  const cp2Y = startY + (endY - startY) * 0.75 + (random() - 0.5) * distance * 0.2;
 
   return (progress) => {
     const easeT = easeInOut(Math.min(Math.max(progress, 0), 1));

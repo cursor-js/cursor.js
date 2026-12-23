@@ -1,5 +1,6 @@
 import defaultMdxComponents from 'fumadocs-ui/mdx';
 import type { MDXComponents } from 'mdx/types';
+import type { ComponentProps } from 'react';
 import * as TabsComponents from 'fumadocs-ui/components/tabs';
 import { TypeTable } from 'fumadocs-ui/components/type-table';
 import {
@@ -14,7 +15,6 @@ import {
   CursorPlayerShowcase,
 } from '@/components/app/CursorPlayerShowcase';
 import { CursorPlayerSourceFiles } from '@/components/app/CursorPlayerSourceFiles';
-import { DemoIframe } from '@/content/components/DemoIframe';
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -29,12 +29,12 @@ export function getMDXComponents(components?: MDXComponents) {
     CursorPlayerShowcase,
     CursorPlayerOverlayShowcase,
     CursorPlayerSourceFiles,
-    iframe: DemoIframe,
+    iframe: (props: ComponentProps<'iframe'>) => (
+      <iframe scrolling="no" loading="lazy" {...props} />
+    ),
     ...components,
   } satisfies MDXComponents;
 }
-
-export const useMDXComponents = getMDXComponents;
 
 declare global {
   type MDXProvidedComponents = ReturnType<typeof getMDXComponents>;

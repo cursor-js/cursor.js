@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Cursor } from '../core/Cursor.js';
-import { ThemePlugin } from './ThemePlugin.js';
+import { ThemePlugin, cursorTypeFor } from './ThemePlugin.js';
 
 describe('ThemePlugin', () => {
   beforeEach(() => {
@@ -146,5 +146,25 @@ describe('ThemePlugin', () => {
     expect(wrapper.style.transform).toBe('translate(-8px, -0px)');
 
     c.destroy();
+  });
+});
+
+describe('cursorTypeFor', () => {
+  const typeOf = (html: string) => {
+    document.body.innerHTML = html;
+    return cursorTypeFor(document.body.firstElementChild!);
+  };
+
+  it.each([
+    ['<button>Save</button>', 'pointer'],
+    ['<a href="/">Home</a>', 'pointer'],
+    ['<div style="cursor: pointer"></div>', 'pointer'],
+    ['<input type="checkbox">', 'pointer'],
+    ['<input type="email">', 'text'],
+    ['<textarea></textarea>', 'text'],
+    ['<div style="cursor: text"></div>', 'text'],
+    ['<p>Text</p>', 'default'],
+  ])('picks the cursor for %s', (html, type) => {
+    expect(typeOf(html)).toBe(type);
   });
 });

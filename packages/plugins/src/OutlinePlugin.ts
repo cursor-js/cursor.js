@@ -37,23 +37,12 @@ export class OutlinePlugin implements CursorPlugin {
 
   install(cursor: Cursor) {
     this.cursor = cursor;
-    const plugin = this;
 
-    // @ts-ignore Prototype extension follows the existing plugin pattern in this codebase.
-    cursor.constructor.prototype.outlineCircle = function (
-      selector: string,
-      opts?: OutlinePluginOptions,
-    ) {
-      return plugin.outline(selector, { ...opts, type: 'circle' });
-    };
-
-    // @ts-ignore Prototype extension follows the existing plugin pattern in this codebase.
-    cursor.constructor.prototype.outlineUnderline = function (
-      selector: string,
-      opts?: OutlinePluginOptions,
-    ) {
-      return plugin.outline(selector, { ...opts, type: 'underline' });
-    };
+    // Added to this cursor only, because this plugin moves the cursor that it belongs to.
+    cursor.outlineCircle = (selector, options) =>
+      this.outline(selector, { ...options, type: 'circle' });
+    cursor.outlineUnderline = (selector, options) =>
+      this.outline(selector, { ...options, type: 'underline' });
   }
 
   onDestroy() {

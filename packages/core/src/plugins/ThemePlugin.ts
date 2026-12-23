@@ -114,6 +114,23 @@ function mergeThemePack(themePack: Partial<ThemePack>): ThemePack {
   return merged;
 }
 
+const BUTTON_LIKE_INPUTS = ['button', 'submit', 'checkbox', 'radio', 'color', 'file'];
+
+/** The cursor of a theme that fits an element: the hand, the text beam or the arrow. */
+export function cursorTypeFor(element: Element): 'default' | 'pointer' | 'text' {
+  const tag = element.tagName.toLowerCase();
+  const { cursor } = window.getComputedStyle(element);
+
+  if (cursor === 'pointer' || tag === 'a' || tag === 'button') return 'pointer';
+  if (tag === 'input') {
+    return BUTTON_LIKE_INPUTS.includes((element as HTMLInputElement).type) ? 'pointer' : 'text';
+  }
+  if (cursor === 'text' || tag === 'textarea' || (element as HTMLElement).isContentEditable) {
+    return 'text';
+  }
+  return 'default';
+}
+
 export class ThemePlugin implements CursorPlugin {
   static cursors = themePluginCursors;
   public name = 'ThemePlugin';
@@ -228,34 +245,7 @@ export class ThemePlugin implements CursorPlugin {
   private autoDetectCursor(element: Element): void {
     if (!this.cursorRef) return;
 
-    // Simplistic heuristic, could use getComputedStyle
-    const tag = element.tagName.toLowerCase();
-    const style = window.getComputedStyle(element);
-    const cssCursor = style.cursor;
-
-    let targetCursor = 'default';
-
-    if (cssCursor === 'pointer' || tag === 'a' || tag === 'button') {
-      targetCursor = 'pointer';
-    } else if (
-      tag === 'input' ||
-      tag === 'textarea' ||
-      (element as HTMLElement).isContentEditable
-    ) {
-      // Ignore some inputs
-      if (tag === 'input') {
-        const type = (element as HTMLInputElement).type;
-        if (['button', 'submit', 'checkbox', 'radio', 'color', 'file'].includes(type)) {
-          targetCursor = 'pointer';
-        } else {
-          targetCursor = 'text';
-        }
-      } else {
-        targetCursor = 'text';
-      }
-    } else {
-      targetCursor = 'default';
-    }
+    const targetCursor = cursorTypeFor(element);
 
     // Only update synchronously to prevent massive promise queueing delays during move
     if (!this.cursorRef.state.theme) {

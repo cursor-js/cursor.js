@@ -1,24 +1,18 @@
 ---
 title: type()
-description: Simulates human-like typing in input fields.
+description: Types into a field or an editable element, key by key.
 ---
 
-## `type(selector: string | Element, text: string, options?: { delay?: number })`
+## `type(target, text, options?)`
 
-Automates keyboard typing sequentially with randomized human-like delays into HTML `<input>` and `<textarea>` elements.
+Clicks a text field to focus it and types at its end, with the uneven rhythm of a person. It works with `<input>`, `<textarea>` and `contenteditable` elements, such as the editors made with ProseMirror, Tiptap or Lexical.
 
-It first clicks to focus the element, pushes text into `.value`, and fires `input` events automatically tracking each character to behave like a realistic interaction timeline.
+`delay` is the average time for a letter in milliseconds, `100` by default. With `0` the whole text is written without a pause.
 
 ### Use Cases
 
 - **Typing into a text input:** Simulating step-by-step how to fill out a form (e.g., login or registration).
 - **Typing a keyword into a search box:** Showing users the autocomplete functionality or instant search results of your app.
-
-### Options
-
-| Property      | Type      | Default | Description                                              |
-|:------------- |:--------- |:------- |:-------------------------------------------------------- |
-| `delay`       | `number`  | `100`   | Base millisecond delay injected between character strokes.|
 
 ### Example
 
@@ -29,3 +23,9 @@ cursor
   .hover('#username-field')
   .type('#username-field', 'hello@cursor.js', { delay: 60 });
 ```
+
+### Good to know
+
+- **Events:** every letter sends `keydown`, `keypress`, `beforeinput`, `input` and `keyup`, so shortcuts, search suggestions and fields with a mask react as they do to a keyboard. When the page cancels one of the first three, the letter is left out.
+- **Enter:** a line break in the text presses `Enter`. In a chat or a search field the page may send the form. A code editor may indent the new line itself.
+- **Limits:** the cursor writes nothing into a field that is `readonly` or `disabled`, and stops at its `maxlength`.

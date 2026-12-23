@@ -1,6 +1,5 @@
-'use client';
-
-import { useEffect, useState } from 'react';
+import * as buttonSounds from 'button-sounds';
+import { useEffect, useRef, useState } from 'react';
 import {
   Cursor,
   ThemePlugin,
@@ -254,22 +253,59 @@ export function IndicatorDemo() {
   );
 }
 
+const MICE = [
+  { sound: 'asus-mouse', label: 'Asus' },
+  { sound: 'mx-master-3', label: 'MX Master 3' },
+  { sound: 'rival-3', label: 'Rival 3' },
+] as const;
+
+const KEYBOARDS = [
+  { sound: 'hi75', label: 'Hi75' },
+  { sound: 'halo', label: 'Halo' },
+  { sound: 'uhk', label: 'UHK' },
+  { sound: 'asus-kbd', label: 'Asus laptop' },
+] as const;
+
+function SoundChoice<Sound extends string>({
+  label,
+  choices,
+  chosen,
+  onChoose,
+}: {
+  label: string;
+  choices: readonly { sound: Sound; label: string }[];
+  chosen: Sound | null;
+  onChoose: (sound: Sound) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
+      <span className="w-18 text-xs text-muted-foreground">{label}</span>
+      {choices.map((choice) => (
+        <Button
+          key={choice.sound}
+          size="xs"
+          variant={choice.sound === chosen ? 'default' : 'outline'}
+          aria-pressed={choice.sound === chosen}
+          onClick={() => onChoose(choice.sound)}
+        >
+          {choice.label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 export function SoundDemo() {
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const cursor = useRef<Cursor>(null);
+  const [isOn, setIsOn] = useState(false);
+  const [mouse, setMouse] = useState<(typeof MICE)[number]['sound']>('asus-mouse');
+  const [keyboard, setKeyboard] = useState<(typeof KEYBOARDS)[number]['sound']>('hi75');
 
   useEffect(() => {
     let isActive = true;
     const c = new Cursor({ speed: 0.6 });
+    cursor.current = c;
     c.use(new RipplePlugin({ size: 30, color: '#10b98180' }));
-    if (soundEnabled) {
-      c.use(
-        new SoundPlugin({
-          volume: 0.5,
-          clickSoundUrl: '/click.mp3',
-          typingSoundUrl: '/typing.mp3',
-        }),
-      );
-    }
 
     const run = () => {
       if (!isActive) return;
@@ -277,7 +313,7 @@ export function SoundDemo() {
         .wait(300)
         .click('#demo-sound-btn')
         .wait(400)
-        .type('#demo-sound-input', 'hello', { delay: 100 })
+        .type('#demo-sound-input', 'hello there', { delay: 110 })
         .wait(400)
         .do(() => {
           const input = document.getElementById('demo-sound-input') as HTMLInputElement;
@@ -296,34 +332,66 @@ export function SoundDemo() {
       isActive = false;
       c.destroy();
     };
-  }, [soundEnabled]);
+  }, []);
+
+  useEffect(() => {
+    const c = cursor.current;
+    if (!c || !isOn) return;
+    const sound = new SoundPlugin({
+      pack: buttonSounds,
+      click: mouse,
+      typing: (key) => (key === ' ' ? `${keyboard}-space` : `${keyboard}-soft`),
+    });
+    c.use(sound);
+    return () => void c.removePlugin(sound.name);
+  }, [isOn, mouse, keyboard]);
 
   return (
-    <div className="box-border flex h-full w-full max-w-sm flex-col justify-center space-y-4 overflow-hidden p-4 mx-auto text-left">
-      <h4 className="text-sm font-semibold mb-2">Sound Plugin</h4>
-      <p className="text-xs text-muted-foreground mb-4">
-        Immersive keyboard and mouse sound effects.
-      </p>
-      <div className="flex flex-col items-center justify-center gap-4 py-8 border rounded-md">
+    <div className="box-border mx-auto flex h-full w-full max-w-sm flex-col justify-center gap-4 overflow-hidden text-left">
+      <div className="flex items-center justify-between">
+        <h4 className="text-sm font-semibold">Sound Plugin</h4>
         <Button
-          variant={soundEnabled ? 'default' : 'outline'}
-          className="gap-2"
-          onClick={() => setSoundEnabled(!soundEnabled)}
+          size="sm"
+          variant={isOn ? 'default' : 'outline'}
+          aria-pressed={isOn}
+          onClick={() => setIsOn(!isOn)}
         >
-          {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-          {soundEnabled ? 'Sound On' : 'Sound Off'}
+          {isOn ? <Volume2 /> : <VolumeX />}
+          {isOn ? 'Sound on' : 'Sound off'}
         </Button>
+      </div>
+      <div className="space-y-2">
+        <SoundChoice
+          label="Mouse"
+          choices={MICE}
+          chosen={isOn ? mouse : null}
+          onChoose={(sound) => {
+            setMouse(sound);
+            setIsOn(true);
+          }}
+        />
+        <SoundChoice
+          label="Keyboard"
+          choices={KEYBOARDS}
+          chosen={isOn ? keyboard : null}
+          onChoose={(sound) => {
+            setKeyboard(sound);
+            setIsOn(true);
+          }}
+        />
+      </div>
+      <div className="flex flex-col items-center justify-center gap-4 rounded-md border py-6">
         <span
           id="demo-sound-btn"
-          className="px-4 py-2 border rounded shadow-sm text-sm cursor-pointer select-none"
+          className="cursor-pointer rounded border px-4 py-2 text-sm shadow-sm select-none"
         >
           Click Target
         </span>
         <Input
           id="demo-sound-input"
           placeholder="Type here..."
-          className="w-40 text-center pointer-events-none"
-          readOnly
+          className="pointer-events-none w-40 text-center"
+          tabIndex={-1}
         />
       </div>
     </div>

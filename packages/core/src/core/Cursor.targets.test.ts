@@ -64,6 +64,22 @@ describe('Cursor targets', () => {
       expect(at()).toEqual({ x: 350, y: 520 });
     });
 
+    it('moves with it on every frame, not in jumps', async () => {
+      const start = performance.now();
+      box = { x: 300, y: 200, width: 100, height: 40 };
+      cursor.hover(() => box);
+      await advance(500);
+      const seen = new Set<number>();
+      cursor.use({ name: 'recorder', install: () => {}, onMove: (_x, y) => seen.add(y) });
+
+      const slide = setInterval(() => (box!.y = 200 + (performance.now() - start) / 10), 5);
+      await advance(500);
+      clearInterval(slide);
+
+      // 500 ms have about 31 frames; looking every 50 ms would show 10 places.
+      expect(seen.size).toBeGreaterThan(24);
+    });
+
     it('sends no events to what is below', async () => {
       const log = recordEvents();
       box = { x: 100, y: 100, width: 80, height: 40 };

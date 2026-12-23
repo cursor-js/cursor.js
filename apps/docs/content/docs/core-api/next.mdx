@@ -5,7 +5,7 @@ description: Skips the currently active delay or wait and jumps to the next step
 
 ## `next()`
 
-Ends what the sequence is waiting for right now and goes on. It skips the rest of a `wait()`, a movement or a typing pause, and it ends `waitFor()`, `waitForPress()` and `waitForEvent()`.
+Ends what the sequence is waiting for right now and goes on. It skips the rest of a `wait()`, a movement or a typing pause, and it ends `waitFor()`, `waitForPress()` and `waitForEvent()`. A question from [`prompt()`](/docs/plugins/prompt) and a [`waitForUser()`](/docs/plugins/wait-for-user) panel close without an answer.
 
 If the cursor is currently paused via `pause()`, calling `next()` will also automatically resume playback (calling `play()`).
 
@@ -24,4 +24,12 @@ cursor.waitForPress('#profile').waitForPress('#save');
 document.querySelector('#tour-next').addEventListener('click', () => {
   cursor.next(); // Goes on without the press
 });
+```
+
+### In a plugin
+
+`next()` emits the `next` event. A plugin with a step that waits for something can listen to it and end the wait:
+
+```ts
+cursor.on('next', () => closePanel());
 ```

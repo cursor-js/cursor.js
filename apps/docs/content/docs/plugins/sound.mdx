@@ -5,7 +5,7 @@ description: Adds realistic mouse click and keyboard typing sounds to the cursor
 
 ## SoundPlugin
 
-The `SoundPlugin` plays sound completely synchronized with the cursor's `click()` and `type()` actions, giving users audible feedback.
+The `SoundPlugin` plays a sound when the cursor clicks and types. It can use recordings of real mice and keyboards, your own files, or a short sound that it makes itself.
 
 ### Demo
 
@@ -34,7 +34,50 @@ cursor.click('.submit-button');
 cursor.type('.input-field', 'Hello World!');
 ```
 
-You can optionally pass custom sound files:
+### Recorded mice and keyboards
+
+[`button-sounds`](https://buttons.joshwcomeau.com) by Josh Comeau is a free, MIT-licensed collection of more than 50 recorded switches. Each one has several recordings of the press and of the release, so a row of clicks does not sound like one file on repeat. Install it and pass it to the plugin:
+
+```bash
+npm install button-sounds
+```
+
+```ts
+import { Cursor, SoundPlugin } from '@cursor.js/core';
+import * as buttonSounds from 'button-sounds';
+
+cursor.use(
+  new SoundPlugin({
+    pack: buttonSounds,
+    click: 'asus-mouse',
+    typing: 'hi75-soft',
+  }),
+);
+```
+
+You hear the button go down and come up, and every key at the moment its letter appears. Give a function to choose a sound for each key:
+
+```ts
+new SoundPlugin({
+  pack: buttonSounds,
+  click: 'mx-master-3',
+  typing: (key) => (key === ' ' ? 'halo-space' : 'halo-soft'),
+});
+```
+
+- **Mice:** `asus-mouse`, `mx-master-3`, `rival-3`.
+- **Keyboards:** `hi75`, `halo`, `uhk` and `asus-kbd`, each with `-soft` and `-space`. Most also have `-medium` and `-hard`.
+- **The others**, such as locks, gamepads and toggles, are in the [sound playground](https://buttons.joshwcomeau.com).
+
+The recordings come from the jsDelivr CDN, about 200 KB for each sound. To serve them yourself, copy them with `npx button-sounds copy public/sounds` and call `buttonSounds.setPath('/sounds')` before you create the plugin.
+
+A pack is any object with `load(name)`, `press(name, { volume })` and `release(name, { volume })`, so you can also write your own.
+
+Browsers play no sound before the visitor has clicked or pressed a key on the page.
+
+### Your own files
+
+A click file plays once for each click. A typing file is repeated for as long as the cursor types:
 
 ```ts
 cursor.use(

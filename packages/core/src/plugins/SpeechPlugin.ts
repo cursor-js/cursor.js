@@ -12,7 +12,7 @@ interface SpeechPlayback {
 
 type SpeechSource =
   | { kind: 'audio'; url: string; revoke: boolean }
-  | { kind: 'browser'; text: string };
+  | { kind: 'browser'; text: string; lang: string };
 
 interface SpeechRequestOptions {
   speak?: boolean;
@@ -100,6 +100,21 @@ type ResolvedSpeechOptions = Required<
 };
 
 const LOADING_CLASS = 'cursor-js-tts-loading';
+
+/** How long the browser gets to load its voices. Some systems have none and never say so. */
+const VOICES_TIMEOUT_MS = 2000;
+
+/** The voice for exactly this language and region, else for the language, else any. */
+function findVoice(voices: SpeechSynthesisVoice[], lang: string): SpeechSynthesisVoice {
+  const normalize = (tag: string) => tag.toLowerCase().replace(/_/g, '-'); // `en_US` on Android
+  const languageOf = (tag: string) => normalize(tag).split('-')[0];
+
+  return (
+    voices.find((voice) => normalize(voice.lang) === normalize(lang)) ??
+    voices.find((voice) => languageOf(voice.lang) === languageOf(lang)) ??
+    voices[0]
+  );
+}
 
 function isResponse(value: unknown): value is Response {
   return (
@@ -195,7 +210,8 @@ export class SpeechPlugin implements CursorPlugin {
   async speakFallback(text: string, options?: SpeechRequestOptions): Promise<void> {
     if (!this.shouldSpeak(options)) return;
 
-    await this.awaitPlayback(this.play({ kind: 'browser', text }), options);
+    const source = { kind: 'browser', text, lang: this.languageOf(options) } as const;
+    await this.awaitPlayback(this.play(source), options);
   }
 
   onDestroy(): void {
@@ -310,7 +326,15 @@ export class SpeechPlugin implements CursorPlugin {
       }
     }
 
-    return this.options.fallback === 'browser' ? { kind: 'browser', text } : null;
+    return this.options.fallback === 'browser'
+      ? { kind: 'browser', text, lang: this.languageOf(options) }
+      : null;
+  }
+
+  /** The language of a line: its own, or the one of the plugin. */
+  private languageOf(options?: SpeechRequestOptions): string {
+    const lang = options?.speech?.lang;
+    return typeof lang === 'string' && lang ? lang : this.options.lang;
   }
 
   private async requestAudio(
@@ -321,12 +345,12 @@ export class SpeechPlugin implements CursorPlugin {
     const {
       waitUntilFinished: _waitUntilFinished,
       voice,
-      lang,
+      lang: _lang,
       ...lineOptions
     } = options?.speech ?? {};
     const request = {
       text,
-      lang: typeof lang === 'string' && lang ? lang : this.options.lang,
+      lang: this.languageOf(options),
       voice: typeof voice === 'string' && voice ? voice : this.options.voice,
       options: lineOptions,
     };
@@ -421,7 +445,7 @@ export class SpeechPlugin implements CursorPlugin {
     }
 
     return source.kind === 'browser'
-      ? this.speak(source.text)
+      ? this.speak(source.text, source.lang)
       : this.playAudio(source.url, source.revoke);
   }
 
@@ -475,58 +499,55 @@ export class SpeechPlugin implements CursorPlugin {
     this.cursor?.cursor?.el?.classList.toggle(LOADING_CLASS, loading);
   }
 
-  private speak(text: string): Promise<void> {
-    return new Promise((resolve) => {
-      if (!('speechSynthesis' in window)) {
-        console.warn('[SpeechPlugin] Web Speech API not supported in this browser.');
-        resolve();
-        return;
-      }
-      const utterance = new SpeechSynthesisUtterance(text);
-      const lang = this.options.lang;
+  private async speak(text: string, lang: string): Promise<void> {
+    if (!('speechSynthesis' in window)) {
+      console.warn('[SpeechPlugin] Web Speech API not supported in this browser.');
+      return;
+    }
 
-      utterance.onend = () => resolve();
-      utterance.onerror = () => resolve();
+    const voices = await this.loadVoices();
+    if (this.destroyed) return;
+    if (voices.length === 0) {
+      console.warn('[SpeechPlugin] This browser has no voices, so the line is not spoken.');
+      return;
+    }
 
-      const trySpeak = () => {
-        const voices = speechSynthesis.getVoices();
-        this.applyVoiceAndSpeak(utterance, lang, voices);
-      };
-
-      // Voices may not be loaded yet in some browsers
-      const voices = speechSynthesis.getVoices();
-      if (voices.length > 0) {
-        trySpeak();
-      } else {
-        speechSynthesis.addEventListener('voiceschanged', () => trySpeak(), { once: true });
-      }
-    });
-  }
-
-  private applyVoiceAndSpeak(
-    utterance: SpeechSynthesisUtterance,
-    lang: string,
-    voices: SpeechSynthesisVoice[],
-  ): void {
-    // Use exact voice if specified, otherwise use first matching voice
-    const voice = this.options.voiceName
-      ? voices.find((v) => v.name === this.options.voiceName)
-      : voices.find((v) => v.lang.startsWith(lang.split('-')[0])) ||
-        voices.find((v) => v.lang === lang) ||
-        voices[0];
+    const { voiceName, rate, pitch, volume } = this.options;
+    const voice = voiceName
+      ? voices.find(({ name }) => name === voiceName)
+      : findVoice(voices, lang);
+    const utterance = new SpeechSynthesisUtterance(text);
 
     if (voice) {
       utterance.voice = voice;
       console.debug(`[SpeechPlugin] Using voice: "${voice.name}" (${voice.lang})`);
     } else {
-      console.warn('[SpeechPlugin] No voice found, using default');
+      console.warn(`[SpeechPlugin] There is no voice "${voiceName}", so the default speaks.`);
     }
+    Object.assign(utterance, { lang, rate, pitch, volume });
 
-    utterance.lang = lang;
-    utterance.rate = this.options.rate;
-    utterance.pitch = this.options.pitch;
-    utterance.volume = this.options.volume;
+    await new Promise<void>((resolve) => {
+      utterance.onend = () => resolve();
+      utterance.onerror = () => resolve();
+      speechSynthesis.speak(utterance);
+    });
+  }
 
-    speechSynthesis.speak(utterance);
+  /** The voices of the browser. Some browsers load them late. */
+  private loadVoices(): Promise<SpeechSynthesisVoice[]> {
+    return new Promise((resolve) => {
+      const finish = () => {
+        clearTimeout(timer);
+        speechSynthesis.removeEventListener?.('voiceschanged', check);
+        resolve(speechSynthesis.getVoices());
+      };
+      const check = () => {
+        if (speechSynthesis.getVoices().length > 0) finish();
+      };
+
+      const timer = setTimeout(finish, VOICES_TIMEOUT_MS);
+      speechSynthesis.addEventListener?.('voiceschanged', check);
+      check();
+    });
   }
 }

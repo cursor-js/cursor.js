@@ -60,18 +60,8 @@ export class SayPlugin implements CursorPlugin {
   }
 
   install(cursor: Cursor) {
-    const showBubble = this.showBubble.bind(this);
-
-    // Extend the prototype so `say()` chains like a built-in step.
-    Object.getPrototypeOf(cursor).say = function (
-      this: Cursor,
-      text: string,
-      options?: SayOptions,
-    ) {
-      return this.addStep(async () => {
-        await showBubble(this, text, options);
-      });
-    };
+    // Added to this cursor only, because another one can have a plugin with other options.
+    cursor.say = (text, options) => cursor.addStep(() => this.showBubble(cursor, text, options));
   }
 
   private async showBubble(cursor: Cursor, text: string, options?: SayOptions) {
@@ -101,6 +91,7 @@ export class SayPlugin implements CursorPlugin {
       opacity: '0',
       lineHeight: '1.4',
       maxWidth: '300px',
+      willChange: 'transform', // A layer of its own, so that the page is not painted again with it
     });
 
     // Position-specific styling

@@ -60,7 +60,7 @@ describe('SpeechPlugin', () => {
       .mockResolvedValueOnce(undefined);
 
     await cursor.emitAsync('speech_requested', 'first line');
-    expect(speakSpy).toHaveBeenCalledWith('first line');
+    expect(speakSpy).toHaveBeenCalledWith('first line', 'en-US');
 
     let secondStarted = false;
     const secondEmit = cursor.emitAsync('speech_requested', 'second line').then(() => {
@@ -76,7 +76,7 @@ describe('SpeechPlugin', () => {
     await secondEmit;
 
     expect(secondStarted).toBe(true);
-    expect(speakSpy).toHaveBeenCalledWith('second line');
+    expect(speakSpy).toHaveBeenCalledWith('second line', 'en-US');
   });
 
   it('can interrupt active speech when configured', async () => {
@@ -130,6 +130,133 @@ describe('SpeechPlugin', () => {
     await cursor.emitAsync('speech_requested', 'after destroy');
 
     expect(speakSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SpeechPlugin with the voice of the browser', () => {
+  let cursor: Cursor;
+  let voices: Array<{ name: string; lang: string }>;
+  let spoken: Array<{ text: string; voice?: { name: string }; lang: string }>;
+  let voicesChanged: Array<() => void>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    spoken = [];
+    voicesChanged = [];
+    voices = [
+      { name: 'Filipino', lang: 'fil-PH' },
+      { name: 'Finnish', lang: 'fi-FI' },
+      { name: 'American', lang: 'en-US' },
+      { name: 'British', lang: 'en-GB' },
+      { name: 'Turkish', lang: 'tr_TR' }, // Android writes it like this
+    ];
+    vi.stubGlobal(
+      'SpeechSynthesisUtterance',
+      class {
+        text: string;
+        onend?: () => void;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
+    const speechSynthesis = {
+      cancel: vi.fn(),
+      getVoices: () => voices,
+      addEventListener: (_type: string, listener: () => void) => voicesChanged.push(listener),
+      removeEventListener: vi.fn(),
+      speak: (utterance: any) => {
+        spoken.push(utterance);
+        setTimeout(() => utterance.onend(), 10);
+      },
+    };
+    vi.stubGlobal('speechSynthesis', speechSynthesis);
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: speechSynthesis,
+    });
+    vi.spyOn(console, 'debug').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    cursor.destroy();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    delete (window as Partial<typeof window>).speechSynthesis;
+  });
+
+  async function say(
+    text: string,
+    options: ConstructorParameters<typeof SpeechPlugin>[0],
+    line?: object,
+  ) {
+    cursor = new Cursor().use(new SpeechPlugin({ waitUntilFinished: true, ...options }));
+    const done = vi.fn();
+    void cursor.emitAsync('speech_requested', text, line).then(done);
+    await vi.advanceTimersByTimeAsync(100);
+    return done;
+  }
+
+  it.each([
+    ['en-GB', 'British'],
+    ['en-AU', 'American'],
+    ['tr-TR', 'Turkish'],
+    ['fi', 'Finnish'],
+    ['ja-JP', 'Filipino'], // None fits, so it is the first one
+  ])('speaks %s with the voice that fits best', async (lang, name) => {
+    await say('Hello', { lang });
+
+    expect(spoken[0].voice?.name).toBe(name);
+    expect(spoken[0].lang).toBe(lang);
+  });
+
+  it('speaks a line in its own language', async () => {
+    await say('Merhaba', { lang: 'en-US' }, { speech: { lang: 'tr-TR' } });
+
+    expect(spoken[0]).toMatchObject({ lang: 'tr-TR', voice: { name: 'Turkish' } });
+  });
+
+  it('waits for voices that load late', async () => {
+    const loaded = voices;
+    voices = [];
+    const done = await say('Hello', {});
+    expect(spoken).toEqual([]);
+
+    voices = loaded;
+    voicesChanged.forEach((listener) => listener());
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(spoken).toHaveLength(1);
+    expect(done).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(spoken).toHaveLength(1);
+  });
+
+  it('goes on in silence where there are no voices', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    voices = [];
+    const done = await say('Hello', {});
+    expect(done).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(done).toHaveBeenCalledOnce();
+    expect(spoken).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('no voices'));
+  });
+
+  it('does not speak after it was destroyed while the voices were loading', async () => {
+    const loaded = voices;
+    voices = [];
+    await say('Hello', {});
+
+    cursor.destroy();
+    voices = loaded;
+    voicesChanged.forEach((listener) => listener());
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(spoken).toEqual([]);
   });
 });
 
@@ -240,7 +367,7 @@ describe('SpeechPlugin with TTS providers', () => {
 
     await cursor.emitAsync('speech_requested', 'Hello');
 
-    expect(speakSpy).toHaveBeenCalledWith('Hello');
+    expect(speakSpy).toHaveBeenCalledWith('Hello', 'en-US');
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
   });
@@ -369,7 +496,7 @@ describe('SpeechPlugin with TTS providers', () => {
 
     await cursor.emitAsync('speech_requested', 'Hello');
 
-    expect(speakSpy).toHaveBeenCalledWith('Hello');
+    expect(speakSpy).toHaveBeenCalledWith('Hello', 'en-US');
     warn.mockRestore();
   });
 

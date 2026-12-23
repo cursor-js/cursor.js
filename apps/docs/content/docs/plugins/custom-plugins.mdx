@@ -61,16 +61,17 @@ export class FlashPlugin implements CursorPlugin {
   name = 'flash';
 
   install(cursor: Cursor) {
-    Object.getPrototypeOf(cursor).flash = function (this: Cursor, selector: string) {
-      return this.addStep(async () => {
+    cursor.flash = (selector) =>
+      cursor.addStep(async () => {
         document.querySelector(selector)?.animate([{ opacity: 0.2 }, { opacity: 1 }], 400);
       });
-    };
   }
 }
 
 new Cursor().use(new FlashPlugin()).hover('#save').flash('#save');
 ```
+
+Add the method to the cursor that `install` receives, not to its prototype. Every cursor on the page shares the prototype, so the last plugin would answer for all of them.
 
 Augment `@cursor.js/core/augment`, not `@cursor.js/core`: TypeScript does not merge new members into a class that the package root only re-exports.
 

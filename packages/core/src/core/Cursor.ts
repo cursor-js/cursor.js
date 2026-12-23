@@ -1,5 +1,7 @@
 import { GhostCursor } from './GhostCursor.js';
 import { EventDispatcher, type PointerPosition } from './EventDispatcher.js';
+import { isElement, withAncestors } from './dom.js';
+import { createKeyboard, type Keyboard } from './keyboard.js';
 import { listenForPress } from './press.js';
 import { observeMovement } from './movement.js';
 import {
@@ -22,7 +24,7 @@ import {
 } from './motion.js';
 import type { CursorPlugin } from '../plugins/CursorPlugin.js';
 
-export type CursorEvent = 'pause' | 'play' | 'destroy' | string;
+export type CursorEvent = 'pause' | 'play' | 'next' | 'destroy' | string;
 export type EventCallback = (...args: any[]) => void;
 /** A position on the page or a target. */
 export type CursorStartPoint = { x: number; y: number } | CursorTarget;
@@ -101,6 +103,9 @@ const WAIT_POLL_MS = 50;
 /** How long a click holds the button down. */
 const PRESS_MS = 60;
 
+/** The part of the time for a letter during which its key is down. */
+const KEY_DOWN_SHARE = 0.4;
+
 /** How long the page gets to react after the pointer left an element. */
 const LEAVE_SETTLE_MS = 30;
 
@@ -116,6 +121,8 @@ export class Cursor {
   public state: Record<string, any> = {};
   private options: CursorOptions;
   private promise: Promise<void> = Promise.resolve();
+  /** Collects the steps that a callback adds, instead of the queue. */
+  private recording: Array<() => Promise<void>> | null = null;
   private pendingSteps = 0;
   private hasFailed = false;
   private hasWarnedAboutAwait = false;
@@ -178,6 +185,11 @@ export class Cursor {
   }
 
   private enqueue(task: () => Promise<void>): this {
+    if (this.recording) {
+      this.recording.push(task);
+      return this;
+    }
+
     // A step that fails skips the steps behind it. The ones that are added afterwards start anew.
     if (this.hasFailed) {
       this.hasFailed = false;
@@ -193,7 +205,7 @@ export class Cursor {
 
       const followTimer = setInterval(this.followAnchor, FOLLOW_MS);
       try {
-        await task();
+        await this.runStep(task);
         this.pendingSteps--;
       } catch (error) {
         if (error instanceof CursorAbortError) {
@@ -210,6 +222,12 @@ export class Cursor {
       }
     });
     return this; // Allows chaining
+  }
+
+  private async runStep(step: () => Promise<void>) {
+    // Paused time does not count, so this lasts until the cursor plays again.
+    if (this.isGlobalPaused) await this.runFor(1);
+    await step();
   }
 
   private abortActiveWork() {
@@ -317,20 +335,28 @@ export class Cursor {
     });
   }
 
-  private async typeIntoElement(
-    element: HTMLInputElement | HTMLTextAreaElement,
-    text: string,
-    delay: number,
-    signal: AbortSignal = this.abortController.signal,
-  ) {
-    await this.delay(delay * 2 + Math.random() * delay, signal); // Initial hesitation before starting to type
+  private async typeOn(keyboard: Keyboard, text: string, delay: number) {
+    await this.delay(delay * 2 + Math.random() * delay); // Initial hesitation before starting to type
 
-    let currentText = element.value; // Cache value to avoid React state sync issues during pauses
+    await this.forEachAbortable(text, async (character) => {
+      const { key, release } = keyboard.press(character);
+      this.plugins.forEach((p) => p.onKeyDown?.(key));
 
-    await this.forEachAbortable(text, async (char) => {
-      currentText += char;
-      EventDispatcher.triggerInputEvent(element, currentText);
-      await this.delay(delay / 2 + Math.random() * delay, signal); // Human-like typing delay
+      let isDown = true;
+      const letGo = () => {
+        if (!isDown) return;
+        isDown = false;
+        release();
+        this.plugins.forEach((p) => p.onKeyUp?.(key));
+      };
+
+      try {
+        const pause = delay / 2 + Math.random() * delay; // Human-like typing delay
+        if (pause <= 0) await this.delay(0);
+        else await this.runFor(pause, (progress) => progress >= KEY_DOWN_SHARE && letGo());
+      } finally {
+        letGo();
+      }
     });
   }
 
@@ -346,9 +372,9 @@ export class Cursor {
     document.addEventListener('scroll', this.followAnchor, scrolling);
     window.addEventListener('resize', this.followAnchor);
     const stopWatching =
-      target instanceof Element
+      isElement(target) && target.ownerDocument === document
         ? observeMovement(target, this.followAnchor)
-        : this.lookAgain(this.followAnchor);
+        : this.lookAgain();
 
     this.stopFollowing = () => {
       document.removeEventListener('scroll', this.followAnchor, scrolling);
@@ -357,10 +383,29 @@ export class Cursor {
     };
   }
 
-  /** Nothing tells when a place without an element moves, so it is looked up again and again. */
-  private lookAgain(callback: () => void): () => void {
-    const timer = setInterval(callback, FOLLOW_MS);
-    return () => clearInterval(timer);
+  /**
+   * Nothing tells when a place without an element or a frame moves, so it is looked up again and
+   * again: now and then while it rests, and on every frame while it moves.
+   */
+  private lookAgain(): () => void {
+    let isStopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const look = () => {
+      if (isStopped) return;
+      const { x, y } = this.cursor;
+      this.followAnchor();
+      if (isStopped) return;
+
+      if (x !== this.cursor.x || y !== this.cursor.y) nextFrame(look);
+      else timer = setTimeout(look, FOLLOW_MS);
+    };
+
+    timer = setTimeout(look, FOLLOW_MS);
+    return () => {
+      isStopped = true;
+      clearTimeout(timer);
+    };
   }
 
   private followAnchor = () => {
@@ -409,8 +454,7 @@ export class Cursor {
     },
   ) {
     const from = this.pointerElement;
-    this.pointerPath = [];
-    for (let node = element; node; node = node.parentElement) this.pointerPath.push(node);
+    this.pointerPath = withAncestors(element);
     EventDispatcher.movePointer(from, element, position);
   }
 
@@ -428,7 +472,8 @@ export class Cursor {
     // Like a mouse, the first time it comes in over the page and not out of nowhere.
     if (!this.pointerElement) this.movePointerTo(document.body);
 
-    const common = this.pointerPath.find((element) => element.contains(target));
+    const way = withAncestors(target);
+    const common = this.pointerPath.find((element) => way.includes(element));
     if (common !== this.pointerElement) this.movePointerTo(common ?? null);
   }
 
@@ -579,7 +624,7 @@ export class Cursor {
     return this.enqueue(async () => {
       const found = resolveTarget(target);
       if (!found) throw targetNotFound(target);
-      await (found instanceof Element ? this._hover(found) : this.pointAt(target));
+      await (isElement(found) ? this._hover(found) : this.pointAt(target));
     });
   }
 
@@ -626,7 +671,7 @@ export class Cursor {
   private requireElement(target: ElementTarget, step: string): Element {
     const found = resolveTarget(target);
     if (!found) throw targetNotFound(target);
-    if (!(found instanceof Element)) {
+    if (!isElement(found)) {
       throw new Error(`${step} needs an element, but the target is only a place on the page.`);
     }
     return found;
@@ -651,6 +696,7 @@ export class Cursor {
 
     this.followAnchor();
     const release = EventDispatcher.press(element);
+    this.plugins.forEach((p) => p.onPress?.(element));
     try {
       // Libraries render the menu they open on the press before the button comes up again.
       await this.delay(PRESS_MS);
@@ -659,9 +705,14 @@ export class Cursor {
       throw error;
     }
     release();
+    this.plugins.forEach((p) => p.onRelease?.(element));
   }
 
   // 3. Type command
+  /**
+   * Clicks a text field or an editable element and types at its end, key by key. `delay` is the
+   * average time for a letter in milliseconds, 100 by default; with 0 there is no pause.
+   */
   type(target: ElementTarget, text: string, options?: { delay?: number }): this {
     return this.enqueue(async () => {
       const element = this.requireElement(target, 'type()');
@@ -670,11 +721,8 @@ export class Cursor {
 
       this.plugins.forEach((p) => p.onTypeStart?.(text));
 
-      // Typing simulation
-      if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
-        const delay = options?.delay || 100;
-        await this.typeIntoElement(element, text, delay);
-      }
+      const keyboard = createKeyboard(element);
+      if (keyboard) await this.typeOn(keyboard, text, options?.delay ?? 100);
 
       this.plugins.forEach((p) => p.onTypeEnd?.());
     });
@@ -732,6 +780,7 @@ export class Cursor {
   }
 
   // Flow Control Methods
+  /** Freezes the sequence at once, wherever it is, until `play()`. */
   pause(): this {
     this.isGlobalPaused = true;
     this.emit('pause');
@@ -746,6 +795,7 @@ export class Cursor {
     return this;
   }
 
+  /** The same as `pause()`. To end a sequence for good, use `destroy()`. */
   stop(): this {
     return this.pause();
   }
@@ -756,6 +806,7 @@ export class Cursor {
       resolve(); // Advance immediately
     }
     this.activeDelayResolvers.clear();
+    this.emit('next');
 
     // Also resume playing
     this.play();
@@ -818,7 +869,7 @@ export class Cursor {
         // The next step starts when the page has handled the event.
         const finish = () => setTimeout(() => done(), 0);
 
-        if (target instanceof Element) {
+        if (isElement(target)) {
           const handler = () => void finish();
           target.addEventListener(eventName, handler);
           return () => target.removeEventListener(eventName, handler);
@@ -836,77 +887,39 @@ export class Cursor {
   }
 
   do(actionFn: (cursor: this) => void): this {
-    return this.enqueue(async () => {
-      const subQueue: (() => Promise<void>)[] = [];
-      const originalEnqueue = this.enqueue;
-
-      // Override enqueue temporarily to push to subQueue
-      this.enqueue = (task: () => Promise<void>): this => {
-        subQueue.push(task);
-        return this;
-      };
-
-      try {
-        actionFn(this);
-        for (const task of subQueue) {
-          await task();
-        }
-      } finally {
-        this.enqueue = originalEnqueue; // Restore
-      }
-    });
+    return this.enqueue(() => this.runSteps(actionFn));
   }
 
   if(conditionFn: () => boolean, actionFn: (cursor: this) => void): this {
     return this.enqueue(async () => {
-      if (conditionFn()) {
-        const subQueue: (() => Promise<void>)[] = [];
-        const originalEnqueue = this.enqueue;
-
-        this.enqueue = (task: () => Promise<void>): this => {
-          subQueue.push(task);
-          return this;
-        };
-
-        try {
-          actionFn(this);
-          for (const task of subQueue) {
-            await task();
-          }
-        } finally {
-          this.enqueue = originalEnqueue;
-        }
-      }
+      if (conditionFn()) await this.runSteps(actionFn);
     });
   }
 
   until(conditionFn: () => boolean, actionFn: (cursor: this) => void): this {
     return this.enqueue(async () => {
-      const checkAndRun = async (): Promise<void> => {
-        if (!conditionFn()) {
-          const subQueue: (() => Promise<void>)[] = [];
-          const originalEnqueue = this.enqueue;
-
-          this.enqueue = (task: () => Promise<void>): this => {
-            subQueue.push(task);
-            return this;
-          };
-
-          try {
-            actionFn(this);
-            for (const task of subQueue) {
-              await task();
-            }
-          } finally {
-            this.enqueue = originalEnqueue;
-          }
-
-          await this.delay(0);
-          await checkAndRun();
-        }
-      };
-      await checkAndRun();
+      while (!conditionFn()) {
+        await this.runSteps(actionFn);
+        await this.delay(0);
+      }
     });
+  }
+
+  /**
+   * Calls a callback and runs the steps that it adds. Only the callback itself is recorded: a step
+   * that comes from elsewhere in the meantime goes to the end of the queue.
+   */
+  private async runSteps(actionFn: (cursor: this) => void) {
+    const steps: Array<() => Promise<void>> = [];
+    const outer = this.recording;
+    this.recording = steps;
+    try {
+      actionFn(this);
+    } finally {
+      this.recording = outer;
+    }
+
+    for (const step of steps) await this.runStep(step);
   }
 
   move(targetOrX: CursorTarget | number, y?: number): this {

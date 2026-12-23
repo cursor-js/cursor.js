@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Link } from '@tanstack/react-router';
 
 export function SiteFooter() {
   return (
@@ -15,10 +15,10 @@ export function SiteFooter() {
           .
         </p>
         <div className="flex flex-col items-center gap-2 md:flex-row md:gap-4">
-          <Link href="/terms" className="hover:text-foreground">
+          <Link to="/terms" className="hover:text-foreground">
             Terms of Service
           </Link>
-          <Link href="/privacy" className="hover:text-foreground">
+          <Link to="/privacy" className="hover:text-foreground">
             Privacy Policy
           </Link>
           <a href="mailto:support@cursorjs.com" className="hover:text-foreground">

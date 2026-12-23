@@ -126,14 +126,9 @@ export class WaitForUserPlugin implements CursorPlugin {
 
   install(cursor: Cursor) {
     this.cursor = cursor;
-    const plugin = this;
 
-    // @ts-ignore Prototype extension is the existing plugin pattern in this codebase.
-    cursor.constructor.prototype.waitForUser = function (options?: WaitForUserOptions) {
-      return this.addStep(async () => {
-        await plugin.waitForUser(this, options);
-      });
-    };
+    // Added to this cursor only, because another one can have a plugin with other options.
+    cursor.waitForUser = (options) => cursor.addStep(() => this.waitForUser(cursor, options));
   }
 
   resume(value?: unknown) {
@@ -392,7 +387,20 @@ export class WaitForUserPlugin implements CursorPlugin {
       }
     });
 
-    return Promise.all([speechPromise, waitPromise]).then(() => {});
+    let skip = () => {};
+    const skipped = new Promise<void>((resolve) => {
+      skip = () => {
+        this.resume();
+        resolve(); // Also when the narration has not ended
+      };
+    });
+    cursor.on('next', skip);
+
+    return Promise.race([skipped, Promise.all([speechPromise, waitPromise])])
+      .then(() => {})
+      .finally(() => {
+        cursor.off('next', skip); // Not returned: a promise would wait for the cursor
+      });
   }
 
   private async evaluatePredicate(

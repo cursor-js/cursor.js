@@ -151,6 +151,39 @@ describe('WaitForUserPlugin', () => {
     expect(finished).toBe(true);
   });
 
+  it('uses the options of the cursor that waits', async () => {
+    const other = new Cursor().use(new WaitForUserPlugin({ defaultSpeak: false }));
+    const spoken = vi.fn();
+    cursor.on('speech_requested', spoken);
+
+    cursor.waitForUser({ message: 'Go on?', resumeLabel: 'Yes' });
+
+    await vi.waitFor(() => expect(spoken).toHaveBeenCalledOnce());
+    other.destroy();
+  });
+
+  it('goes on when next() is called', async () => {
+    const onResume = vi.fn();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    cursor.on('speech_requested', () => new Promise(() => {})); // Narration that is still playing
+    const after = vi.fn();
+    cursor
+      .waitForUser({ message: 'Go on?', resumeLabel: 'Yes', waitUntilFinished: true, onResume })
+      .do(after);
+    const panel = () => document.querySelector('.cursor-js-wait-for-user-panel');
+    await vi.waitFor(() => expect(panel()).not.toBeNull());
+
+    cursor.next();
+    await cursor.finished;
+
+    expect(panel()).toBeNull();
+    expect(onResume.mock.calls[0][0]).toMatchObject({ reason: 'manual' });
+    expect(after).toHaveBeenCalledOnce();
+    // The core warns when something awaits the cursor itself.
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('emits speech_requested when a message is provided', async () => {
     const speechHandler = vi.fn(async () => {});
     cursor.on('speech_requested', speechHandler);

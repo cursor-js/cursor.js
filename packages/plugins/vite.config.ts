@@ -12,7 +12,7 @@ export default defineConfig({
       name: 'CursorJsPlugins',
     },
     rolldownOptions: {
-      external: ['@cursor.js/core'],
+      external: ['@cursor.js/core', '@floating-ui/dom'],
       output: {
         globals: {
           '@cursor.js/core': 'Cursor',

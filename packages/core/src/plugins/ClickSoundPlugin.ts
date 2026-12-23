@@ -45,6 +45,13 @@ export class ClickSoundPlugin implements CursorPlugin {
     }
   }
 
+  onDestroy() {
+    this.audioHtml?.pause();
+    this.audioHtml = null;
+    this.audioContext?.close().catch(() => {});
+    this.audioContext = null;
+  }
+
   onClickStart(_target: Element) {
     if (this.audioHtml) {
       // 1. Durum: Ses dosyası yüklüyse onu baştan oynat
