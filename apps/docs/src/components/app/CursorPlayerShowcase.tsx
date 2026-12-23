@@ -80,7 +80,7 @@ function buildSignupSequence(
 ) {
   cursor
     .hover(targets.email)
-    .type(targets.email, 'hello@cursorjs.com', { delay: 45 })
+    .type(targets.email, 'hello@example.com', { delay: 45 })
     .hover(targets.plan)
     .click(targets.plan)
     .hover(targets.submit)

@@ -1,4 +1,4 @@
-# cursorjs.com
+# cursor-js.vercel.app
 
 The website: the home page, the docs, the plugin demos, the `/create` builder and the shadcn registry. It is built with [TanStack Start](https://tanstack.com/start) and [Fumadocs](https://fumadocs.dev).
 

@@ -33,9 +33,12 @@ function Page() {
             , which governs how you may use, copy, modify and distribute it.
           </p>
           <p>
-            The service is provided on an as-is basis. For support questions, contact{' '}
-            <a className="text-foreground underline" href="mailto:support@cursorjs.com">
-              support@cursorjs.com
+            The service is provided on an as-is basis. For support questions, ask in{' '}
+            <a
+              className="text-foreground underline"
+              href="https://github.com/cursor-js/cursor.js/discussions"
+            >
+              GitHub Discussions
             </a>
             .
           </p>

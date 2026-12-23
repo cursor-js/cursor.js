@@ -2,7 +2,7 @@
 
 **Give your page a second cursor.** cursor.js moves, clicks and types on your real interface, like a person would. Use it for product demos, guided tours, and to show what an AI agent is doing.
 
-[Website](https://cursorjs.com) | [Docs](https://cursorjs.com/docs) | [npm](https://www.npmjs.com/package/@cursor.js/core) | [Discussions](https://github.com/cursor-js/cursor.js/discussions)
+[Website](https://cursor-js.vercel.app) | [Docs](https://cursor-js.vercel.app/docs) | [npm](https://www.npmjs.com/package/@cursor.js/core) | [Discussions](https://github.com/cursor-js/cursor.js/discussions)
 
 ![A cursor opens a dialog, types an email address, picks a role and sends the invitation](.github/assets/demo.gif)
 
@@ -53,26 +53,26 @@ No build step? Load it from a CDN:
 | [`@cursor.js/remotion`](packages/remotion) | The same cursor in videos that you render with [Remotion](https://www.remotion.dev). The video above is made with it. |
 | [`@cursor.js/tts`](packages/tts)           | The server side of narration: Gemini, OpenAI or Vercel AI Gateway, with caches.                                       |
 
-There is also a [React player](https://cursorjs.com/docs/ui/react) with play and pause buttons that you install with shadcn, and a [skill](https://cursorjs.com/docs/skill) that teaches coding agents to write sequences.
+There is also a [React player](https://cursor-js.vercel.app/docs/ui/react) with play and pause buttons that you install with shadcn, and a [skill](https://cursor-js.vercel.app/docs/skill) that teaches coding agents to write sequences.
 
 ## Plugins
 
 Turn on what the scene needs with `cursor.use(...)`.
 
-| Plugin                                                                                                                                                         | What it adds                                        | Package   |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | --------- |
-| [Theme](https://cursorjs.com/docs/plugins/theme)                                                                                                               | Arrow, hand and text cursors, chosen by the element | `core`    |
-| [Say](https://cursorjs.com/docs/plugins/say)                                                                                                                   | A bubble next to the cursor, or subtitles           | `core`    |
-| [Speech](https://cursorjs.com/docs/plugins/speech)                                                                                                             | Reads the lines aloud, with any voice service       | `core`    |
-| [Prompt](https://cursorjs.com/docs/plugins/prompt)                                                                                                             | Asks the visitor a question                         | `core`    |
-| [Ripple](https://cursorjs.com/docs/plugins/ripple), [Indicator](https://cursorjs.com/docs/plugins/indicator), [Sound](https://cursorjs.com/docs/plugins/sound) | Make clicks and keys visible and audible            | `core`    |
-| [Logging](https://cursorjs.com/docs/plugins/logging)                                                                                                           | Prints every step while you write a sequence        | `core`    |
-| [Spotlight](https://cursorjs.com/docs/plugins/spotlight), [Outline](https://cursorjs.com/docs/plugins/outline)                                                 | Point at one element                                | `plugins` |
-| [Wait for user](https://cursorjs.com/docs/plugins/wait-for-user)                                                                                               | Hands the mouse to the visitor, then goes on        | `plugins` |
-| [Trail](https://cursorjs.com/docs/plugins/trail), [Particle](https://cursorjs.com/docs/plugins/particle)                                                       | A line or sparks behind the cursor                  | `plugins` |
-| [Floating](https://cursorjs.com/docs/plugins/floating)                                                                                                         | Keeps bubbles inside the window                     | `plugins` |
+| Plugin                                                                                                                                                                                 | What it adds                                        | Package   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | --------- |
+| [Theme](https://cursor-js.vercel.app/docs/plugins/theme)                                                                                                                               | Arrow, hand and text cursors, chosen by the element | `core`    |
+| [Say](https://cursor-js.vercel.app/docs/plugins/say)                                                                                                                                   | A bubble next to the cursor, or subtitles           | `core`    |
+| [Speech](https://cursor-js.vercel.app/docs/plugins/speech)                                                                                                                             | Reads the lines aloud, with any voice service       | `core`    |
+| [Prompt](https://cursor-js.vercel.app/docs/plugins/prompt)                                                                                                                             | Asks the visitor a question                         | `core`    |
+| [Ripple](https://cursor-js.vercel.app/docs/plugins/ripple), [Indicator](https://cursor-js.vercel.app/docs/plugins/indicator), [Sound](https://cursor-js.vercel.app/docs/plugins/sound) | Make clicks and keys visible and audible            | `core`    |
+| [Logging](https://cursor-js.vercel.app/docs/plugins/logging)                                                                                                                           | Prints every step while you write a sequence        | `core`    |
+| [Spotlight](https://cursor-js.vercel.app/docs/plugins/spotlight), [Outline](https://cursor-js.vercel.app/docs/plugins/outline)                                                         | Point at one element                                | `plugins` |
+| [Wait for user](https://cursor-js.vercel.app/docs/plugins/wait-for-user)                                                                                                               | Hands the mouse to the visitor, then goes on        | `plugins` |
+| [Trail](https://cursor-js.vercel.app/docs/plugins/trail), [Particle](https://cursor-js.vercel.app/docs/plugins/particle)                                                               | A line or sparks behind the cursor                  | `plugins` |
+| [Floating](https://cursor-js.vercel.app/docs/plugins/floating)                                                                                                                         | Keeps bubbles inside the window                     | `plugins` |
 
-You can also [write your own](https://cursorjs.com/docs/plugins/custom-plugins).
+You can also [write your own](https://cursor-js.vercel.app/docs/plugins/custom-plugins).
 
 ## In a video
 
@@ -86,7 +86,7 @@ const script = cursorScript().click('#invite').type('#email', 'grace@example.com
 </CursorStage>;
 ```
 
-The package finds the buttons in your React components, so you never measure positions or set keyframes. See [the docs](https://cursorjs.com/docs/remotion). Remotion has [its own license](https://www.remotion.dev/license) and is free for individuals and small teams.
+The package finds the buttons in your React components, so you never measure positions or set keyframes. See [the docs](https://cursor-js.vercel.app/docs/remotion). Remotion has [its own license](https://www.remotion.dev/license) and is free for individuals and small teams.
 
 ## What it is not
 

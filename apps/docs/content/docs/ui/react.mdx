@@ -23,7 +23,7 @@ In tighter layouts, you can stack `PlayPause` on top of the waiting cursor and k
 <Tab>
 
 ```bash
-pnpm dlx shadcn@latest add https://cursorjs.com/r/cursor-player.json
+pnpm dlx shadcn@latest add https://cursor-js.vercel.app/r/cursor-player.json
 ```
 
 </Tab>
@@ -81,7 +81,7 @@ function createSignupCursor(anchorElement: HTMLElement) {
 function buildSignupSequence(cursor: Cursor) {
   cursor
     .hover('#email')
-    .type('#email', 'hello@cursorjs.com', { delay: 50 })
+    .type('#email', 'hello@example.com', { delay: 50 })
     .click('#join')
     .wait(350);
 }
@@ -132,11 +132,7 @@ The end of a cursor.js demo should usually be modeled in the sequence itself ins
 
 ```tsx
 function buildDemoSequence(cursor: Cursor) {
-  cursor
-    .hover('#email')
-    .type('#email', 'hello@cursorjs.com')
-    .click('#join')
-    .wait(350);
+  cursor.hover('#email').type('#email', 'hello@example.com').click('#join').wait(350);
 }
 ```
 

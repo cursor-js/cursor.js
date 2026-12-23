@@ -409,7 +409,7 @@ export function Builder() {
     if (settings.plugins.geminiTts) {
       const { speaker, endpoint } = settings.geminiTtsConfig;
       initLines.push(
-        `// Your server answers at ${endpoint}; see https://cursorjs.com/docs/plugins/tts`,
+        `// Your server answers at ${endpoint}; see https://cursor-js.vercel.app/docs/plugins/tts`,
         `cursor.use(new SpeechPlugin({ voice: ${JSON.stringify(speaker)}, tts: ttsEndpoint(${JSON.stringify(endpoint)}) }));`,
       );
     }

@@ -40,7 +40,7 @@
     "url": "git+https://github.com/cursor-js/cursor.js.git",
     "directory": "packages/tts"
   },
-  "homepage": "https://cursorjs.com",
+  "homepage": "https://cursor-js.vercel.app",
   "publishConfig": {
     "access": "public",
     "provenance": true

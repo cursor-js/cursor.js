@@ -14,7 +14,7 @@ export const Route = createRootRoute({
       { title: 'cursor.js' },
       { property: 'og:site_name', content: 'cursor.js' },
       { property: 'og:type', content: 'website' },
-      { property: 'og:image', content: 'https://cursorjs.com/og.jpg' },
+      { property: 'og:image', content: 'https://cursor-js.vercel.app/og.jpg' },
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [

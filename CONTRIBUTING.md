@@ -22,7 +22,7 @@ pnpm test
 | `packages/plugins`  | `@cursor.js/plugins`: extra plugins and cursor themes.                          |
 | `packages/tts`      | `@cursor.js/tts`: the server side of narration (endpoint handler, adapters).    |
 | `packages/remotion` | `@cursor.js/remotion`: the cursor for Remotion videos.                          |
-| `apps/docs`         | The website and docs at cursorjs.com, a static site (TanStack Start).           |
+| `apps/docs`         | The website and docs at cursor-js.vercel.app, a static site (TanStack Start).   |
 | `apps/video`        | The demo video in the README and on the website, made with Remotion.            |
 | `packages/skills`   | Agent skills (a Git submodule, github.com/cursor-js/skills).                    |
 

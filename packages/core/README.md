@@ -39,7 +39,7 @@ More plugins (trail, particles, outline, spotlight, floating bubbles, wait-for-u
 
 ## Docs
 
-https://cursorjs.com/docs
+https://cursor-js.vercel.app/docs
 
 ## License
 

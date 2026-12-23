@@ -495,7 +495,7 @@ export class Cursor {
       this.hasWarnedAboutAwait = true;
       console.warn(
         '[cursor.js] `await cursor` does not wait for the sequence since version 1.0. ' +
-          'Use `await cursor.finished`. See https://cursorjs.com/docs/core-api/finished',
+          'Use `await cursor.finished`. See https://cursor-js.vercel.app/docs/core-api/finished',
       );
     }
     return undefined;

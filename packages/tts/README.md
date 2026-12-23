@@ -1,6 +1,6 @@
 # @cursor.js/tts
 
-The server side of [cursor.js](https://cursorjs.com) narration. One request handler that turns lines into audio for `ttsEndpoint()` in `@cursor.js/core`, adapters for Gemini and OpenAI, and caches. No dependencies.
+The server side of [cursor.js](https://cursor-js.vercel.app) narration. One request handler that turns lines into audio for `ttsEndpoint()` in `@cursor.js/core`, adapters for Gemini and OpenAI, and caches. No dependencies.
 
 ## Install
 
@@ -51,7 +51,7 @@ const cursor = new Cursor()
 
 ## Docs
 
-https://cursorjs.com/docs/plugins/tts
+https://cursor-js.vercel.app/docs/plugins/tts
 
 ## License
 

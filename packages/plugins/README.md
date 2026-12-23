@@ -43,7 +43,7 @@ await cursor.click('#delete-button').waitForUser({
 
 ## Docs
 
-https://cursorjs.com/docs
+https://cursor-js.vercel.app/docs
 
 ## License
 

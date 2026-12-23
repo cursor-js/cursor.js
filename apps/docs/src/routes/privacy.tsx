@@ -27,9 +27,12 @@ function Page() {
             where GitHub&apos;s privacy statement applies to what you post.
           </p>
           <p>
-            Privacy requests can be sent to{' '}
-            <a className="text-foreground underline" href="mailto:support@cursorjs.com">
-              support@cursorjs.com
+            Questions about privacy can be asked in{' '}
+            <a
+              className="text-foreground underline"
+              href="https://github.com/cursor-js/cursor.js/discussions"
+            >
+              GitHub Discussions
             </a>
             .
           </p>

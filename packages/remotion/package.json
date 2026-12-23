@@ -1,6 +1,7 @@
 {
   "name": "@cursor.js/remotion",
   "version": "0.0.0",
+  "private": true,
   "description": "The cursor.js cursor for Remotion: script a cursor that moves, clicks and types in your videos, frame by frame.",
   "license": "MIT",
   "type": "module",
@@ -28,7 +29,7 @@
     "url": "git+https://github.com/cursor-js/cursor.js.git",
     "directory": "packages/remotion"
   },
-  "homepage": "https://cursorjs.com/docs/remotion",
+  "homepage": "https://cursor-js.vercel.app/docs/remotion",
   "publishConfig": {
     "access": "public",
     "provenance": true

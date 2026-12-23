@@ -21,8 +21,11 @@ export function SiteFooter() {
           <Link to="/privacy" className="hover:text-foreground">
             Privacy Policy
           </Link>
-          <a href="mailto:support@cursorjs.com" className="hover:text-foreground">
-            support@cursorjs.com
+          <a
+            href="https://github.com/cursor-js/cursor.js/discussions"
+            className="hover:text-foreground"
+          >
+            GitHub Discussions
           </a>
         </div>
       </div>

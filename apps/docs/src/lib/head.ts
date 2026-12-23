@@ -1,4 +1,4 @@
-const SITE_URL = 'https://cursorjs.com';
+const SITE_URL = 'https://cursor-js.vercel.app';
 
 /** The title, description and preview image of a page. */
 export function pageHead({

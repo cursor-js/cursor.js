@@ -1,7 +1,7 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "name": "cursorjs-ui",
-  "homepage": "https://cursorjs.com/docs/ui",
+  "homepage": "https://cursor-js.vercel.app/docs/ui",
   "items": [
     {
       "name": "cursor-player",
