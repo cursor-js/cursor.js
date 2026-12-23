@@ -68,11 +68,15 @@
 }
 
 .home-ink {
+  --background: #0f2a21;
   --foreground: #fbe4eb;
   --muted-foreground: #c4d3cc;
+  --accent: #1f4a3b;
+  --primary: #f7c5d5;
+  --primary-foreground: #0f2a21;
   --ring: #00ff26;
   --border: #f7c5d5;
-  background: #0f2a21;
+  background: var(--background);
   color: var(--foreground);
 }
 
@@ -358,6 +362,84 @@
   }
 }
 
+/* ---- The skill ---- */
+
+/* The gaps are the lines, so the fields can wrap. */
+.home-agents,
+.home-skill {
+  display: grid;
+  gap: var(--line);
+  border-top: var(--line) solid var(--border);
+  background: var(--border);
+}
+
+.home-agents {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.home-agent {
+  cursor: pointer;
+  padding: 1.1rem 0.75rem;
+  background: var(--background);
+  font-size: clamp(1.05rem, 0.8rem + 0.6vw, 1.5rem);
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+}
+
+.home-skill {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The end of the command is what differs between the agents, so it has to be visible. */
+.home-skill .home-command {
+  height: auto;
+  min-height: 3.5rem;
+}
+
+.home-skill .home-command code {
+  padding-block: 0.75rem;
+  white-space: normal;
+}
+
+.home-skill > * {
+  padding: clamp(1.75rem, 3vw, 3rem) clamp(1.25rem, 4vw, 4rem);
+  background: var(--background);
+}
+
+.home-subhead {
+  font-size: 1.375rem;
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+}
+
+.home-prompt {
+  display: flex;
+  align-items: start;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  font-size: clamp(1.25rem, 1rem + 0.9vw, 1.9rem);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+@media (min-width: 40rem) {
+  .home-agents {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .home-agents {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .home-skill {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* ---- The workshop ---- */
 
 .home-workshop {
@@ -417,11 +499,11 @@
   scale: 1.5;
 }
 
-.home :is(.home-job, .home-extra, .home-tab):hover {
+.home :is(.home-job, .home-extra, .home-tab, .home-agent):hover {
   background: var(--accent);
 }
 
-.home :is(.home-job, .home-extra, .home-tab, .home-vote)[aria-pressed='true'] {
+.home :is(.home-job, .home-extra, .home-tab, .home-vote, .home-agent)[aria-pressed='true'] {
   background: var(--foreground);
   color: var(--background);
 }
@@ -434,7 +516,16 @@
   background: #f7c5d5;
 }
 
-.home :is(.home-job, .home-look, .home-extra, .home-tab, .home-run, .home-vote):focus-visible {
+.home
+  :is(
+    .home-job,
+    .home-look,
+    .home-extra,
+    .home-tab,
+    .home-run,
+    .home-vote,
+    .home-agent
+  ):focus-visible {
   outline-offset: -6px;
 }
 

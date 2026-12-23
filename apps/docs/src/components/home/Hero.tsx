@@ -211,6 +211,12 @@ export function Hero({
           </p>
           <div className="mt-7 max-w-md">
             <CopyCommand command="npm install @cursor.js/core" />
+            <p className="mt-3">
+              Does an agent write your code?{' '}
+              <a href="#agent" className="home-link whitespace-nowrap">
+                Give it the skill
+              </a>
+            </p>
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link

@@ -1,20 +1,46 @@
 ---
 title: SKILL
-description: How to use the official cursor.js agent skill for AI coding assistants.
+description: Give your coding agent the official cursor.js skill, so that it can write the sequences for you.
 ---
 
-## Overview
+The skill is one file, [SKILL.md](https://github.com/cursor-js/skills/blob/main/skills/cursor-js/SKILL.md). It tells a coding agent which steps and plugins cursor.js has, and how to wait for things on a page. It follows the [Agent Skills](https://agentskills.io/) format, which many agents read.
 
-We provide an official agent skill to help AI coding assistants (like GitHub Copilot) easily understand and use `cursor.js` in your projects.
+## Add it to your agent
 
-You can find the source code and more details in our [skills repository](https://github.com/cursor-js/skills).
-
-## Installation
-
-To add the `cursor-js` skill to your workspace, run the following command:
+Run this in your project:
 
 ```bash
-npx skills add cursor-js/skills --skill cursor-js
+npx skills add cursor-js/skills
 ```
 
-This will install the necessary context files into your workspace, allowing your AI assistant to generate accurate `cursor.js` automation code out of the box.
+The command looks for the agents you have. You can also name one:
+
+| Agent          | Option                   | Folder in your project      |
+| -------------- | ------------------------ | --------------------------- |
+| Claude Code    | `--agent claude-code`    | `.claude/skills/cursor-js/` |
+| Cursor         | `--agent cursor`         | `.agents/skills/cursor-js/` |
+| Codex          | `--agent codex`          | `.agents/skills/cursor-js/` |
+| GitHub Copilot | `--agent github-copilot` | `.agents/skills/cursor-js/` |
+| Gemini CLI     | `--agent gemini-cli`     | `.agents/skills/cursor-js/` |
+| OpenCode       | `--agent opencode`       | `.agents/skills/cursor-js/` |
+| Windsurf       | `--agent windsurf`       | `.agents/skills/cursor-js/` |
+
+Add `-g` to have the skill in all your projects. To do it by hand, save `SKILL.md` in the folder from the table.
+
+## Ask for a sequence
+
+Mention cursor.js by name, so that your agent knows when to open the skill:
+
+```text
+Use cursor.js to show new users how to add their first task.
+```
+
+```text
+Write a cursor.js demo that compares the two plans on the pricing page.
+```
+
+## Update it
+
+```bash
+npx skills update cursor-js
+```
