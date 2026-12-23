@@ -35,4 +35,18 @@ describe('utils (Math / Coordinates)', () => {
     expect(path(0.5).x).toBeGreaterThan(100);
     expect(path(0.5).x).toBeLessThan(300);
   });
+
+  it('repeats a human path for the same source of randomness', () => {
+    const seeded = () => {
+      const values = [0.1, 0.9, 0.3, 0.7];
+      return () => values.shift() ?? 0;
+    };
+    const first = createHumanPath(0, 0, 400, 200, seeded());
+    const second = createHumanPath(0, 0, 400, 200, seeded());
+
+    for (const progress of [0.2, 0.5, 0.8]) {
+      expect(first(progress)).toEqual(second(progress));
+    }
+    expect(first(0.5)).not.toEqual(createHumanPath(0, 0, 400, 200, () => 0.5)(0.5));
+  });
 });
