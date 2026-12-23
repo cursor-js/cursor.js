@@ -33,9 +33,11 @@ export function useTodos() {
 
   const remove = (id: number) => setTodos((all) => all.filter((todo) => todo.id !== id));
 
+  /** Goes back to the first tasks, and returns them. */
   const reset = useCallback(() => {
     setTodos(FIRST_TODOS);
     setDraft('');
+    return FIRST_TODOS;
   }, []);
 
   return { todos, draft, setDraft, add, toggle, remove, reset };

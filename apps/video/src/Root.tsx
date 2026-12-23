@@ -1,6 +1,7 @@
 import '@fontsource-variable/mona-sans/standard.css';
 import { Composition } from 'remotion';
-import { Invite, script } from './Invite';
+import { Invite } from './Invite';
+import { script } from './script';
 
 const FPS = 30;
 

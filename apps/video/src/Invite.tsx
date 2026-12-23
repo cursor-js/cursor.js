@@ -1,19 +1,10 @@
 import { macosCursor, macosPointer, macosText } from '@cursor.js/plugins/cursors';
-import { CursorStage, cursorScript, useCursor } from '@cursor.js/remotion';
+import { CursorStage, useCursor } from '@cursor.js/remotion';
 import type { CSSProperties } from 'react';
 import { interpolate, spring, useVideoConfig } from 'remotion';
+import { script } from './script';
 
 const EMAIL = 'grace@example.com';
-
-export const script = cursorScript({ from: { x: 1040, y: 640 } })
-  .wait(500)
-  .click('#invite')
-  .type('#email', EMAIL)
-  .click('#role-editor')
-  .click('#send')
-  .wait(500)
-  .move({ x: 940, y: 560 })
-  .wait(1500);
 
 const theme = { default: macosCursor(), pointer: macosPointer(), text: macosText() };
 

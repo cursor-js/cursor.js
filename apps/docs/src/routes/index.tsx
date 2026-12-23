@@ -3,8 +3,10 @@ import { FeedbackSection } from '@/components/home/FeedbackSection';
 import { Hero } from '@/components/home/Hero';
 import { Packages } from '@/components/home/Packages';
 import { Playground } from '@/components/home/Playground';
-import { PluginBench } from '@/components/home/PluginBench';
-import { RemotionSection } from '@/components/home/RemotionSection';
+import { useTodos } from '@/components/home/use-todos';
+import { useTour } from '@/components/home/use-tour';
+import { VideoSection } from '@/components/home/VideoSection';
+import { Workshop } from '@/components/home/Workshop';
 import { SiteLayout } from '@/components/SiteLayout';
 import { pageHead } from '@/lib/head';
 
@@ -20,14 +22,17 @@ export const Route = createFileRoute('/')({
 });
 
 function Home() {
+  const app = useTodos();
+  const { isTouring, toggle } = useTour(app.reset);
+
   return (
     <SiteLayout className="home">
-      <Hero />
-      <PluginBench />
-      <RemotionSection />
-      <Playground />
+      <Hero isTouring={isTouring} onTour={toggle} />
+      <Workshop app={app} isTouring={isTouring} />
+      <VideoSection />
+      <Playground isTouring={isTouring} />
       <Packages />
-      <FeedbackSection />
+      <FeedbackSection isTouring={isTouring} />
     </SiteLayout>
   );
 }

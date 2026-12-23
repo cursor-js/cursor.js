@@ -1,181 +1,266 @@
-import type { Cursor } from '@cursor.js/core';
+import type { Cursor, CursorPoint } from '@cursor.js/core';
 import { Link } from '@tanstack/react-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useInView } from '@/hooks/use-in-view';
+import { Board } from './Board';
 import { CopyCommand } from './CopyCommand';
-import { createHeroCursor, HERO_STEPS } from './hero-script';
-import { TodoApp } from './TodoApp';
-import { createTour } from './tour';
-import { useTodos } from './use-todos';
+import { createCursor, CURSOR_SIZE } from './create-cursor';
+import { chooseCell, considerCell, EMPTY, freeCells, winningLine, type Player } from './game';
+import { HandPlugin } from './HandPlugin';
+import { prefersCalm, resident, useIsCurrent } from './resident';
+import { click, draw, hover, perform, say, type Step } from './steps';
 
-type Show = 'script' | 'tour';
+const SCENE = 'game';
 
-export function Hero() {
-  const app = useTodos();
-  const [show, setShow] = useState<Show | null>(null);
-  const [step, setStep] = useState<number | null>(null);
+/** The height of the arrow at size 1. */
+const ARROW_HEIGHT = 30;
 
-  const stage = useRef<HTMLElement>(null);
+const VERDICT = { you: 'You got me.', cursor: 'Got you.', nobody: 'A draw. Again?' };
+
+export function Hero({
+  isTouring,
+  onTour,
+}: {
+  isTouring: boolean;
+  onTour: (glyph: Element) => void;
+}) {
+  const [round, setRound] = useState(0);
+  const [cells, setCells] = useState(EMPTY);
+  // Nobody's turn while the cursor draws its mark.
+  const [turn, setTurn] = useState<Player | null>('cursor');
+  const [score, setScore] = useState({ you: 0, cursor: 0 });
+  const [running, setRunning] = useState<string | null>(null);
+  const [hasTakenOff, setHasTakenOff] = useState(false);
+
+  const section = useRef<HTMLElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const glyph = useRef<SVGSVGElement>(null);
-  const canvas = useRef<SVGSVGElement>(null);
-  const cursor = useRef<Cursor | null>(null);
-  const isInView = useInView(stage, 0.3);
+  const keyboardCell = useRef<HTMLElement>(null);
+  const isCurrent = useIsCurrent(section) && !isTouring;
+  // The cursor would scroll the page to a cell that is not in the window.
+  const canPlay = useInView(board, 0.95) && isCurrent;
 
-  const stop = useCallback(() => {
-    cursor.current?.destroy();
-    cursor.current = null;
-    setShow(null);
-    setStep(null);
-  }, []);
+  const line = winningLine(cells);
+  const isOver = line !== undefined || freeCells(cells).length === 0;
 
-  const { reset } = app;
-  const start = useCallback(
-    (next: Show) => {
-      if (!glyph.current || !canvas.current) return;
-      stop();
-      canvas.current.replaceChildren();
-      reset();
-
-      const running =
-        next === 'script'
-          ? createHeroCursor({ glyph: glyph.current, canvas: canvas.current, onStep: setStep })
-          : createTour({ startPoint: glyph.current, onStart: reset });
-      cursor.current = running;
-      setShow(next);
-
-      const end = () => {
-        if (cursor.current === running) stop();
-      };
-      running.finished.then(end, end);
-    },
-    [reset, stop],
+  const join = useCallback(
+    () =>
+      resident.join(SCENE, (startPoint) => {
+        setHasTakenOff(true);
+        return createPlayer(startPoint, glyph.current);
+      }),
+    [],
   );
 
-  // Runs once by itself, unless the visitor prefers less motion or is already busy with the page.
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const act = useCallback((cursor: Cursor, steps: Step[]) => {
+    perform(cursor, steps, (index) => setRunning(steps[index].code));
+    return cursor.do(() => setRunning(null));
+  }, []);
 
+  const pick = (index: number, event: MouseEvent<HTMLElement>) => {
+    // Clicks of the cursor are not trusted by the browser. Here that tells the two players apart.
+    const player: Player = event.nativeEvent.isTrusted ? 'you' : 'cursor';
+    if (player === 'you') {
+      // The keyboard gives a click no detail.
+      keyboardCell.current = event.detail === 0 ? event.currentTarget : null;
+    } else {
+      // A press moves the focus. Someone who plays with the keyboard gets it back.
+      event.currentTarget.blur();
+      keyboardCell.current?.focus({ preventScroll: true });
+    }
+    if (isOver || player !== turn || cells[index]) return;
+
+    const next = cells.map((owner, i) => (i === index ? player : owner));
+    setCells(next);
+    if (winningLine(next)) setScore((before) => ({ ...before, [player]: before[player] + 1 }));
+    setTurn(player === 'you' ? 'cursor' : null);
+  };
+
+  const startAgain = (event?: MouseEvent) => {
+    // The visitor was faster than the cursor, which has the same in mind.
+    if (event?.nativeEvent.isTrusted) resident.leave(SCENE);
+    setRunning(null);
+    setCells(EMPTY);
+    setRound(round + 1);
+    setTurn(round % 2 === 0 ? 'you' : 'cursor');
+  };
+
+  // The cursor thinks, looks around, clicks a cell and draws its circle.
+  useEffect(() => {
+    if (!canPlay || isOver || turn !== 'cursor') return;
+    const isFirst = round === 0 && freeCells(cells).length === 9;
+    const timer = window.setTimeout(
+      () => {
+        // Someone who prefers less motion makes the first move.
+        const cursor = isFirst && prefersCalm() ? null : join();
+        if (!cursor) {
+          setTurn('you');
+          return;
+        }
+        const cell = chooseCell(cells);
+        const other = considerCell(cells, cell);
+        act(cursor, [
+          ...(other === undefined || isFirst ? [] : [hover(`#cell-${other}`)]),
+          click(`#cell-${cell}`),
+          draw(`#mark-${cell}`),
+        ]).do(() => setTurn('you'));
+        if (isFirst) act(cursor, [say('Your move.', 2600)]);
+      },
+      isFirst ? 700 : 260,
+    );
+    return () => window.clearTimeout(timer);
+  }, [canPlay, isOver, turn, cells, round, join, act]);
+
+  // After the game it draws the line if it won, and starts another one if nobody else does.
+  useEffect(() => {
+    if (!canPlay || !isOver) return;
+    const winner = line ? cells[line[0]]! : null;
+    const cursor = join();
+    if (!cursor) return;
+    act(cursor.wait(winner === 'cursor' ? 350 : 500), [
+      ...(winner === 'cursor' ? [draw('#strike', 450)] : []),
+      say(VERDICT[winner ?? 'nobody'], 1900),
+    ]);
+    act(cursor.wait(2600), [click('#new-game')]);
+    // The marks do not change any more once the game is over.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canPlay, isOver, join, act]);
+
+  // It gets restless when you take your time.
+  useEffect(() => {
+    if (!canPlay || isOver || turn !== 'you' || prefersCalm()) return;
     const timer = window.setTimeout(() => {
-      // The cursor would scroll to an app that does not fit in the window.
-      const bottom = board.current?.getBoundingClientRect().bottom ?? Infinity;
-      if (bottom <= window.innerHeight && !cursor.current) start('script');
-    }, 900);
-    const cancel = () => window.clearTimeout(timer);
-    window.addEventListener('keydown', cancel, { once: true });
-    window.addEventListener('pointerdown', cancel, { once: true });
+      const free = freeCells(cells);
+      const cursor = join();
+      if (cursor)
+        act(cursor, [hover(`#cell-${free[free.length >> 1]}`), say('This one is free.', 2200)]);
+    }, 9000);
+    return () => window.clearTimeout(timer);
+  }, [canPlay, isOver, turn, cells, join, act]);
 
-    return () => {
-      cancel();
-      window.removeEventListener('keydown', cancel);
-      window.removeEventListener('pointerdown', cancel);
-    };
-  }, [start]);
-
-  useEffect(() => () => cursor.current?.destroy(), []);
-
-  // The script types into a field and scrolls to its targets, so it waits while nobody watches and
-  // gives way as soon as the visitor uses the page. Events of the cursor itself are not trusted.
+  // It lets go when the visitor scrolls on, or it would pull the page back to its next cell. A mark
+  // that it was drawing is simply there.
+  const mustGo = !isCurrent || (!canPlay && running !== null);
   useEffect(() => {
-    if (show !== 'script') return;
-
-    if (isInView) cursor.current?.play();
-    else cursor.current?.pause();
-
-    const giveWay = (event: Event) => {
-      if (event.isTrusted) stop();
-    };
-    window.addEventListener('keydown', giveWay);
-    stage.current?.addEventListener('pointerdown', giveWay);
-    const element = stage.current;
-
-    return () => {
-      window.removeEventListener('keydown', giveWay);
-      element?.removeEventListener('pointerdown', giveWay);
-    };
-  }, [show, isInView, stop]);
+    if (!mustGo) return;
+    resident.leave(SCENE);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRunning(null);
+    setTurn((before) => before ?? 'you');
+    for (const line of board.current?.querySelectorAll<SVGPathElement>('.home-o path') ?? []) {
+      line.style.strokeDashoffset = '0';
+    }
+  }, [mustGo]);
 
   return (
-    <section ref={stage} className="home-field relative overflow-hidden">
-      <div className="home-wrap grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-8 pt-10 pb-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pt-20 lg:pb-28">
-        <h1 id="hero-title" className="home-headline w-fit lg:self-end">
-          Give your page a second{' '}
-          <span className="whitespace-nowrap">
-            cursor
-            <svg
-              ref={glyph}
-              viewBox="0 0 26 30"
-              aria-hidden="true"
-              className={`home-glyph ${show ? 'opacity-0' : ''}`}
+    <section ref={section} className="home-field">
+      <div className="home-hero home-wrap">
+        <div className="home-hero-copy">
+          <h1 id="hero-title" className="home-headline w-fit">
+            Give your page a second{' '}
+            <span className="whitespace-nowrap">
+              cursor
+              <svg
+                ref={glyph}
+                viewBox="0 0 26 30"
+                aria-hidden="true"
+                className="home-glyph"
+                data-gone={hasTakenOff || isTouring ? '' : undefined}
+              >
+                <path d="M24.9062 17.8506L14.3359 21.5273L14.2256 21.5664L14.1436 21.6494L6.91113 28.9932L0.762695 1.13574L24.9062 17.8506Z" />
+              </svg>
+            </span>
+          </h1>
+        </div>
+
+        <div className="home-hero-game">
+          <div className="flex items-end justify-between gap-4 font-bold">
+            <p>
+              You <span className="home-score">{score.you}</span>
+            </p>
+            <button
+              id="new-game"
+              type="button"
+              onClick={startAgain}
+              className={`home-link ${isOver ? '' : 'invisible'}`}
             >
-              <path d="M24.9062 17.8506L14.3359 21.5273L14.2256 21.5664L14.1436 21.6494L6.91113 28.9932L0.762695 1.13574L24.9062 17.8506Z" />
-            </svg>
-          </span>
-        </h1>
-        <div className="max-lg:order-last">
-          <p className="max-w-[34rem] text-lg leading-relaxed">
-            cursor.js moves, clicks and types on your real interface, like a person would. Write the
-            steps in one chain and use them for product demos, tours and to show what an AI agent is
-            doing.
+              New game
+            </button>
+            <p>
+              <span className="home-score">{score.cursor}</span> cursor.js
+            </p>
+          </div>
+          <div ref={board}>
+            <Board
+              key={round}
+              cells={cells}
+              line={line}
+              isYourTurn={turn === 'you' && !isOver}
+              onPick={pick}
+            />
+          </div>
+          <p className="home-running" data-running={running ? '' : undefined}>
+            <code>{running ? `cursor${running}` : turn === 'you' ? 'Your move' : 'cursor'}</code>
           </p>
-          <div className="mt-8 max-w-md">
+        </div>
+
+        <div className="home-hero-more">
+          <p className="max-w-[32rem] text-lg leading-relaxed xl:text-xl">
+            You just met it. cursor.js moves, clicks, types and draws on your real page, next to the
+            visitor. Use it for product demos, for tours, and to show what an AI agent is doing.
+          </p>
+          <div className="mt-7 max-w-md">
             <CopyCommand command="npm install @cursor.js/core" />
           </div>
-          <div className="mt-4 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link
               to="/docs/$"
               params={{ _splat: 'installation' }}
-              className="home-button inline-flex h-12 items-center px-6"
+              className="home-button inline-flex h-13 items-center px-7"
             >
               Read the docs
             </Link>
             <button
               type="button"
-              onClick={() => (show === 'tour' ? stop() : start('tour'))}
-              className="home-button-quiet h-12 px-6"
+              onClick={() => glyph.current && onTour(glyph.current)}
+              className="home-link"
             >
-              {show === 'tour' ? 'Stop the tour' : 'Take the tour, with sound'}
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
-          <div ref={board}>
-            <TodoApp app={app} />
-          </div>
-          <div className="home-code">
-            <pre className="overflow-x-auto py-4 text-[0.8125rem] leading-7 sm:text-sm sm:leading-7">
-              <code>
-                <span className="home-line">{'const cursor = new Cursor();'}</span>
-                <span className="home-line">{'cursor'}</span>
-                {HERO_STEPS.map(({ code }, index) => (
-                  <span
-                    key={code}
-                    className="home-line"
-                    data-running={index === step ? '' : undefined}
-                  >
-                    {code}
-                  </span>
-                ))}
-              </code>
-            </pre>
-            <button
-              type="button"
-              disabled={show === 'tour'}
-              onClick={() => (show === 'script' ? stop() : start('script'))}
-              className="absolute right-3 bottom-3 h-9 cursor-pointer rounded-lg bg-white/12 px-4 text-sm font-semibold hover:bg-white/20 disabled:opacity-40"
-            >
-              {show === 'script' ? 'Stop' : 'Run'}
+              {isTouring ? 'Stop the tour' : 'Take the tour, with sound'}
             </button>
           </div>
         </div>
       </div>
-      <svg
-        ref={canvas}
-        aria-hidden="true"
-        className="home-trace"
-        data-running={show ? '' : undefined}
-      />
     </section>
   );
+}
+
+function createPlayer(startPoint: CursorPoint | null, glyph: Element | null): Cursor {
+  // The first time it is the big arrow at the end of the headline.
+  const box = !startPoint && glyph ? glyph.getBoundingClientRect() : null;
+  const scale = box ? box.height / ARROW_HEIGHT : 1;
+
+  const cursor = createCursor({
+    size: scale === 1 ? undefined : scale,
+    startPoint: box
+      ? {
+          x: box.left + window.scrollX + 0.76 * scale,
+          y: box.top + window.scrollY + 1.14 * scale,
+        }
+      : startPoint,
+    plugins: [new HandPlugin()],
+  });
+
+  // Beside the steps, so that it shrinks while it flies.
+  if (scale > 1) cursor.do(() => shrink(cursor, scale));
+  return cursor;
+}
+
+function shrink(cursor: Cursor, from: number) {
+  const start = performance.now();
+  const frame = (now: number) => {
+    const progress = Math.min(1, Math.max(0, (now - start) / 750));
+    cursor.cursor.setSize(from + (CURSOR_SIZE - from) * (1 - (1 - progress) ** 3));
+    if (progress < 1 && cursor.cursor.el.isConnected) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }

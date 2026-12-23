@@ -6,6 +6,7 @@
   "scripts": {
     "studio": "remotion studio",
     "render": "remotion render Invite ../docs/public/remotion/invite.mp4 --crf=22",
+    "render:scrub": "remotion render Invite out/scrub.mp4 --scale=1.5 --crf=20 && remotion ffmpeg -y -i out/scrub.mp4 -an -c:v libx264 -preset slow -crf 26 -g 4 -bf 0 -pix_fmt yuv420p -movflags +faststart ../docs/public/remotion/invite-scrub.mp4 && node scripts/write-steps.ts",
     "render:gif": "remotion render Invite ../../.github/assets/demo.gif --codec=gif --every-nth-frame=2 --scale=0.65",
     "render:poster": "remotion still Invite ../docs/public/remotion/invite.jpg --frame=150 --image-format=jpeg --jpeg-quality=85",
     "typecheck": "tsc --noEmit"

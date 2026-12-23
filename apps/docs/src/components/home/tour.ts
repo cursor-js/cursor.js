@@ -14,7 +14,7 @@ import {
   WaitForUserPlugin,
 } from '@cursor.js/plugins';
 import { SITE_VOICE, SITE_VOICE_LANG, siteVoiceProviders } from '@/lib/site-voice';
-import { siteCursorTheme } from './hero-script';
+import { siteLook } from './looks';
 
 const subtitle = { position: 'subtitle' } as const;
 
@@ -34,7 +34,7 @@ export function createTour({
   let hasCommented = false;
 
   const cursor = new Cursor({ speed: 0.7, startPoint });
-  cursor.use(new ThemePlugin(siteCursorTheme));
+  cursor.use(new ThemePlugin(siteLook.theme));
   cursor.use(
     new SoundPlugin({ volume: 0.5, clickSoundUrl: '/click.mp3', typingSoundUrl: '/typing.mp3' }),
   );

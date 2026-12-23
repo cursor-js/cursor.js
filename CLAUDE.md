@@ -25,7 +25,7 @@ Run a single app's dev server with a filter (`pnpm dev` runs **every** package's
 
 ```bash
 pnpm --filter docs dev            # The website (vite dev, port 3000)
-pnpm --filter video studio        # The demo video in Remotion Studio; `render`, `render:gif`, `render:poster` write the files the README and site use
+pnpm --filter video studio        # The demo video in Remotion Studio; `render`, `render:scrub`, `render:gif`, `render:poster` write the files the README and site use
 pnpm --filter chrome-extension dev    # vite build --watch → load apps/chrome-extension/dist as an unpacked MV3 extension
 pnpm --filter chrome-extension lint   # Type-check only (tsc --noEmit)
 ```
@@ -59,7 +59,7 @@ Public exports are gated through `packages/core/src/index.ts`. Any new export mu
 
 `apps/docs` is the whole product website: home page, fumadocs content, demos, the `/create` builder and a shadcn-style component registry (`registry.json` + `registry/`, built to `public/r`). The build renders every page to `dist/client`; there is **no server**, database, accounts or payments, and no environment variables are needed. Read `apps/docs/AGENTS.md` before writing app code: it says how pages get into the build and mandates `<auto-type-table>` for documenting options. Redirects from old addresses are in `apps/docs/vercel.json`.
 
-The home page runs two cursor.js sequences: `src/components/home/hero-script.ts` (the code panel shows the same list it runs) and `tour.ts` (narrated). The tour drives the todo app and the "Love it or hate it?" form, so keep their element IDs (`#todo-input`, `#todo-add`, `#todo-check-N`, `#todo-delete-N`, `#feedback-love`, `#feedback-hate`, `#feedback-message`, `#feedback-submit`). The form opens a prefilled GitHub Discussion (category `general`) and stores nothing.
+The home page has one resident cursor (`src/components/home/resident.ts`) that follows the visitor: it plays tic-tac-toe in the hero, does the jobs from `jobs.ts` in the workshop (the code panel shows the same list it runs), and writes the script in the playground. A scene must call `resident.leave()` when its targets scroll out of view, or the cursor pulls the page back to them. The video follows the scrolling and shows the steps from `invite-steps.json`, which `pnpm --filter video render:scrub` writes together with the video. `tour.ts` is the narrated tour; the resident cursor goes away while it runs. The tour drives the todo app and the "Love it or hate it?" form, so keep their element IDs (`#todo-input`, `#todo-add`, `#todo-check-N`, `#todo-delete-N`, `#feedback-love`, `#feedback-hate`, `#feedback-message`, `#feedback-submit`). The form opens a prefilled GitHub Discussion (category `general`) and stores nothing.
 
 The hosted Gemini TTS service was retired; narration recorded with it is still served from the Vercel Blob store through the `/voices/*` rewrite. The site's own demos play files from `public/voices` with `ttsStatic('/voices')` (see `src/lib/site-voice.ts`). To record missing lines, run `pnpm --filter docs dev` with `AI_GATEWAY_API_KEY` (or a pulled `VERCEL_OIDC_TOKEN`, or `GEMINI_API_KEY`) set, play the demos, and commit the new files. The recorder (`apps/docs/scripts/voice-recorder.ts`) is part of the dev server only.
 

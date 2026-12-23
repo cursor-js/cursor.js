@@ -11,16 +11,16 @@ pnpm --filter docs build
 pnpm --filter docs preview       # serves the built site
 ```
 
-| Path                  | What is there                                                                   |
-| --------------------- | ------------------------------------------------------------------------------- |
-| `content/docs`        | The docs, in MDX                                                                |
-| `src/routes`          | The pages. `routeTree.gen.ts` is generated from this folder                     |
-| `src/components/home` | The home page. `hero-script.ts` and `tour.ts` are the cursor.js sequences on it |
-| `src/lib/demos.ts`    | The list of demo pages (`/demos/<name>`) and the plugins on the home page       |
-| `registry`            | The source of the React player. `pnpm registry` builds it to `public/r`         |
-| `public/voices`       | Recorded narration                                                              |
-| `public/remotion`     | The demo video, rendered from `apps/video`                                      |
-| `vercel.json`         | Redirects from old addresses, and the build settings for Vercel                 |
+| Path                  | What is there                                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `content/docs`        | The docs, in MDX                                                                                                 |
+| `src/routes`          | The pages. `routeTree.gen.ts` is generated from this folder                                                      |
+| `src/components/home` | The home page. `resident.ts` moves one cursor from section to section; `jobs.ts` and `tour.ts` are its sequences |
+| `src/lib/demos.ts`    | The list of demo pages (`/demos/<name>`)                                                                         |
+| `registry`            | The source of the React player. `pnpm registry` builds it to `public/r`                                          |
+| `public/voices`       | Recorded narration                                                                                               |
+| `public/remotion`     | The demo videos, rendered from `apps/video`                                                                      |
+| `vercel.json`         | Redirects from old addresses, and the build settings for Vercel                                                  |
 
 ## Record narration
 
