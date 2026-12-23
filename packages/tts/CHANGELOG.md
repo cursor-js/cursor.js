@@ -1,5 +1,11 @@
 # @cursor.js/tts
 
+## 0.1.3
+
+### Patch Changes
+
+- b3cd161: The website moved to https://cursor-js.vercel.app. The links in the READMEs, in `package.json` and in the console warning point there.
+
 ## 0.1.2
 
 ### Patch Changes
