@@ -1,5 +1,26 @@
 # @cursor.js/core
 
+## 1.5.0
+
+### Minor Changes
+
+- 67da5e1: - `say()` and `prompt()` belong to the cursor that the plugin was added to. With two cursors on a page, one used the options of the other.
+  - `next()` closes a `prompt()`, and `destroy()` no longer leaves its sequence hanging.
+  - No step starts while the cursor is paused, so `do((c) => c.pause())` stops a sequence at that point.
+  - A step that is added while `do()`, `if()` or `until()` runs goes to the end of the queue.
+  - `SoundPlugin` and `ClickSoundPlugin` stop and release their audio on `destroy()`.
+  - `SpeechPlugin` prefers the voice for the exact language and region, follows the `lang` of a line with the voice of the browser, and goes on in silence where the browser has no voices.
+  - The cursor is shown at its place without a delay, and a speech bubble that moves with it costs far less.
+- 67da5e1: - `type()` sends the events of a keyboard for every letter (`keydown`, `keypress`, `beforeinput`, `input`, `keyup`), writes into `contenteditable` elements, leaves `readonly` and `disabled` fields alone, stops at `maxlength`, and accepts `delay: 0`.
+  - `SoundPlugin` plays recorded mice and keyboards from a pack such as `button-sounds`: a sound for the press and the release of the button and of every key.
+  - The cursor finds its way to elements in shadow roots and in frames of the same origin, and can click and type there.
+  - Plugins get the hooks `onPress`, `onRelease`, `onKeyDown` and `onKeyUp`, and the event `next`.
+- 175d6ec: `createHumanPath()` takes a source of randomness as its last argument, so a path can be repeated. `cursorTypeFor(element)` is exported: it tells whether a theme shows the arrow, the hand or the text cursor for an element, and it now picks the text cursor for elements with `cursor: text`.
+
+### Patch Changes
+
+- b3cd161: The website moved to https://cursor-js.vercel.app. The links in the READMEs, in `package.json` and in the console warning point there.
+
 ## 1.4.0
 
 ### Minor Changes
