@@ -32,6 +32,10 @@ describe('GhostCursor', () => {
     expect(cursor.el.style.transform).toBe('translate(100px, 200px) scale(1)');
   });
 
+  it('is shown at its place at once, not behind it', () => {
+    expect(new GhostCursor().el.style.transition).not.toContain('transform');
+  });
+
   it('can scale the cursor size', () => {
     const cursor = new GhostCursor();
     cursor.setSize(2.5);

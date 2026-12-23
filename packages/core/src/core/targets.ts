@@ -1,3 +1,5 @@
+import { frameOffset, isElement, parentOf, windowOf } from './dom.js';
+
 /** A box in the window, such as the result of `getBoundingClientRect()`. A size of 0 is a point. */
 export interface TargetBox {
   x: number;
@@ -62,7 +64,7 @@ export function resolveTarget(target: CursorTarget): Element | VirtualElement | 
 /** The element of a target, or `null` when there is none. */
 export function findElement(target: ElementTarget): Element | null {
   const found = resolveTarget(target);
-  return found instanceof Element ? found : null;
+  return isElement(found) ? found : null;
 }
 
 /** The middle of a target in the window, or `null` while an element is hidden or gone. */
@@ -70,10 +72,11 @@ export function centerOf(target: CursorTarget): { x: number; y: number } | null 
   const found = resolveTarget(target);
   if (!found) return null;
 
-  if (found instanceof Element) {
+  if (isElement(found)) {
     const { left, top, width, height } = found.getBoundingClientRect();
     if (!found.isConnected || (width === 0 && height === 0)) return null;
-    return { x: left + width / 2, y: top + height / 2 };
+    const offset = frameOffset(found);
+    return { x: offset.x + left + width / 2, y: offset.y + top + height / 2 };
   }
 
   const { x, y, width, height } =
@@ -90,8 +93,8 @@ export function stateOf(target: CursorTarget): { isAttached: boolean; isVisible:
 
   // A place without an element is there as long as the target gives one.
   return {
-    isAttached: found.some((item) => !(item instanceof Element) || item.isConnected),
-    isVisible: found.some((item) => !(item instanceof Element) || isVisible(item)),
+    isAttached: found.some((item) => !isElement(item) || item.isConnected),
+    isVisible: found.some((item) => !isElement(item) || isVisible(item)),
   };
 }
 
@@ -101,28 +104,32 @@ export function targetNotFound(target: CursorTarget): Error {
 }
 
 /**
- * Whether the element has to be scrolled to: it sticks out of the window, or a scroll container
- * hides its middle, where the cursor points.
+ * Whether the element has to be scrolled to: it sticks out of the window, or a frame or a scroll
+ * container hides its middle, where the cursor points.
  */
 export function isOutOfView(element: Element): boolean {
   const rect = element.getBoundingClientRect();
+  const offset = frameOffset(element);
   if (
-    rect.top < 0 ||
-    rect.bottom > window.innerHeight ||
-    rect.left < 0 ||
-    rect.right > window.innerWidth
+    offset.y + rect.top < 0 ||
+    offset.y + rect.bottom > window.innerHeight ||
+    offset.x + rect.left < 0 ||
+    offset.x + rect.right > window.innerWidth
   ) {
     return true;
   }
 
   const x = rect.left + rect.width / 2;
   const y = rect.top + rect.height / 2;
+  const view = windowOf(element);
+  if (x < 0 || y < 0 || x > view.innerWidth || y > view.innerHeight) return true;
 
   // The overflow of the body belongs to the window, so the search ends there.
-  for (let node: Element | null = element; node && node !== document.body; ) {
+  const { body } = element.ownerDocument;
+  for (let node: Element | null = element; node && node !== body; ) {
     if (getComputedStyle(node).position === 'fixed') return false; // Nothing further up clips it
-    node = node.parentElement;
-    if (!node || node === document.body) break;
+    node = parentOf(node);
+    if (!node || node === body) break;
 
     const clips = !['', 'visible'].includes(getComputedStyle(node).overflow);
     const box = node.getBoundingClientRect();

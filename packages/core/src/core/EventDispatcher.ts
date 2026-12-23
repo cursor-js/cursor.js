@@ -1,16 +1,10 @@
+import { frameOffset, windowOf, withAncestors } from './dom.js';
 import { setNativeValue } from './utils.js';
 
-/** A position in the viewport, like the one a mouse event carries. */
+/** A position in the window of the page, like the one a mouse event carries. */
 export interface PointerPosition {
   clientX: number;
   clientY: number;
-}
-
-/** The ancestors of an element, starting with the element itself. */
-function withAncestors(element: Element | null): Element[] {
-  const path: Element[] = [];
-  for (let node = element; node; node = node.parentElement) path.push(node);
-  return path;
 }
 
 /** Reproduces the events that Chrome fires for a real mouse, in the same order. */
@@ -36,11 +30,30 @@ export class EventDispatcher {
     element.dispatchEvent(event);
   }
 
-  static triggerInputEvent(element: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  /** Announces a character that is about to be written. Returns `false` when the page refuses it. */
+  static triggerBeforeInput(element: Element, data: string): boolean {
+    const init = { bubbles: true, cancelable: true, composed: true, inputType: 'insertText', data };
+    return element.dispatchEvent(new (windowOf(element).InputEvent)('beforeinput', init));
+  }
+
+  /** Sets the value of a field and tells the page. `data` is the character that was typed. */
+  static triggerInputEvent(
+    element: HTMLInputElement | HTMLTextAreaElement,
+    value: string,
+    data?: string,
+  ) {
     // Override React 16+ native setters
     setNativeValue(element, value);
 
-    const inputEvent = new Event('input', { bubbles: true });
+    const inputEvent =
+      data === undefined
+        ? new Event('input', { bubbles: true })
+        : new (windowOf(element).InputEvent)('input', {
+            bubbles: true,
+            composed: true,
+            inputType: 'insertText',
+            data,
+          });
     element.dispatchEvent(inputEvent);
 
     const changeEvent = new Event('change', { bubbles: true });
@@ -52,10 +65,11 @@ export class EventDispatcher {
     element.classList.toggle('actor-hover', state);
   }
 
-  /** The middle of an element in the viewport. */
+  /** The middle of an element in the window. */
   static centerOf(element: Element): PointerPosition {
     const rect = element.getBoundingClientRect();
-    return { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
+    const { x, y } = frameOffset(element);
+    return { clientX: x + rect.left + rect.width / 2, clientY: y + rect.top + rect.height / 2 };
   }
 
   /**
@@ -64,8 +78,10 @@ export class EventDispatcher {
    */
   static movePointer(from: Element | null, to: Element | null, position: PointerPosition) {
     if (from !== to) {
-      const left = withAncestors(from).filter((element) => !element.contains(to));
-      const entered = withAncestors(to).filter((element) => !element.contains(from));
+      const wayOut = withAncestors(from);
+      const wayIn = withAncestors(to);
+      const left = wayOut.filter((element) => !wayIn.includes(element));
+      const entered = wayIn.filter((element) => !wayOut.includes(element));
 
       for (const kind of ['pointer', 'mouse']) {
         if (from) this.fire(from, `${kind}out`, position, { relatedTarget: to });
@@ -131,14 +147,13 @@ export class EventDispatcher {
 
   /** Focuses the closest element that can have focus, or takes focus away when there is none. */
   private static moveFocus(element: Element) {
-    const { ownerDocument } = element;
-
     for (const candidate of withAncestors(element)) {
       (candidate as HTMLElement).focus?.({ preventScroll: true });
-      if (ownerDocument.activeElement === candidate) return;
+      // For the document, focus in a shadow root is on the host. The root itself knows better.
+      if ((candidate.getRootNode() as Document | ShadowRoot).activeElement === candidate) return;
     }
 
-    (ownerDocument.activeElement as HTMLElement | null)?.blur?.();
+    (element.ownerDocument.activeElement as HTMLElement | null)?.blur?.();
   }
 
   /** Dispatches an event and returns `false` when the page cancelled it. */
@@ -149,28 +164,31 @@ export class EventDispatcher {
     options: PointerEventInit = {},
   ): boolean {
     const reachesAncestors = !/(enter|leave)$/.test(type);
+    const view = windowOf(element);
+    const offset = frameOffset(element);
     const init: PointerEventInit = {
       bubbles: reachesAncestors,
       cancelable: reachesAncestors && type !== 'pointercancel',
       composed: reachesAncestors,
       screenX: window.screenX + position.clientX,
       screenY: window.screenY + position.clientY,
-      ...position,
+      clientX: position.clientX - offset.x,
+      clientY: position.clientY - offset.y,
       ...options,
     };
 
     // A click is a PointerEvent too.
     const isPointerEvent = type.startsWith('pointer') || type === 'click';
     const event =
-      isPointerEvent && typeof PointerEvent === 'function'
-        ? new PointerEvent(type, {
+      isPointerEvent && typeof view.PointerEvent === 'function'
+        ? new view.PointerEvent(type, {
             button: -1, // No button changed
             pointerId: 1,
             pointerType: 'mouse',
             isPrimary: true,
             ...init,
           })
-        : new MouseEvent(type, init);
+        : new view.MouseEvent(type, init);
 
     return element.dispatchEvent(event);
   }

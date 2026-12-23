@@ -58,6 +58,20 @@ describe('ClickSoundPlugin', () => {
     expect(() => plugin.onClickStart(btn)).not.toThrow();
   });
 
+  it('closes its audio when the cursor is destroyed', () => {
+    const close = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        close = close;
+      },
+    );
+
+    new Cursor().use(new ClickSoundPlugin()).destroy();
+
+    expect(close).toHaveBeenCalledOnce();
+  });
+
   it('should not crash if AudioContext is not available', () => {
     vi.stubGlobal('AudioContext', undefined);
 

@@ -49,6 +49,30 @@ describe('SayPlugin', () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
   });
 
+  it('uses the options of the cursor that speaks', async () => {
+    cursor.use(new SayPlugin({ defaultPosition: 'center' }));
+    const other = new Cursor().use(new SayPlugin({ defaultPosition: 'subtitle' }));
+
+    await cursor.say('from one', { duration: 5000 }).finished;
+    await other.say('from two', { duration: 5000 }).finished;
+
+    const bubbles = Array.from(document.querySelectorAll('.cursor-js-speech-bubble'));
+    expect(bubbles.map((bubble) => [bubble.textContent, bubble.classList[1]])).toEqual([
+      ['from one', 'cursor-js-speech-bubble-center'],
+      ['from two', 'cursor-js-speech-bubble-subtitle'],
+    ]);
+    other.destroy();
+  });
+
+  it('is painted on its own, so that the page is not painted again while it moves', async () => {
+    cursor.use(new SayPlugin());
+
+    await cursor.say('Hello', { duration: 5000 }).finished;
+
+    const bubble = document.querySelector<HTMLElement>('.cursor-js-speech-bubble')!;
+    expect(bubble.style.willChange).toBe('transform');
+  });
+
   it('removes the previous bubble when a new say call starts', async () => {
     cursor.use(new SayPlugin());
 

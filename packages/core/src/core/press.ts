@@ -1,3 +1,4 @@
+import { isElement } from './dom.js';
 import { findElement, type ElementTarget } from './targets.js';
 
 /** How long after the release a click can still belong to the same press, for example on touch. */
@@ -48,7 +49,7 @@ export function listenForPress(
     const path = event.composedPath();
     const origin = path[0];
     if (!element || !path.includes(element)) return null;
-    if (origin instanceof Element && origin.closest(DISABLED)) return null;
+    if (isElement(origin) && origin.closest(DISABLED)) return null;
     return { event, element, key, area: element.getBoundingClientRect() };
   };
 
@@ -81,7 +82,7 @@ export function listenForPress(
       const origin = event.composedPath()[0];
       if (repeat || (key !== 'Enter' && key !== ' ')) return;
       const ignored = key === 'Enter' ? `${EDITABLE}, ${SPACE_ONLY}` : EDITABLE;
-      if (origin instanceof Element && origin.closest(ignored)) return;
+      if (isElement(origin) && origin.closest(ignored)) return;
       down = start(event, key);
     },
     keyup: (event) => {
@@ -98,15 +99,16 @@ export function listenForPress(
     },
   };
 
-  // Captures on the document, because pages stop events on their way up.
+  // Captures on the document, because pages stop events on their way up. A frame has its own.
+  const page = findElement(target)?.ownerDocument ?? document;
   for (const type of Object.keys(handlers)) {
-    document.addEventListener(type, handlers[type], true);
+    page.addEventListener(type, handlers[type], true);
   }
 
   return () => {
     clearTimeout(timer);
     for (const type of Object.keys(handlers)) {
-      document.removeEventListener(type, handlers[type], true);
+      page.removeEventListener(type, handlers[type], true);
     }
   };
 }

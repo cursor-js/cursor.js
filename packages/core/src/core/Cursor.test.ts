@@ -294,6 +294,124 @@ describe('Cursor', () => {
     });
   });
 
+  describe('order of steps', () => {
+    it.each(['do', 'if', 'until'] as const)(
+      'runs a step that is added while %s() is running after the steps that already wait',
+      async (method) => {
+        const actor = new Cursor({ humanize: false });
+        const order: string[] = [];
+        let rounds = 0;
+
+        if (method === 'do') actor.do((c) => c.wait(60));
+        if (method === 'if')
+          actor.if(
+            () => true,
+            (c) => c.wait(60),
+          );
+        if (method === 'until')
+          actor.until(
+            () => rounds++ > 0,
+            (c) => c.wait(60),
+          );
+        actor.do(() => order.push('was waiting'));
+
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        actor.do(() => order.push('added later'));
+        await actor.finished;
+
+        expect(order).toEqual(['was waiting', 'added later']);
+      },
+    );
+
+    it('keeps the order of steps that are nested', async () => {
+      const actor = new Cursor({ humanize: false });
+      const order: number[] = [];
+
+      await actor
+        .do((c) => {
+          c.do(() => order.push(1));
+          c.do((inner) => {
+            order.push(2);
+            inner.wait(5).do(() => order.push(3));
+          });
+          c.do(() => order.push(4));
+        })
+        .do(() => order.push(5)).finished;
+
+      expect(order).toEqual([1, 2, 3, 4, 5]);
+    });
+
+    it('adds steps to the end again after the callback of do() failed', async () => {
+      const actor = new Cursor({ humanize: false });
+      const fail = () => {
+        throw new Error('no');
+      };
+      await expect(actor.do(fail).finished).rejects.toThrow('no');
+
+      const ran = vi.fn();
+      await actor.do(ran).finished;
+
+      expect(ran).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('tells plugins about the button and the keys at the moment they go down and up', async () => {
+    const actor = new Cursor({ humanize: false });
+    const log: string[] = [];
+    for (const type of ['pointerdown', 'pointerup', 'keydown', 'keyup']) {
+      input.addEventListener(type, () => log.push(type));
+    }
+    actor.use({
+      name: 'hands',
+      install: () => {},
+      onPress: (target) => log.push(`onPress ${target.id}`),
+      onRelease: (target) => log.push(`onRelease ${target.id}`),
+      onKeyDown: (key) => log.push(`onKeyDown ${key}`),
+      onKeyUp: (key) => log.push(`onKeyUp ${key}`),
+    });
+
+    await actor.type('#test-input', 'a', { delay: 1 }).finished;
+
+    expect(log).toEqual([
+      'pointerdown',
+      'onPress test-input',
+      'pointerup',
+      'onRelease test-input',
+      'keydown',
+      'onKeyDown a',
+      'keyup',
+      'onKeyUp a',
+    ]);
+  });
+
+  it('can be paused at a point in the sequence', async () => {
+    const actor = new Cursor({ humanize: false });
+    const before = vi.fn();
+    const after = vi.fn();
+    actor
+      .do(before)
+      .do((c) => c.pause())
+      .do(after);
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(before).toHaveBeenCalledOnce();
+    expect(after).not.toHaveBeenCalled();
+
+    actor.play();
+    await actor.finished;
+    expect(after).toHaveBeenCalledOnce();
+  });
+
+  it('emits "next" so that plugins can end their own waits', () => {
+    const actor = new Cursor();
+    const listener = vi.fn();
+    actor.on('next', listener);
+
+    actor.next();
+
+    expect(listener).toHaveBeenCalledOnce();
+  });
+
   describe('State Management', () => {
     it('.setState() updates instance state and triggers plugin hooks in sequence', async () => {
       const actor = new Cursor({ humanize: false });

@@ -41,6 +41,8 @@ This is a **pnpm + Turborepo monorepo** (`packages/*` + `apps/*`). Everything is
 | Visual           | `packages/core/src/core/GhostCursor.ts`     | Renders the cursor element; `x`/`y` are page coordinates for `position: 'absolute'` and `'fixed'`. Place plugin overlays with `place()`. `Cursor` keeps it on the hovered element                                                |
 | Engine & Queue   | `packages/core/src/core/Cursor.ts`          | Chainable promise-based action queue (`.hover()`, `.click()`, `.type()`)                                                                                                                                                         |
 | Event Dispatcher | `packages/core/src/core/EventDispatcher.ts` | Chrome's `PointerEvent`/`MouseEvent` sequence for hover and press (recorded from a real mouse), focus, synthetic hover via the `actor-hover` class                                                                               |
+| Keyboard         | `packages/core/src/core/keyboard.ts`        | Presses the keys for `type()`: which events, whether the page allows the letter, fields and `contenteditable`. Internal                                                                                                          |
+| DOM              | `packages/core/src/core/dom.ts`             | Shadow roots and same-origin frames: use `isElement`, `parentOf` and `withAncestors` instead of `instanceof Element`, `parentElement` and `contains`. Internal                                                                   |
 | Math             | `packages/core/src/core/utils.ts`           | Bezier curves, human path generation (`createHumanPath`, `generateHumanPath`)                                                                                                                                                    |
 | Motion           | `packages/core/src/core/motion.ts`          | Duration of a move (Fitts's law), calm path for reduced motion, `nextFrame` with a timer fallback for background tabs. Internal, not exported                                                                                    |
 | Targets          | `packages/core/src/core/targets.ts`         | What a target stands for: first visible match, function results, places without an element. Style-based visibility where there is no layout (jsdom)                                                                              |
@@ -66,6 +68,8 @@ The hosted Gemini TTS service was retired; narration recorded with it is still s
 ## Critical Conventions
 
 **No recursive `this.wait()` inside action methods.** The `Cursor` class has a promise queue; calling `this.wait()` from within an action pushes a new event to the _tail_ of the queue, causing an infinite loop. Use raw `setTimeout` inside a `new Promise(...)` instead.
+
+**Plugins add methods to the cursor, not to its prototype.** In `install(cursor)` write `cursor.say = … cursor.addStep(…)`. All cursors of a page share the prototype, so there the last plugin would answer for every cursor.
 
 **Strict Vanilla JS in core.** `packages/core` must not import any framework library (React, Vue, etc.). Use native DOM APIs only. Strict DOM typings are required (`HTMLInputElement`, `MouseEventInit`, etc.) — no implicit `any`.
 

@@ -51,6 +51,7 @@ export class PromptPlugin implements CursorPlugin {
   private promptElement: HTMLElement | null = null;
   private moveIntervalId: ReturnType<typeof setInterval> | null = null;
   private positionCleanup: PromptPositionerCleanup | null = null;
+  private skip: (() => void) | null = null;
 
   constructor(options: PromptPluginOptions = {}) {
     this.options = {
@@ -60,31 +61,29 @@ export class PromptPlugin implements CursorPlugin {
   }
 
   install(cursor: Cursor) {
-    const showPrompt = this.showPrompt.bind(this);
+    // Added to this cursor only, because another one can have a plugin with other options.
+    cursor.prompt = (message, options) => cursor.addStep(() => this.ask(cursor, message, options));
+  }
 
-    // Extend the prototype so `prompt()` chains like a built-in step.
-    Object.getPrototypeOf(cursor).prompt = function (
-      this: Cursor,
-      message: string,
-      options?: PromptOptions,
-    ) {
-      return this.addStep(async () => {
-        const waitSpeech = options?.waitUntilFinished ?? true;
+  /** Shows the prompt until it is answered, `next()` skips it or the plugin goes away. */
+  private async ask(cursor: Cursor, message: string, options?: PromptOptions) {
+    const speech = cursor.emitAsync('speech_requested', message, {
+      waitUntilFinished: options?.waitUntilFinished ?? true,
+    });
+    const answer = new Promise<void>((resolve, reject) => {
+      this.showPrompt(cursor, message, options, () => resolve()).catch(reject);
+    });
+    let skip = () => {};
+    const skipped = new Promise<void>((resolve) => (skip = resolve));
+    this.skip = skip;
+    cursor.on('next', skip);
 
-        // İkisi eşzamanlı çalışsın: Hem konuşma başlasın hem prompt menüsü açılsın
-        const speechPromise = cursor.emitAsync('speech_requested', message, {
-          waitUntilFinished: waitSpeech,
-        });
-
-        // Ekrana elementi çiz ve resolve'u bekle
-        const promptPromise = new Promise<any>((resolve) => {
-          void showPrompt(this, message, options, resolve);
-        });
-
-        // İkisinden birini sıraya koymak yerine ikisini de aynı anda bekliyoruz
-        await Promise.all([speechPromise, promptPromise]);
-      });
-    };
+    try {
+      await Promise.race([skipped, Promise.all([speech, answer])]);
+    } finally {
+      cursor.off('next', skip);
+      this.close();
+    }
   }
 
   private async showPrompt(
@@ -92,13 +91,14 @@ export class PromptPlugin implements CursorPlugin {
     message: string,
     options: PromptOptions | undefined,
     resolve: (value: any) => void,
-  ) {
+  ): Promise<void> {
     const position = options?.position || this.options.defaultPosition || 'center';
     const positioner = this.resolvePositioner(cursor);
 
-    this.cleanupPosition();
+    this.close();
 
-    this.promptElement = document.createElement('div');
+    const promptElement = document.createElement('div');
+    this.promptElement = promptElement;
     this.promptElement.className = `cursor-js-prompt cursor-js-prompt-${position}`;
 
     // Common styling
@@ -122,11 +122,7 @@ export class PromptPlugin implements CursorPlugin {
     });
 
     const cleanup = (value: any) => {
-      if (this.promptElement) {
-        this.promptElement.remove();
-        this.promptElement = null;
-      }
-      this.cleanupPosition();
+      this.close();
       resolve(value);
     };
 
@@ -173,13 +169,18 @@ export class PromptPlugin implements CursorPlugin {
     }
 
     document.body.appendChild(this.promptElement);
-    this.positionCleanup = await this.positionPrompt(
+    const positionCleanup = await this.positionPrompt(
       cursor,
-      this.promptElement,
+      promptElement,
       position,
       options,
       positioner,
     );
+    if (this.promptElement !== promptElement) {
+      positionCleanup?.(); // It was closed in the meantime
+      return;
+    }
+    this.positionCleanup = positionCleanup;
 
     if (position === 'cursor' && !positioner) {
       this.moveIntervalId = setInterval(() => {
@@ -195,6 +196,11 @@ export class PromptPlugin implements CursorPlugin {
   }
 
   onDestroy() {
+    this.skip?.();
+    this.close();
+  }
+
+  private close() {
     this.cleanupPosition();
     this.promptElement?.remove();
     this.promptElement = null;
