@@ -21,6 +21,7 @@
     "@tanstack/start-static-server-functions": "^1.167.45",
     "@uiw/react-textarea-code-editor": "^3.1.1",
     "@vercel/analytics": "^2.0.1",
+    "button-sounds": "^1.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "fumadocs-core": "^17.0.4",

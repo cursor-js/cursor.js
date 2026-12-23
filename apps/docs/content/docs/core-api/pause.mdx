@@ -7,9 +7,9 @@ description: Instantly freezes the active cursor animation and queue in real-tim
 
 Instantly freezes the global timing loop of the `Cursor` instance. Any active animation (like moving, typing delays, or waiting) will be suspended precisely at the current millisecond.
 
-The sequence and plugins remain paused indefinitely until you call `play()`.
+The sequence and plugins remain paused indefinitely until you call `play()`. No new step starts in the meantime.
 
-_`stop()` acts as an alias to `pause()`._
+`pause()` is not a step: it works at once, also when you write it in a chain. To pause at a point in the sequence, use `.do((c) => c.pause())`. [`stop()`](/docs/core-api/stop) is another name for `pause()`.
 
 ### Use Cases
 

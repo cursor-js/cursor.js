@@ -14,13 +14,8 @@ export class HandPlugin implements CursorPlugin {
   name = 'hand';
 
   install(cursor: Cursor) {
-    Object.getPrototypeOf(cursor).draw = function (
-      this: Cursor,
-      target: string,
-      { duration = 650 }: { duration?: number } = {},
-    ) {
-      return this.addStep(() => draw(this, target, duration));
-    };
+    cursor.draw = (target, { duration = 650 } = {}) =>
+      cursor.addStep(() => draw(cursor, target, duration));
   }
 }
 

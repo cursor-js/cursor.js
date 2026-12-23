@@ -25,25 +25,31 @@ cursor
   .click(() => document.querySelector('#list')!.lastElementChild);
 ```
 
-## Places without an element
+## Shadow DOM and frames
 
-The cursor can also point at something that your page has no element for, such as a control inside an iframe, a point in a chart or a mark on a canvas. Return its box in window coordinates:
+Selectors do not reach into a shadow root or an iframe, so return the element from a function. The cursor goes to the right place and can click and type there as usual:
 
 ```ts
+// In a web component with an open shadow root
+cursor.click(() => document.querySelector('my-menu')!.shadowRoot!.querySelector('button'));
+
+// In an iframe of the same origin
 const frame = document.querySelector('iframe')!;
+cursor.type(() => frame.contentDocument!.querySelector('#card'), '4242');
+```
+
+The browser gives no access to a frame of another origin. Point at a place in it instead, as below.
+
+## Places without an element
+
+The cursor can also point at something that your page has no element for, such as a point in a chart or a mark on a canvas. Return its box in window coordinates:
+
+```ts
+const canvas = document.querySelector('canvas')!;
 
 cursor.hover(() => {
-  const control = frame.contentDocument?.querySelector('#pay');
-  if (!control) return null;
-
-  const outer = frame.getBoundingClientRect();
-  const inner = control.getBoundingClientRect();
-  return {
-    x: outer.x + inner.x,
-    y: outer.y + inner.y,
-    width: inner.width,
-    height: inner.height,
-  };
+  const { x, y } = canvas.getBoundingClientRect();
+  return { x: x + 120, y: y + 80, width: 40, height: 40 };
 });
 ```
 

@@ -165,6 +165,8 @@ export function Playground({ isTouring }: { isTouring: boolean }) {
                   language={file}
                   aria-label={file === 'js' ? 'script.js' : 'index.html'}
                   onChange={(event) => setFiles({ ...files, [file]: event.target.value })}
+                  // The editor indents new lines for a person. The cursor does that itself.
+                  onKeyDown={(event) => event.nativeEvent.isTrusted}
                   padding={24}
                   data-color-mode={resolvedTheme === 'dark' ? 'dark' : 'light'}
                   style={{

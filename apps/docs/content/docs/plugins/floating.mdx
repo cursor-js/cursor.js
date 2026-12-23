@@ -10,7 +10,7 @@ description: Use one Floating UI provider to position SayPlugin, PromptPlugin, a
 ## Installation
 
 ```bash
-npm install @cursor.js/plugins @floating-ui/dom
+npm install @cursor.js/core @cursor.js/plugins
 ```
 
 ## Basic Usage
@@ -95,7 +95,7 @@ cursor.use(new WaitForUserPlugin());
 
 ## Without `FloatingPlugin`
 
-The base plugins still work normally when `FloatingPlugin` is not installed. They fall back to their existing built-in positioning behavior, so `@floating-ui/dom` stays optional for users who do not need collision-aware placement.
+The base plugins still work normally when `FloatingPlugin` is not installed. They fall back to their existing built-in positioning behavior. Floating UI is installed together with `@cursor.js/plugins`, and bundlers leave it out when you do not use `FloatingPlugin`.
 
 ## Manual Positioners
 

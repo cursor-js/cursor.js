@@ -1,25 +1,39 @@
 ---
 title: stop()
-description: Stop the current execution queue.
+description: The same as pause().
 ---
 
 ## `stop()`
 
-The `stop()` method halts the current execution sequence. It cancels any pending actions in the queue and stops the cursor from performing further movements or interactions.
+Freezes the sequence at once, exactly like [`pause()`](/docs/core-api/pause). The steps are kept, and [`play()`](/docs/core-api/play) continues where the cursor stopped.
 
-### Use Cases
+It is not a step. In a chain it runs while the chain is being written, so the cursor would not even start:
 
-- **Handling errors:** Firing `stop()` dynamically from within an `if()` block if a required payment gateway is offline during an e-commerce walkthrough.
-- **User cancellation:** Binding a keyboard shortcut (like Escape) to instantly stop the virtual cursor walkthrough.
+```ts
+cursor.move('#item-1').stop(); // Never moves
+```
 
-### Example
+### Stop at a point in the sequence
+
+Pause inside [`do()`](/docs/core-api/do):
 
 ```ts
 const cursor = new Cursor();
 
 cursor
-  .move('#item-1')
-  .wait(1000)
-  .stop() // The execution stops here. The next line will not run.
+  .hover('#item-1')
+  .do((c) => c.pause()) // Stays here until something calls play()
   .click('#item-2');
+
+document.querySelector('#continue')!.addEventListener('click', () => cursor.play());
+```
+
+### End a sequence for good
+
+Use [`destroy()`](/docs/core-api/destroy). It removes the cursor, and the steps that are left never run:
+
+```ts
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') cursor.destroy();
+});
 ```
