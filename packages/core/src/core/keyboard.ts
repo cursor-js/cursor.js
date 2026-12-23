@@ -35,11 +35,22 @@ function describeKey(key: string): KeyboardEventInit {
 
 function fireKey(element: Element, type: 'keydown' | 'keypress' | 'keyup', key: string): boolean {
   const init = { ...describeKey(key), bubbles: true, cancelable: true, composed: true };
-  if (type === 'keypress') {
-    // Here the codes are those of the character. React skips the event without one.
-    init.keyCode = init.charCode = key === 'Enter' ? 13 : key.charCodeAt(0);
-  }
-  return element.dispatchEvent(new (windowOf(element).KeyboardEvent)(type, init));
+  if (type !== 'keypress') return send(element, type, init);
+
+  // Here the codes are those of the character. React skips the event without one.
+  const charCode = key === 'Enter' ? 13 : key.charCodeAt(0);
+  init.keyCode = charCode;
+  // Safari acts on these two also when a script sends them: it scrolls the page or submits the form.
+  // It looks at the code that the event was created with, and the page at the one that is added.
+  return key === ' ' || key === 'Enter'
+    ? send(element, type, init, { charCode })
+    : send(element, type, { ...init, charCode });
+}
+
+function send(element: Element, type: string, init: KeyboardEventInit, added = {}): boolean {
+  const event = new (windowOf(element).KeyboardEvent)(type, init);
+  for (const [name, value] of Object.entries(added)) Object.defineProperty(event, name, { value });
+  return element.dispatchEvent(event);
 }
 
 /** Writes into a field or an editable element, one key at a time, as a person does. */

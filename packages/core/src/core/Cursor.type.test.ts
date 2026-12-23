@@ -71,6 +71,23 @@ describe('Cursor.type()', () => {
     expect(field().value).toBe('aB1 \n?');
   });
 
+  it('tells the page the character of a key, but not Safari, which would scroll or submit', async () => {
+    document.body.innerHTML = '<textarea id="field"></textarea>';
+    const native = Object.getOwnPropertyDescriptor(KeyboardEvent.prototype, 'charCode')!;
+    const codes: Array<[key: string, page: number, browser: number]> = [];
+    field().addEventListener('keypress', (event) => {
+      codes.push([event.key, event.charCode, native.get!.call(event)]);
+    });
+
+    await cursor.type('#field', 'a \n', { delay: 0 }).finished;
+
+    expect(codes).toEqual([
+      ['a', 97, 97],
+      [' ', 32, 0],
+      ['Enter', 13, 0],
+    ]);
+  });
+
   it.each(['keydown', 'keypress', 'beforeinput'])(
     'leaves out a letter when the page cancels its %s',
     async (type) => {
