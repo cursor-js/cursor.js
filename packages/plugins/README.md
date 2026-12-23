@@ -17,8 +17,6 @@ Cursor themes (Figma-, macOS-, Windows-style arrows, pointers and text beams) ar
 
 ```bash
 npm install @cursor.js/core @cursor.js/plugins
-# FloatingPlugin also needs:
-npm install @floating-ui/dom
 ```
 
 ## Usage
