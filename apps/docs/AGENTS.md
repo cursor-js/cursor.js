@@ -1,10 +1,10 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# The website
 
-# This is NOT the Next.js you know
+TanStack Start and Fumadocs, rendered to static files. Read [README.md](README.md) for the layout.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-
-<!-- END:nextjs-agent-rules -->
+- **No server.** Everything has to work from `dist/client` alone. Server functions run only while the site is built, so give each one `staticFunctionMiddleware`.
+- **Pages without links.** The build finds pages by following links. Add a page that nothing links to, such as a demo in a frame, to `pages` in `vite.config.ts`.
+- **Old addresses.** Redirects are in `vercel.json`. Add one when you move a page.
 
 ## Documentation Guidelines
 

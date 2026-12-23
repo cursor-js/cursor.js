@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# cursorjs.com
 
-## Getting Started
+The website: the home page, the docs, the plugin demos, the `/create` builder and the shadcn registry. It is built with [TanStack Start](https://tanstack.com/start) and [Fumadocs](https://fumadocs.dev).
 
-First, run the development server:
+The build renders every page to a file in `dist/client`. Any file host can serve that folder; nothing runs on a server.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm build                       # once, from the root: the site uses the built packages
+pnpm --filter docs dev           # http://localhost:3000
+pnpm --filter docs build
+pnpm --filter docs preview       # serves the built site
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Path                  | What is there                                                                   |
+| --------------------- | ------------------------------------------------------------------------------- |
+| `content/docs`        | The docs, in MDX                                                                |
+| `src/routes`          | The pages. `routeTree.gen.ts` is generated from this folder                     |
+| `src/components/home` | The home page. `hero-script.ts` and `tour.ts` are the cursor.js sequences on it |
+| `src/lib/demos.ts`    | The list of demo pages (`/demos/<name>`) and the plugins on the home page       |
+| `registry`            | The source of the React player. `pnpm registry` builds it to `public/r`         |
+| `public/voices`       | Recorded narration                                                              |
+| `public/remotion`     | The demo video, rendered from `apps/video`                                      |
+| `vercel.json`         | Redirects from old addresses, and the build settings for Vercel                 |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Record narration
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The demos play files from `public/voices`, named by a hash of the text and the voice. After you change a line, start the dev server with `AI_GATEWAY_API_KEY` (or `GEMINI_API_KEY`) in `.env.local`, play the demo, and commit the new file. A line without a file uses the voice of the browser.

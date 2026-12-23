@@ -1,0 +1,128 @@
+---
+title: Remotion
+description: Put a cursor that moves, clicks and types into a video that you render with Remotion.
+---
+
+`@cursor.js/remotion` brings the cursor into [Remotion](https://www.remotion.dev). You write what the cursor does as a script. The package finds the elements in your React components and draws every frame, so you never measure positions or set keyframes.
+
+<video
+  src="/remotion/invite.mp4"
+  poster="/remotion/invite.jpg"
+  width="1280"
+  height="720"
+  controls
+  muted
+  loop
+  playsInline
+  preload="none"
+  className="rounded-xl border"
+/>
+
+The project for this video is in the repository, in [`apps/video`](https://github.com/cursor-js/cursor.js/tree/main/apps/video).
+
+## Installation
+
+In a Remotion project, version 4.0.342 or later:
+
+```bash
+npm install @cursor.js/remotion
+```
+
+<Callout title="Remotion has its own license">
+  This package is MIT licensed. Remotion is free for individuals and small teams; [larger companies
+  need a company license](https://www.remotion.dev/license).
+</Callout>
+
+## Your first scene
+
+```tsx
+import { CursorStage, cursorScript, useCursor } from '@cursor.js/remotion';
+import { Composition } from 'remotion';
+
+const script = cursorScript().wait(500).type('#email', 'ada@example.com').click('#send').wait(1500);
+
+function SignUp() {
+  const cursor = useCursor();
+
+  return (
+    <form>
+      <input id="email" value={cursor.typed('#email')} readOnly />
+      <button id="send">Send</button>
+      {cursor.clicks('#send') > 0 && <p>Check your inbox.</p>}
+    </form>
+  );
+}
+
+const Video = () => (
+  <CursorStage script={script}>
+    <SignUp />
+  </CursorStage>
+);
+
+export const Root = () => (
+  <Composition
+    id="SignUp"
+    component={Video}
+    durationInFrames={script.durationInFrames(30)}
+    fps={30}
+    width={1280}
+    height={720}
+  />
+);
+```
+
+On a web page the cursor clicks your button and your code reacts. A video has no events: Remotion renders its frames in any order, several at a time. So it works the other way round, and your interface asks `useCursor()` what the cursor has done by this frame.
+
+## The script
+
+`cursorScript()` takes these options:
+
+<auto-type-table path="../../../../packages/remotion/src/script.ts" name="CursorScriptOptions" />
+
+Every step returns a new script. Times are in milliseconds, as in the core.
+
+- `.wait(ms)` lets time pass.
+- `.hover(target, { duration })` moves to a target and stays there.
+- `.move({ x, y })` does the same for a position in the video.
+- `.click(target)` moves to a target and clicks it.
+- `.type(target, text, { delay })` clicks a target and types into it, one key after another.
+- `.say(text, { duration })` shows a bubble next to the cursor.
+
+A target is a CSS selector inside the stage or a position `{ x, y }`. It only has to exist when the cursor arrives, so it can be in a menu that the click before opens. If nothing matches by then, the render stops with an error that names the selector and the frame.
+
+`script.durationInFrames(fps)` gives the length for your composition.
+
+## The stage
+
+<auto-type-table path="../../../../packages/remotion/src/CursorStage.tsx" name="CursorStageProps" />
+
+A theme has the same format as in the [Theme plugin](/docs/plugins/theme), so the cursors of `@cursor.js/plugins` fit:
+
+```tsx
+import { macosCursor, macosPointer, macosText } from '@cursor.js/plugins/cursors';
+
+const theme = { default: macosCursor(), pointer: macosPointer(), text: macosText() };
+
+<CursorStage script={script} theme={theme}>
+```
+
+## What the interface can ask
+
+`useCursor()` works in every component inside the stage.
+
+<auto-type-table path="../../../../packages/remotion/src/useCursor.ts" name="CursorView" />
+
+Use `framesSinceClick()` to animate what a click starts:
+
+```tsx
+const { fps } = useVideoConfig();
+const since = useCursor().framesSinceClick('#open');
+const scale = since === null ? 0 : spring({ frame: since, fps });
+```
+
+## How it finds targets
+
+To know where a target is when the cursor gets there, the stage renders its children once more, invisibly and frozen at that frame. It measures the target and removes the copy. Two things follow:
+
+- Children must render the same for the same frame. Remotion asks for this anyway.
+- Put `<Audio>` and long `<Video>` next to the stage rather than inside it, so they are not loaded twice.

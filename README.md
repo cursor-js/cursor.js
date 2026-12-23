@@ -1,54 +1,100 @@
 # cursor.js
 
-A realistic, human-like virtual cursor for interactive tutorials, product demos, frontend automation and end-to-end testing. It moves along Bezier curves (inspired by Fitts's Law) and dispatches real DOM events (`pointerdown`, `mousedown`, `click`, `input`, …) inside the page, so it works with React, Vue, Angular or plain HTML.
+**Give your page a second cursor.** cursor.js moves, clicks and types on your real interface, like a person would. Use it for product demos, guided tours, and to show what an AI agent is doing.
 
-Everything in this repository is free and open source under the [MIT License](LICENSE).
+[Website](https://cursorjs.com) | [Docs](https://cursorjs.com/docs) | [npm](https://www.npmjs.com/package/@cursor.js/core) | [Discussions](https://github.com/cursor-js/cursor.js/discussions)
 
-## Packages
+![A cursor opens a dialog, types an email address, picks a role and sends the invitation](.github/assets/demo.gif)
 
-| Package                                  | What it is                                                                                                                |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| [`@cursor.js/core`](packages/core)       | The cursor engine and the built-in plugins. No dependencies.                                                              |
-| [`@cursor.js/plugins`](packages/plugins) | Trail, particles, outline, spotlight, floating bubbles, wait-for-user steps and cursor themes. Formerly `@cursor.js/pro`. |
-| [`@cursor.js/tts`](packages/tts)         | The server side of narration: an endpoint handler with Gemini and OpenAI adapters and caches.                             |
-
-## Installation
+## Quick start
 
 ```bash
 npm install @cursor.js/core
 ```
 
-## Usage
-
 ```ts
-import { Cursor } from '@cursor.js/core';
+import { Cursor, SayPlugin, ThemePlugin } from '@cursor.js/core';
 
-const cursor = new Cursor({ speed: 0.5, humanize: true });
+const cursor = new Cursor();
+cursor.use(new ThemePlugin()).use(new SayPlugin());
 
-// Actions are queued; await waits for the whole chain.
-await cursor
-  .hover('#submit-btn')
-  .wait(500)
-  .click('#submit-btn')
-  .type('.search-input', 'Hello World', { delay: 50 }).finished;
+cursor
+  .type('#email', 'ada@example.com')
+  .click('#invite')
+  .waitFor('.toast')
+  .say('The invitation is on its way.');
 ```
+
+The steps run one after another. To go on when they are done, use `await cursor.finished`.
+
+No build step? Load it from a CDN:
+
+```html
+<script type="module">
+  import { Cursor } from 'https://esm.sh/@cursor.js/core';
+
+  new Cursor().click('#start');
+</script>
+```
+
+## Why it feels real
+
+- **It uses the page, not a recording of it.** The cursor sends the same sequence of pointer and mouse events as a real mouse and fills in fields so that React, Vue, Angular and plain HTML all notice.
+- **It moves like a hand.** Paths are slightly curved, and far or small targets take longer to reach.
+- **It keeps its place.** When the page scrolls or the layout shifts, the cursor stays on its element.
+- **It respects people.** With reduced motion turned on, it glides calmly in a straight line.
+
+## Packages
+
+| Package                                    | What it is for                                                                                                        |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| [`@cursor.js/core`](packages/core)         | The cursor, its steps and the basic plugins. No dependencies, any framework.                                          |
+| [`@cursor.js/plugins`](packages/plugins)   | Trail, particles, outline, spotlight, floating bubbles, steps that wait for the visitor, and more cursor themes.      |
+| [`@cursor.js/remotion`](packages/remotion) | The same cursor in videos that you render with [Remotion](https://www.remotion.dev). The video above is made with it. |
+| [`@cursor.js/tts`](packages/tts)           | The server side of narration: Gemini, OpenAI or Vercel AI Gateway, with caches.                                       |
+
+There is also a [React player](https://cursorjs.com/docs/ui/react) with play and pause buttons that you install with shadcn, and a [skill](https://cursorjs.com/docs/skill) that teaches coding agents to write sequences.
 
 ## Plugins
 
-- **Built into `@cursor.js/core`:** ThemePlugin, IndicatorPlugin, RipplePlugin, ClickSoundPlugin, SoundPlugin, LoggingPlugin, SayPlugin, SpeechPlugin, PromptPlugin.
-- **In `@cursor.js/plugins`:** TrailPlugin, ParticlePlugin, OutlinePlugin, SpotlightPlugin, FloatingPlugin, WaitForUserPlugin, and cursor themes in `@cursor.js/plugins/cursors`.
-- **Narration:** `SpeechPlugin` speaks with the browser's voice, or with any voice service through TTS providers: your own endpoint (`ttsEndpoint`), pre-generated files (`ttsStatic`) or a function. See [Text to Speech](https://cursorjs.com/docs/plugins/tts).
+Turn on what the scene needs with `cursor.use(...)`.
 
-## Architecture
+| Plugin                                                                                                                                                         | What it adds                                        | Package   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | --------- |
+| [Theme](https://cursorjs.com/docs/plugins/theme)                                                                                                               | Arrow, hand and text cursors, chosen by the element | `core`    |
+| [Say](https://cursorjs.com/docs/plugins/say)                                                                                                                   | A bubble next to the cursor, or subtitles           | `core`    |
+| [Speech](https://cursorjs.com/docs/plugins/speech)                                                                                                             | Reads the lines aloud, with any voice service       | `core`    |
+| [Prompt](https://cursorjs.com/docs/plugins/prompt)                                                                                                             | Asks the visitor a question                         | `core`    |
+| [Ripple](https://cursorjs.com/docs/plugins/ripple), [Indicator](https://cursorjs.com/docs/plugins/indicator), [Sound](https://cursorjs.com/docs/plugins/sound) | Make clicks and keys visible and audible            | `core`    |
+| [Logging](https://cursorjs.com/docs/plugins/logging)                                                                                                           | Prints every step while you write a sequence        | `core`    |
+| [Spotlight](https://cursorjs.com/docs/plugins/spotlight), [Outline](https://cursorjs.com/docs/plugins/outline)                                                 | Point at one element                                | `plugins` |
+| [Wait for user](https://cursorjs.com/docs/plugins/wait-for-user)                                                                                               | Hands the mouse to the visitor, then goes on        | `plugins` |
+| [Trail](https://cursorjs.com/docs/plugins/trail), [Particle](https://cursorjs.com/docs/plugins/particle)                                                       | A line or sparks behind the cursor                  | `plugins` |
+| [Floating](https://cursorjs.com/docs/plugins/floating)                                                                                                         | Keeps bubbles inside the window                     | `plugins` |
 
-- **Visual layer (`packages/core/src/core/GhostCursor.ts`)**: renders the cursor element in page coordinates, placed on the page or fixed to the screen.
-- **Engine and queue (`packages/core/src/core/Cursor.ts`)**: a chainable, promise-based action queue with `.hover()`, `.click()`, `.type()` and more, plus humanized animation timing.
-- **Event dispatcher (`packages/core/src/core/EventDispatcher.ts`)**: reproduces the `PointerEvent` and `MouseEvent` sequence of a real mouse, marks hovered elements with the `actor-hover` class, and works around React 16+'s value setter so `input` and `change` events register.
-- **Math utilities (`packages/core/src/core/utils.ts`)**: Bezier paths for humanized movement.
+You can also [write your own](https://cursorjs.com/docs/plugins/custom-plugins).
+
+## In a video
+
+```tsx
+import { CursorStage, cursorScript } from '@cursor.js/remotion';
+
+const script = cursorScript().click('#invite').type('#email', 'grace@example.com').click('#send');
+
+<CursorStage script={script}>
+  <Members />
+</CursorStage>;
+```
+
+The package finds the buttons in your React components, so you never measure positions or set keyframes. See [the docs](https://cursorjs.com/docs/remotion). Remotion has [its own license](https://www.remotion.dev/license) and is free for individuals and small teams.
+
+## What it is not
+
+cursor.js runs inside a page. It cannot open other websites, and browsers mark its events as not trusted, so it cannot do what needs a real click, such as opening a file dialog. To drive a whole browser for end-to-end tests, use a tool like Playwright.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security issue, see [SECURITY.md](SECURITY.md).
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the setup, and [SECURITY.md](SECURITY.md) how to report a security issue.
 
 ## License
 

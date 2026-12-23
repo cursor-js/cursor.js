@@ -24,7 +24,8 @@ pnpm --filter @cursor.js/core test src/core/Cursor.test.ts
 Run a single app's dev server with a filter (`pnpm dev` runs **every** package's `dev` task at once via Turbo):
 
 ```bash
-pnpm --filter docs dev            # Next.js site (next dev)
+pnpm --filter docs dev            # The website (vite dev, port 3000)
+pnpm --filter video studio        # The demo video in Remotion Studio; `render`, `render:gif`, `render:poster` write the files the README and site use
 pnpm --filter chrome-extension dev    # vite build --watch → load apps/chrome-extension/dist as an unpacked MV3 extension
 pnpm --filter chrome-extension lint   # Type-check only (tsc --noEmit)
 ```
@@ -33,29 +34,34 @@ For releases, create a changeset manually (see **Changesets** below) — never r
 
 ## Architecture
 
-This is a **pnpm + Turborepo monorepo** (`packages/*` + `apps/*`). Everything is MIT-licensed. The published libraries are `packages/core` (`@cursor.js/core`), `packages/plugins` (`@cursor.js/plugins`, formerly the private `@cursor.js/pro`) and `packages/tts` (`@cursor.js/tts`, server side of narration). `packages/skills` is an independent Git submodule with its own history (agent skills → github.com/cursor-js/skills).
+This is a **pnpm + Turborepo monorepo** (`packages/*` + `apps/*`). Everything is MIT-licensed. The published libraries are `packages/core` (`@cursor.js/core`), `packages/plugins` (`@cursor.js/plugins`, formerly the private `@cursor.js/pro`), `packages/remotion` (`@cursor.js/remotion`) and `packages/tts` (`@cursor.js/tts`, server side of narration). `packages/skills` is an independent Git submodule with its own history (agent skills → github.com/cursor-js/skills).
 
-| Layer            | File                                        | Role                                                                                                                                                                                               |
-| ---------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Visual           | `packages/core/src/core/GhostCursor.ts`     | Renders the cursor element; `x`/`y` are page coordinates for `position: 'absolute'` and `'fixed'`. Place plugin overlays with `place()`. `Cursor` keeps it on the hovered element                  |
-| Engine & Queue   | `packages/core/src/core/Cursor.ts`          | Chainable promise-based action queue (`.hover()`, `.click()`, `.type()`)                                                                                                                           |
-| Event Dispatcher | `packages/core/src/core/EventDispatcher.ts` | Chrome's `PointerEvent`/`MouseEvent` sequence for hover and press (recorded from a real mouse), focus, synthetic hover via the `actor-hover` class                                                 |
-| Math             | `packages/core/src/core/utils.ts`           | Bezier curves, human path generation (`createHumanPath`, `generateHumanPath`)                                                                                                                      |
-| Motion           | `packages/core/src/core/motion.ts`          | Duration of a move (Fitts's law), calm path for reduced motion, `nextFrame` with a timer fallback for background tabs. Internal, not exported                                                      |
-| Targets          | `packages/core/src/core/targets.ts`         | What a target stands for: first visible match, function results, places without an element. Style-based visibility where there is no layout (jsdom)                                                |
-| Movement         | `packages/core/src/core/movement.ts`        | Tells when an element moves for any reason with observers, so that the cursor stays on it without polling. No-op in jsdom                                                                          |
-| Press            | `packages/core/src/core/press.ts`           | Hears a person press a control by pointer or keyboard, also when no `click` follows. Internal; plugins use `cursor.listenForPress()`                                                               |
-| Plugin API       | `packages/core/src/plugins/`                | `CursorPlugin` interface; core plugins: Theme, Indicator, Ripple, ClickSound, Logging, Say, Speech, Prompt. TTS providers (`ttsEndpoint`, `ttsStatic`, `createSpeechKey`) live in `plugins/tts.ts` |
-| TTS Server       | `packages/tts/`                             | `@cursor.js/tts`: `createTTSHandler` for the `ttsEndpoint` protocol, Gemini/OpenAI/AI Gateway adapters, memory and file caches. Server-side, no DOM                                                |
-| Extra Plugins    | `packages/plugins/`                         | Trail, Particle, Outline, Spotlight, Floating, WaitForUser plugins and cursor themes (`./cursors`); browser global `CursorJsPlugins`                                                               |
-| Site & Backend   | `apps/docs/`                                | Next.js 16 app — **not just docs** (see below): fumadocs content, marketing, demos, `/create` builder, shadcn registry, feedback form                                                              |
-| Chrome Extension | `apps/chrome-extension/`                    | MV3 extension built with Vite (`service-worker.ts`, popup, side panel) — demo editor for Cursor.js sequences                                                                                       |
+| Layer            | File                                        | Role                                                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visual           | `packages/core/src/core/GhostCursor.ts`     | Renders the cursor element; `x`/`y` are page coordinates for `position: 'absolute'` and `'fixed'`. Place plugin overlays with `place()`. `Cursor` keeps it on the hovered element                                                |
+| Engine & Queue   | `packages/core/src/core/Cursor.ts`          | Chainable promise-based action queue (`.hover()`, `.click()`, `.type()`)                                                                                                                                                         |
+| Event Dispatcher | `packages/core/src/core/EventDispatcher.ts` | Chrome's `PointerEvent`/`MouseEvent` sequence for hover and press (recorded from a real mouse), focus, synthetic hover via the `actor-hover` class                                                                               |
+| Math             | `packages/core/src/core/utils.ts`           | Bezier curves, human path generation (`createHumanPath`, `generateHumanPath`)                                                                                                                                                    |
+| Motion           | `packages/core/src/core/motion.ts`          | Duration of a move (Fitts's law), calm path for reduced motion, `nextFrame` with a timer fallback for background tabs. Internal, not exported                                                                                    |
+| Targets          | `packages/core/src/core/targets.ts`         | What a target stands for: first visible match, function results, places without an element. Style-based visibility where there is no layout (jsdom)                                                                              |
+| Movement         | `packages/core/src/core/movement.ts`        | Tells when an element moves for any reason with observers, so that the cursor stays on it without polling. No-op in jsdom                                                                                                        |
+| Press            | `packages/core/src/core/press.ts`           | Hears a person press a control by pointer or keyboard, also when no `click` follows. Internal; plugins use `cursor.listenForPress()`                                                                                             |
+| Plugin API       | `packages/core/src/plugins/`                | `CursorPlugin` interface; core plugins: Theme, Indicator, Ripple, ClickSound, Logging, Say, Speech, Prompt. TTS providers (`ttsEndpoint`, `ttsStatic`, `createSpeechKey`) live in `plugins/tts.ts`                               |
+| TTS Server       | `packages/tts/`                             | `@cursor.js/tts`: `createTTSHandler` for the `ttsEndpoint` protocol, Gemini/OpenAI/AI Gateway adapters, memory and file caches. Server-side, no DOM                                                                              |
+| Extra Plugins    | `packages/plugins/`                         | Trail, Particle, Outline, Spotlight, Floating, WaitForUser plugins and cursor themes (`./cursors`); browser global `CursorJsPlugins`                                                                                             |
+| Remotion         | `packages/remotion/`                        | `cursorScript()` (timing, independent of layout), `<CursorStage>` (measures targets in frozen, invisible copies) and `useCursor()`. Every frame is a pure function of the frame number: no effects over time, no `Math.random()` |
+| Website          | `apps/docs/`                                | Static TanStack Start site: home page, fumadocs content, demos, `/create` builder, shadcn registry, feedback form                                                                                                                |
+| Chrome Extension | `apps/chrome-extension/`                    | MV3 extension built with Vite (`service-worker.ts`, popup, side panel) — demo editor for Cursor.js sequences                                                                                                                     |
 
 Public exports are gated through `packages/core/src/index.ts`. Any new export must be added there.
 
-### `apps/docs` is full-stack, not just docs
+### The website (`apps/docs`)
 
-Despite the name, `apps/docs` is the product website: fumadocs content, demos, the `/create` builder and a shadcn-style component registry (`registry.json` + `registry/`, served at `/r`). It has **no database**, accounts, licenses or payments, and builds without any environment variables. The home page's "Love it or Hate it?" form opens a prefilled GitHub Discussion (category `general`) instead of storing anything; the home tour drives that form, so keep its element IDs (`#feedback-love`, `#feedback-hate`, `#feedback-message`, `#feedback-submit`). The hosted Gemini TTS service was retired: `/api/tts` answers 410 for old clients, and narration recorded earlier is still served from the Vercel Blob store through the `/voices/*` rewrite. The site's own demos narrate with `ttsStatic('/voices')` from `public/voices` (see `src/lib/site-voice.ts`); to record missing lines, run `pnpm --filter docs dev` with `AI_GATEWAY_API_KEY` (or a pulled `VERCEL_OIDC_TOKEN`, or `GEMINI_API_KEY`) set, play the demos, and commit the new files — `/api/voices` records only in development and answers 204 in production. Before writing app code, read `apps/docs/AGENTS.md` (its `CLAUDE.md` just imports it): it flags a **non-standard Next.js** build — consult `node_modules/next/dist/docs/` first — and mandates `<auto-type-table>` for documenting options.
+`apps/docs` is the whole product website: home page, fumadocs content, demos, the `/create` builder and a shadcn-style component registry (`registry.json` + `registry/`, built to `public/r`). The build renders every page to `dist/client`; there is **no server**, database, accounts or payments, and no environment variables are needed. Read `apps/docs/AGENTS.md` before writing app code: it says how pages get into the build and mandates `<auto-type-table>` for documenting options. Redirects from old addresses are in `apps/docs/vercel.json`.
+
+The home page runs two cursor.js sequences: `src/components/home/hero-script.ts` (the code panel shows the same list it runs) and `tour.ts` (narrated). The tour drives the todo app and the "Love it or hate it?" form, so keep their element IDs (`#todo-input`, `#todo-add`, `#todo-check-N`, `#todo-delete-N`, `#feedback-love`, `#feedback-hate`, `#feedback-message`, `#feedback-submit`). The form opens a prefilled GitHub Discussion (category `general`) and stores nothing.
+
+The hosted Gemini TTS service was retired; narration recorded with it is still served from the Vercel Blob store through the `/voices/*` rewrite. The site's own demos play files from `public/voices` with `ttsStatic('/voices')` (see `src/lib/site-voice.ts`). To record missing lines, run `pnpm --filter docs dev` with `AI_GATEWAY_API_KEY` (or a pulled `VERCEL_OIDC_TOKEN`, or `GEMINI_API_KEY`) set, play the demos, and commit the new files. The recorder (`apps/docs/scripts/voice-recorder.ts`) is part of the dev server only.
 
 ## Critical Conventions
 
@@ -69,7 +75,7 @@ Despite the name, `apps/docs` is the product website: fumadocs content, demos, t
 
 **Speech keys must match.** `createSpeechKey` exists twice, in `packages/core/src/plugins/tts.ts` (browser) and `packages/tts/src/key.ts` (server). Both tests pin the same reference hashes and `packages/tts/src/key.test.ts` compares the two; change them together or pre-generated voice files stop matching.
 
-**TDD for core, plugins and tts packages.** Write failing Vitest tests first, then implement until green. TDD is optional for `apps/docs` and `refactor`/`chore`/`style` tasks.
+**TDD for the packages (core, plugins, tts, remotion).** Write failing Vitest tests first, then implement until green. TDD is optional for `apps/docs` and `refactor`/`chore`/`style` tasks.
 
 ## Skills Submodule (`packages/skills`)
 

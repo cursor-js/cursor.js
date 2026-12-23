@@ -1,0 +1,200 @@
+/* The home page. Its colors replace the tokens, so every component on it follows. */
+.home {
+  --background: #ffffff;
+  --foreground: #0f2a21;
+  --card: #ffffff;
+  --card-foreground: #0f2a21;
+  --muted: #f1f5f3;
+  --muted-foreground: #4b6159;
+  --accent: #e3f1ea;
+  --accent-foreground: #0f2a21;
+  --primary: #00734f;
+  --primary-foreground: #ffffff;
+  --border: rgb(15 42 33 / 0.16);
+  --ring: #00734f;
+  --field: #f7c5d5;
+  --trace: #00734f;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.dark .home {
+  --background: #0a1d17;
+  --foreground: #fbe4eb;
+  --card: #17392e;
+  --card-foreground: #fbe4eb;
+  --muted: #102a21;
+  --muted-foreground: #b3c4bc;
+  --accent: #1f4a3b;
+  --accent-foreground: #fbe4eb;
+  --primary: #ff9cc0;
+  --primary-foreground: #0f2a21;
+  --border: rgb(251 228 235 / 0.18);
+  --ring: #ff9cc0;
+  --field: #0f2a21;
+  --trace: #ff9cc0;
+}
+
+.home-field {
+  background: var(--field);
+}
+
+.home-ink {
+  --foreground: #fbe4eb;
+  --muted-foreground: #c4d3cc;
+  --primary: #f7c5d5;
+  --primary-foreground: #0f2a21;
+  background: #0f2a21;
+  color: var(--foreground);
+}
+
+.dark .home-ink {
+  background: #17392e;
+}
+
+.home-wrap {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 3rem);
+}
+
+.home-headline {
+  font-size: clamp(2.75rem, 1.4rem + 4.6vw, 5.25rem);
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.home-title {
+  font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
+  font-weight: 750;
+  font-stretch: 112%;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.home-glyph {
+  display: inline-block;
+  height: 0.86em;
+  margin-left: 0.14em;
+  vertical-align: -0.12em;
+  overflow: visible;
+}
+
+.home-glyph path {
+  fill: #00ff26;
+  stroke: #0f2a21;
+  stroke-miterlimit: 16;
+}
+
+.home-button,
+.home-button-quiet {
+  cursor: pointer;
+  border-radius: 0.625rem;
+  font-weight: 650;
+}
+
+.home-button {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.home-button:hover:not(:disabled),
+.home-button.actor-hover {
+  background: color-mix(in oklab, var(--primary) 86%, var(--foreground));
+}
+
+.home-button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.home-button-quiet {
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.home-button-quiet:hover {
+  background: color-mix(in oklab, currentColor 10%, transparent);
+}
+
+.home :is(a, button):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.home-window {
+  padding: 1.5rem;
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.home-code {
+  position: relative;
+  border-radius: 1rem;
+  background: #0f2a21;
+  color: #fbe4eb;
+}
+
+.dark .home-code {
+  background: #06130f;
+}
+
+.home-line {
+  display: block;
+  width: fit-content;
+  min-width: 100%;
+  padding-inline: 1.5rem;
+}
+
+.home-line[data-running] {
+  background: #00ff26;
+  color: #0f2a21;
+}
+
+.home-trace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  /* Afterwards the way stays as a hint, light enough to read through. */
+  opacity: 0.28;
+  transition: opacity 600ms ease-out;
+}
+
+.home-trace[data-running] {
+  opacity: 1;
+}
+
+.home-trace :is(path, circle) {
+  fill: none;
+  stroke: var(--trace);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* In one column the way crosses the text, so it goes when the cursor is back. */
+@media (max-width: 63.99rem) {
+  .home-trace:not([data-running]) {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-todo {
+    animation: home-todo-in 240ms ease-out;
+  }
+
+  @keyframes home-todo-in {
+    from {
+      background: var(--accent);
+    }
+  }
+}

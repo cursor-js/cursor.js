@@ -32,7 +32,7 @@ Follow these exact steps sequentially. Complete one step before moving to the ne
    - Implement the requested changes.
    - **Context Rules:**
      - For `feat` or `fix` in core packages, adhere strictly to TDD and Vanilla JS rules from AGENTS.md. Use the `tdd` skill/tool: write failing Vitest tests first, then implement the code until the tests pass.
-     - For `refactor`, `chore`, or `style`, or changes in `apps/docs` (Next.js/React), strict TDD/Vanilla JS rules can be relaxed appropriately.
+     - For `refactor`, `chore`, or `style`, or changes in `apps/docs` (TanStack Start/React), strict TDD/Vanilla JS rules can be relaxed appropriately.
    - Run `pnpm lint` and/or `pnpm build` to check for syntax or import errors, fixing any issues found.
    - Run `pnpm test` to verify the changes don't break anything. Iterate until all tests are green.
    - **Test Coverage:** Review the affected test files. If existing tests don't cover the changed behavior, add missing tests. Every task type should leave the codebase with adequate test coverage.

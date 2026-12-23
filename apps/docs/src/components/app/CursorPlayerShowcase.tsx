@@ -1,5 +1,3 @@
-'use client';
-
 import * as React from 'react';
 import { Cursor, IndicatorPlugin, ThemePlugin } from '@cursor.js/core';
 import { ChevronDown, Code2, Pause, Play } from 'lucide-react';
@@ -207,7 +205,10 @@ function DemoTargetPanel({
       <p className="text-sm font-medium text-muted-foreground">{title}</p>
       <div className="mt-4 space-y-4 rounded-[24px] border border-border/70 bg-background p-5">
         <div className="space-y-2">
-          <label htmlFor={targets.email.slice(1)} className="text-sm font-medium tracking-tight text-foreground">
+          <label
+            htmlFor={targets.email.slice(1)}
+            className="text-sm font-medium tracking-tight text-foreground"
+          >
             Email
           </label>
           <input
@@ -285,7 +286,10 @@ function CursorPlayerPreviewSurface() {
     <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
       <div className="flex min-h-[300px] items-center justify-center rounded-[24px] bg-gradient-to-br from-white via-white to-emerald-50/80 p-6 dark:from-neutral-950 dark:via-neutral-950 dark:to-emerald-950/30">
         <div>
-          <CursorPlayer createCursor={createSignupCursor} buildSequence={buildDefaultSignupSequence}>
+          <CursorPlayer
+            createCursor={createSignupCursor}
+            buildSequence={buildDefaultSignupSequence}
+          >
             <div className="flex flex-wrap items-center justify-center gap-4">
               <div className="inline-flex items-center gap-3 rounded-full border border-border/70 bg-background/80 px-3 py-2">
                 <CursorPlayer.Cursor className="size-5" />

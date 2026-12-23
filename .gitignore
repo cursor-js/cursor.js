@@ -23,7 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .turbo
-apps/docs/.next
 apps/chrome-extension/
 
 # Local Codex config
