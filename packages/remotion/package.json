@@ -1,0 +1,61 @@
+{
+  "name": "@cursor.js/remotion",
+  "version": "0.0.0",
+  "description": "The cursor.js cursor for Remotion: script a cursor that moves, clicks and types in your videos, frame by frame.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "keywords": [
+    "remotion",
+    "cursor",
+    "video",
+    "product-demo",
+    "cursor.js"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cursor-js/cursor.js.git",
+    "directory": "packages/remotion"
+  },
+  "homepage": "https://cursorjs.com/docs/remotion",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cursor.js/core": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "remotion": "^4.0.342"
+  },
+  "devDependencies": {
+    "@remotion/player": "4.0.551",
+    "@testing-library/react": "^16.3.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "jsdom": "^29.0.2",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "remotion": "4.0.551",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.4"
+  }
+}
