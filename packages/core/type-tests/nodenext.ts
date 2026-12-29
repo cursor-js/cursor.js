@@ -11,12 +11,15 @@ import {
   type CursorPoint,
   type CursorStartPoint,
   type CursorTarget,
+  type DragDistance,
+  type DragOptions,
   type ElementTarget,
   type PointerPosition,
   type TargetBox,
   type TTSProvider,
   type VirtualElement,
   type WaitForOptions,
+  type WaitForPressOptions,
 } from '@cursor.js/core';
 
 const providers: TTSProvider[] = [ttsStatic('/voices'), ttsEndpoint('/api/tts')];
@@ -43,7 +46,12 @@ cursor.highlight('#title').say('Here');
 
 // Every type in the signatures of the public API can be imported by name.
 const startPoint: CursorStartPoint = '#start';
-const options: CursorOptions = { startPoint, position: 'fixed', moveDuration: (px) => px };
+const options: CursorOptions = {
+  startPoint,
+  position: 'fixed',
+  moveDuration: (px) => px,
+  pressDelay: 0,
+};
 const wait: WaitForOptions = { state: 'hidden', timeout: 500 };
 const point: CursorPoint = { x: 1, y: 2 };
 const position: PointerPosition = { clientX: point.x, clientY: point.y };
@@ -72,6 +80,20 @@ created
   .type(find, 'x')
   .waitForPress(find);
 for (const target of anywhere) created.hover(target);
+const by: DragDistance = { dx: 40 };
+const slowly: DragOptions = { hold: 600, duration: 900 };
+const still: WaitForPressOptions = { pulse: false };
+created
+  .drag(find, box, slowly)
+  .drag('#thumb', by)
+  .point(place)
+  .key('Control+k')
+  .hide()
+  .show()
+  .waitForPress('#save', still)
+  .cancel();
+// @ts-expect-error A place cannot be dragged.
+created.drag(box, '#zone');
 // @ts-expect-error A place cannot be clicked.
 created.click(box);
 // @ts-expect-error A place cannot be pressed.

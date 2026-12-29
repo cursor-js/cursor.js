@@ -42,6 +42,16 @@ describe('EventDispatcher & Utils', () => {
     expect(changeEventTriggered).toBe(true);
   });
 
+  it('sends no change event for a letter, because the text is not complete', () => {
+    const changed = vi.fn();
+    element.addEventListener('change', changed);
+
+    EventDispatcher.triggerInputEvent(element, 'H', 'H');
+
+    expect(element.value).toBe('H');
+    expect(changed).not.toHaveBeenCalled();
+  });
+
   it('adds and removes mimic hover class', () => {
     EventDispatcher.toggleMimicHover(element, true);
     expect(element.classList.contains('actor-hover')).toBe(true);
@@ -144,6 +154,32 @@ describe('EventDispatcher & Utils', () => {
       EventDispatcher.click(blank);
 
       expect(document.activeElement).toBe(document.body);
+    });
+
+    it.each([
+      ['<button></button>', false],
+      ['<a href="#x"></a>', false],
+      ['<div tabindex="0"></div>', false],
+      ['<input type="checkbox">', false],
+      ['<input type="range">', false],
+      ['<input type="submit">', false],
+      ['<input>', undefined],
+      ['<input type="email">', undefined],
+      ['<input type="date">', undefined],
+      ['<textarea></textarea>', undefined],
+      ['<select></select>', undefined],
+    ])('shows a focus ring on %s only as a mouse would', (html, focusVisible) => {
+      document.body.innerHTML = html;
+      const pressed = document.body.firstElementChild as HTMLElement;
+      const focus = vi.spyOn(pressed, 'focus');
+
+      EventDispatcher.click(pressed);
+
+      expect(focus).toHaveBeenCalledOnce();
+      expect(focus.mock.calls[0][0]).toMatchObject({ preventScroll: true });
+      expect((focus.mock.calls[0][0] as { focusVisible?: boolean }).focusVisible).toBe(
+        focusVisible,
+      );
     });
 
     it('toggles a checkbox once', () => {

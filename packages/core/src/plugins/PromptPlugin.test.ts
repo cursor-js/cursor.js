@@ -97,6 +97,20 @@ describe('PromptPlugin', () => {
     expect(after).toHaveBeenCalledOnce();
   });
 
+  it('closes without the steps behind it when cancel() is called', async () => {
+    cursor.on('speech_requested', () => new Promise(() => {})); // Narration that is still playing
+    cursor.use(new PromptPlugin());
+    const after = vi.fn();
+    cursor.prompt('Continue?').do(after);
+    await vi.waitFor(() => expect(document.querySelector('.cursor-js-prompt')).not.toBeNull());
+
+    cursor.cancel();
+    await cursor.finished;
+
+    expect(document.querySelector('.cursor-js-prompt')).toBeNull();
+    expect(after).not.toHaveBeenCalled();
+  });
+
   it.each(['destroy', 'removePlugin'] as const)(
     'does not leave the sequence hanging after %s()',
     async (method) => {

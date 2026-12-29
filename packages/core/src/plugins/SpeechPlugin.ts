@@ -160,7 +160,8 @@ export class SpeechPlugin implements CursorPlugin {
   private playbackQueue: Promise<void> = Promise.resolve();
   private pendingRequests = new Set<AbortController>();
   private activeAudio = new Set<ActiveAudio>();
-  private destroyed = false;
+  /** Goes up when all lines have to end. Those from before do not start any more. */
+  private round = 0;
 
   constructor(options: SpeechPluginOptions = {}) {
     this.options = {
@@ -197,6 +198,7 @@ export class SpeechPlugin implements CursorPlugin {
     };
 
     cursor.on('speech_requested', this.speechRequestedHandler);
+    cursor.on('cancel', this.silence);
 
     const sayPlugin = cursor.getPlugin('say');
     if (!(sayPlugin instanceof SayPluginClass)) {
@@ -217,21 +219,21 @@ export class SpeechPlugin implements CursorPlugin {
   onDestroy(): void {
     if (this.cursor && this.speechRequestedHandler) {
       this.cursor.off('speech_requested', this.speechRequestedHandler);
+      this.cursor.off('cancel', this.silence);
     }
 
-    this.destroyed = true;
-    this.abortPendingRequests();
-    this.stopActiveAudio();
-    this.setLoading(false);
-    this.playbackQueue = Promise.resolve();
-
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-
+    this.silence();
     this.speechRequestedHandler = null;
     this.cursor = null;
   }
+
+  /** Ends the line that is spoken and all that wait. */
+  private silence = (): void => {
+    this.round++;
+    this.abortPendingRequests();
+    this.setLoading(false);
+    this.interruptActiveSpeech();
+  };
 
   setEnabled(enabled: boolean): void {
     this.options.enabled = enabled;
@@ -408,7 +410,7 @@ export class SpeechPlugin implements CursorPlugin {
       this.interruptActiveSpeech();
     }
 
-    const finished = this.playSource(source);
+    const finished = this.playSource(source, this.round);
     finished.catch((e) => console.error('[SpeechPlugin]', e));
 
     return {
@@ -419,6 +421,7 @@ export class SpeechPlugin implements CursorPlugin {
 
   private enqueue(source: SpeechSource): SpeechPlayback {
     const previousPlayback = this.playbackQueue.catch(() => {});
+    const { round } = this;
     let resolveStarted: () => void = () => {};
     const started = new Promise<void>((resolve) => {
       resolveStarted = resolve;
@@ -426,7 +429,7 @@ export class SpeechPlugin implements CursorPlugin {
 
     const currentPlayback = previousPlayback.then(() => {
       resolveStarted();
-      return this.playSource(source);
+      return this.playSource(source, round);
     });
 
     this.playbackQueue = currentPlayback.catch(() => {});
@@ -438,8 +441,8 @@ export class SpeechPlugin implements CursorPlugin {
     };
   }
 
-  private playSource(source: SpeechSource): Promise<void> {
-    if (this.destroyed) {
+  private playSource(source: SpeechSource, round: number): Promise<void> {
+    if (round !== this.round) {
       if (source.kind === 'audio' && source.revoke) URL.revokeObjectURL(source.url);
       return Promise.resolve();
     }
@@ -505,8 +508,9 @@ export class SpeechPlugin implements CursorPlugin {
       return;
     }
 
+    const { round } = this;
     const voices = await this.loadVoices();
-    if (this.destroyed) return;
+    if (round !== this.round) return;
     if (voices.length === 0) {
       console.warn('[SpeechPlugin] This browser has no voices, so the line is not spoken.');
       return;

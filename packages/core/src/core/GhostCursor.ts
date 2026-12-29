@@ -5,12 +5,18 @@ export interface GhostCursorOptions {
   zIndex?: number;
 }
 
-/** Draws the cursor. `x` and `y` are page coordinates, also when it is fixed to the screen. */
+/** How long the cursor takes to appear and to disappear. */
+export const FADE_MS = 160;
 
+/** How long one beat of the pulse takes. */
+const PULSE_MS = 1400;
+
+/** Draws the cursor. `x` and `y` are page coordinates, also when it is fixed to the screen. */
 export class GhostCursor {
   public el: HTMLDivElement;
   public scale: number = 1;
   private readonly isFixed: boolean;
+  private isHidden = false;
   /** Where the element is, measured from the page or, when it is fixed, from the window. */
   private left = 0;
   private top = 0;
@@ -31,7 +37,7 @@ export class GhostCursor {
       pointer-events: none;
       z-index: ${zIndex};
       transform-origin: center center;
-      transition: opacity 0.16s ease-out;
+      transition: opacity ${FADE_MS}ms ease-out;
       opacity: 0;
     `;
 
@@ -41,7 +47,7 @@ export class GhostCursor {
 
     const reveal = () => {
       if (this.el.isConnected) {
-        this.el.style.opacity = '1';
+        this.el.style.opacity = this.isHidden ? '0' : '1';
       }
     };
 
@@ -77,6 +83,37 @@ export class GhostCursor {
     this.x = pageX;
     this.y = pageY;
     this.render();
+  }
+
+  /** Fades out at once. The cursor keeps its place and goes on moving. */
+  hide() {
+    this.isHidden = true;
+    this.el.style.opacity = '0';
+  }
+
+  show() {
+    this.isHidden = false;
+    this.el.style.opacity = '1';
+  }
+
+  /**
+   * Swells and shrinks gently, to show that it is the turn of the person. Returns a function that
+   * ends it with the current beat.
+   */
+  pulse(): () => void {
+    // It has to be added to the place of the cursor. Browsers that cannot would replace it.
+    if (typeof KeyframeEffect !== 'function' || !('composite' in KeyframeEffect.prototype)) {
+      return () => {};
+    }
+
+    const { effect } = this.el.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.2)' }, { transform: 'scale(1)' }],
+      { duration: PULSE_MS, iterations: Infinity, easing: 'ease-in-out', composite: 'add' },
+    );
+    return () => {
+      const beat = effect?.getComputedTiming().currentIteration ?? 0;
+      effect?.updateTiming({ iterations: beat + 1 });
+    };
   }
 
   /** Plugin-facing helper: places an element at a position on the page, in the way of the cursor. */

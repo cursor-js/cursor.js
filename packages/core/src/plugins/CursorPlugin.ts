@@ -8,13 +8,15 @@ export interface CursorPlugin {
   onMove?: (x: number, y: number) => void;
   onClickStart?: (target: Element) => void;
   onHoverStart?: (target: Element) => void;
+  /** A press does not reach its target, because `touched` covers it and gets the events. */
+  onMiss?: (target: Element, touched: Element) => void;
   /** The mouse button goes down. `onClickStart` comes earlier, when the cursor gets ready. */
   onPress?: (target: Element) => void;
   /** The mouse button comes up again. */
   onRelease?: (target: Element) => void;
   onTypeStart?: (text: string) => void;
   onTypeEnd?: () => void;
-  /** `type()` presses a key, such as `a`, a space or `Enter`. */
+  /** `type()` or `key()` presses a key, such as `a`, a space or `Enter`. */
   onKeyDown?: (key: string) => void;
   onKeyUp?: (key: string) => void;
   onStateChange?: (newState: Record<string, any>, oldState: Record<string, any>) => void;

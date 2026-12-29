@@ -62,6 +62,8 @@ export class SayPlugin implements CursorPlugin {
   install(cursor: Cursor) {
     // Added to this cursor only, because another one can have a plugin with other options.
     cursor.say = (text, options) => cursor.addStep(() => this.showBubble(cursor, text, options));
+    // Nothing else would remove the bubble, because its time ends with the sequence.
+    cursor.on('cancel', () => this.cleanupActiveBubble());
   }
 
   private async showBubble(cursor: Cursor, text: string, options?: SayOptions) {
@@ -139,6 +141,7 @@ export class SayPlugin implements CursorPlugin {
 
     // Trigger speech event via emitAsync
     await cursor.emitAsync('speech_requested', text, options);
+    if (!bubbleElement.isConnected) return; // The sequence was cancelled in the meantime
 
     // Track ghost cursor position if in cursor mode
     if (position === 'cursor' && !positioner) {

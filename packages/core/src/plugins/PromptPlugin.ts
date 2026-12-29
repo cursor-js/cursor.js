@@ -65,7 +65,7 @@ export class PromptPlugin implements CursorPlugin {
     cursor.prompt = (message, options) => cursor.addStep(() => this.ask(cursor, message, options));
   }
 
-  /** Shows the prompt until it is answered, `next()` skips it or the plugin goes away. */
+  /** Shows the prompt until it is answered, `next()` or `cancel()` ends it or the plugin goes away. */
   private async ask(cursor: Cursor, message: string, options?: PromptOptions) {
     const speech = cursor.emitAsync('speech_requested', message, {
       waitUntilFinished: options?.waitUntilFinished ?? true,
@@ -76,12 +76,12 @@ export class PromptPlugin implements CursorPlugin {
     let skip = () => {};
     const skipped = new Promise<void>((resolve) => (skip = resolve));
     this.skip = skip;
-    cursor.on('next', skip);
+    cursor.on('next', skip).on('cancel', skip);
 
     try {
       await Promise.race([skipped, Promise.all([speech, answer])]);
     } finally {
-      cursor.off('next', skip);
+      cursor.off('next', skip).off('cancel', skip);
       this.close();
     }
   }
