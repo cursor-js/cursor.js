@@ -184,6 +184,24 @@ describe('WaitForUserPlugin', () => {
     warn.mockRestore();
   });
 
+  it('closes without the steps behind it when cancel() is called', async () => {
+    const onCancel = vi.fn();
+    cursor.on('speech_requested', () => new Promise(() => {})); // Narration that is still playing
+    const after = vi.fn();
+    cursor
+      .waitForUser({ message: 'Go on?', resumeLabel: 'Yes', waitUntilFinished: true, onCancel })
+      .do(after);
+    const panel = () => document.querySelector('.cursor-js-wait-for-user-panel');
+    await vi.waitFor(() => expect(panel()).not.toBeNull());
+
+    cursor.cancel();
+    await cursor.finished;
+
+    expect(panel()).toBeNull();
+    expect(onCancel.mock.calls[0][0]).toMatchObject({ reason: 'cancel' });
+    expect(after).not.toHaveBeenCalled();
+  });
+
   it('emits speech_requested when a message is provided', async () => {
     const speechHandler = vi.fn(async () => {});
     cursor.on('speech_requested', speechHandler);
