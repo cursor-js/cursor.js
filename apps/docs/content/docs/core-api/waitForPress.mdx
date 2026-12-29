@@ -3,7 +3,7 @@ title: waitForPress()
 description: Show a control and wait until the person presses it.
 ---
 
-## `waitForPress(target)`
+## `waitForPress(target, options?)`
 
 Moves the cursor to a control and waits until the person presses it. This is the core of a guided tour: the cursor points, the person acts.
 
@@ -24,6 +24,15 @@ cursor
   .waitForPress('#export')
   .say('Well done!');
 ```
+
+While it waits, the cursor swells and shrinks gently, to show that it is the person's turn. It keeps still when the system asks for reduced motion.
+
+### Options
+
+<auto-type-table
+  path="../../../../../packages/core/src/core/Cursor.ts"
+  name="WaitForPressOptions"
+/>
 
 ### What counts as a press
 

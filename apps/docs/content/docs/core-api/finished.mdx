@@ -39,7 +39,7 @@ await cursor.say('Let us try something else.').finished;
 ### Good to know
 
 - Read `finished` again after you add steps. A promise that you took earlier does not wait for them.
-- It also resolves when [`destroy()`](/docs/core-api/destroy) ends the sequence early.
+- It also resolves when [`cancel()`](/docs/core-api/cancel) or [`destroy()`](/docs/core-api/destroy) ends the sequence early.
 
 ### Moving from `await cursor`
 

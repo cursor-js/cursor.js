@@ -1,6 +1,6 @@
 ---
 title: next()
-description: Skips the currently active delay or wait and jumps to the next step.
+description: Ends what the cursor waits for right now and goes on.
 ---
 
 ## `next()`
@@ -8,6 +8,8 @@ description: Skips the currently active delay or wait and jumps to the next step
 Ends what the sequence is waiting for right now and goes on. It skips the rest of a `wait()`, a movement or a typing pause, and it ends `waitFor()`, `waitForPress()` and `waitForEvent()`. A question from [`prompt()`](/docs/plugins/prompt) and a [`waitForUser()`](/docs/plugins/wait-for-user) panel close without an answer.
 
 If the cursor is currently paused via `pause()`, calling `next()` will also automatically resume playback (calling `play()`).
+
+The step itself still comes to its end. When the cursor is on its way to a button that it will click, it arrives at once and presses. To stop a step without its click, use [`cancel()`](/docs/core-api/cancel).
 
 ### Use Cases
 

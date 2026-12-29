@@ -26,7 +26,9 @@ cursor.click('#menu-button').wait(200).click('#menu-item');
 ### Good to know
 
 - **Which element:** when a selector matches several elements, the cursor takes the first one that is visible. Hidden tabs, closed panels and `inert` parts of the page are skipped. `hover()`, `type()`, `move()` and `waitForEvent()` do the same.
+- **What gets the click:** what is under the cursor in the middle of the element, as with a mouse. When you pass a wrapper, the button in it is pressed. When a banner or a dialog covers the element, that gets the click instead; the [`LoggingPlugin`](/docs/plugins/logging) warns about it. An element that lets the mouse through, with `pointer-events: none` or `inert`, is pressed itself, so a demo can keep people out and still work.
+- **Before the press:** the cursor waits 300 ms on the element, so that effects such as a ripple can start. Change it with the [`pressDelay`](/docs/core-api/cursor) option.
 - **Cancelled events:** if the page calls `preventDefault()` on `pointerdown`, the mouse events and the focus change are skipped, as in a browser.
-- **Focus:** clicking a place that cannot have focus takes it away from the active field, so a field that saves on blur does so.
-- **Disabled controls** receive no `click`.
+- **Focus:** clicking a place that cannot have focus takes it away from the active field, so a field that saves on blur does so. A pressed button shows no focus ring for keyboards (`:focus-visible`), and a text field does.
+- **Disabled controls** receive no `click`. The element around them does, as in Chrome.
 - **Trusted events:** scripted events have `isTrusted: false`. The browser does not open native `<select>` lists, file dialogs or new windows for them.

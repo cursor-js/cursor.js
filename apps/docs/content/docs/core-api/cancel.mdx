@@ -1,0 +1,49 @@
+---
+title: cancel()
+description: Stop what the cursor is doing and drop the steps that wait.
+---
+
+## `cancel()`
+
+Ends the running step wherever it is and drops the steps that wait behind it. The cursor stays where it is, and the steps that you add afterwards run.
+
+Like [`pause()`](/docs/core-api/pause), it is not a step: it works at once.
+
+### Example
+
+In a tour, a person can go on while the cursor is still on its way to a button. The old click must not come any more:
+
+```ts
+const cursor = new Cursor();
+
+function showStep(step: { target: string; press?: boolean }) {
+  cursor.cancel();
+  if (step.press) cursor.click(step.target);
+  else cursor.point(step.target);
+}
+```
+
+### What happens to the running step
+
+- **On its way or waiting:** the cursor stops. Nothing is pressed.
+- **With the button down:** the page gets `pointercancel` and no `click`.
+- **While it types:** the letters that are written stay.
+- **Messages and questions:** a message from `say()`, a voice, a question from `prompt()` and a `waitForUser()` panel go away.
+
+[`finished`](/docs/core-api/finished) resolves, and does not reject. A paused cursor stays paused.
+
+### Which one to use
+
+| Method                                | The running step                                      | The steps after it | The cursor |
+| ------------------------------------- | ----------------------------------------------------- | ------------------ | ---------- |
+| [`next()`](/docs/core-api/next)       | Hurries to its end. A click on its way still presses. | Run                | Stays      |
+| `cancel()`                            | Stops where it is                                     | Never run          | Stays      |
+| [`destroy()`](/docs/core-api/destroy) | Stops where it is                                     | Never run          | Is removed |
+
+### In a plugin
+
+`cancel()` emits the `cancel` event. A plugin that shows something can listen to it and clean up:
+
+```ts
+cursor.on('cancel', () => closePanel());
+```

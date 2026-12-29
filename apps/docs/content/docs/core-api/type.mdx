@@ -19,13 +19,14 @@ Clicks a text field to focus it and types at its end, with the uneven rhythm of 
 ```ts
 const cursor = new Cursor();
 
-cursor
-  .hover('#username-field')
-  .type('#username-field', 'hello@cursor.js', { delay: 60 });
+cursor.hover('#username-field').type('#username-field', 'hello@cursor.js', { delay: 60 });
 ```
 
 ### Good to know
 
 - **Events:** every letter sends `keydown`, `keypress`, `beforeinput`, `input` and `keyup`, so shortcuts, search suggestions and fields with a mask react as they do to a keyboard. When the page cancels one of the first three, the letter is left out.
+- **`change`:** the field gets one `change` event when the text is complete.
+- **A person writes too:** when somebody types into the field in the meantime, the cursor stops typing and leaves the text to them. The sequence goes on with the next step.
 - **Enter:** a line break in the text presses `Enter`. In a chat or a search field the page may send the form. A code editor may indent the new line itself.
+- **Shortcuts:** to press a key such as `Escape` or `Control+k`, use [`key()`](/docs/core-api/key).
 - **Limits:** the cursor writes nothing into a field that is `readonly` or `disabled`, and stops at its `maxlength`.
