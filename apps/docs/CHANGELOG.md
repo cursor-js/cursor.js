@@ -1,5 +1,14 @@
 # docs
 
+## 0.5.17
+
+### Patch Changes
+
+- Updated dependencies [000673f]
+- Updated dependencies [97fc438]
+  - @cursor.js/core@1.6.0
+  - @cursor.js/plugins@1.0.7
+
 ## 0.5.16
 
 ### Patch Changes

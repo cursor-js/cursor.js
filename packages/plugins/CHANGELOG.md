@@ -1,5 +1,11 @@
 # @cursor.js/plugins
 
+## 1.0.7
+
+### Patch Changes
+
+- 97fc438: The panel of `waitForUser()` goes away when the sequence ends with `cancel()`.
+
 ## 1.0.6
 
 ### Patch Changes
