@@ -75,6 +75,18 @@ Add the method to the cursor that `install` receives, not to its prototype. Ever
 
 Augment `@cursor.js/core/augment`, not `@cursor.js/core`: TypeScript does not merge new members into a class that the package root only re-exports.
 
+### Cleaning up
+
+`onDestroy` runs when the cursor is removed. A sequence can also end while the cursor stays: listen to the `cancel` event to remove what your step shows, and to `next` to end what it waits for.
+
+```ts
+install(cursor: Cursor) {
+  cursor.on('cancel', () => this.closePanel());
+}
+```
+
+`onRelease` and `onTypeEnd` also run when a step is cancelled, so what starts in `onPress` or `onTypeStart` can end there.
+
 ### Asynchronous Limitations
 
 When writing standard custom plugins, remember:

@@ -57,17 +57,15 @@ The cursor goes to the middle of the box and stays on it when it moves. Return `
 
 ### Pointing without touching
 
-What is below such a place gets no pointer events. Use this to show a person a control without opening its tooltip or submenu for them:
+What is below such a place gets no pointer events. To show a person an element in the same way, without opening its tooltip or submenu for them, use [`point()`](/docs/core-api/point):
 
 ```ts
-const control = document.querySelector('#more')!;
-
-cursor.hover(() => control.getBoundingClientRect());
+cursor.point('#more');
 ```
 
 ### Which steps accept a place
 
-`hover()`, `move()`, `waitFor()` and the `startPoint` option. `click()`, `type()`, `waitForPress()` and `waitForEvent()` act on an element, so they need a selector, an element or a function that returns one. The cursor cannot scroll to a place; bring it into view yourself.
+`hover()`, `point()`, `move()`, `waitFor()`, the goal of `drag()` and the `startPoint` option. `click()`, `type()`, `waitForPress()`, `waitForEvent()` and the first target of `drag()` act on an element, so they need a selector, an element or a function that returns one. The cursor cannot scroll to a place; bring it into view yourself.
 
 ## When a target moves or goes away
 

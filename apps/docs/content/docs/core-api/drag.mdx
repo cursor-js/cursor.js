@@ -1,0 +1,41 @@
+---
+title: drag()
+description: Press an element, move it and let it go somewhere else.
+---
+
+## `drag(target, to, options?)`
+
+Moves to an element, presses it, moves with the button down and lets go. Use it for sortable lists, boards, sliders, resize handles and drawings.
+
+### Example
+
+```ts
+const cursor = new Cursor();
+
+// Onto another element
+cursor.drag('#task-3', '#column-done');
+
+// By a distance in pixels
+cursor.drag('#volume-thumb', { dx: 80 });
+
+// A list that starts to sort after a long press
+cursor.drag('#row-1', '#row-4', { hold: 600, duration: 900 });
+```
+
+`to` is any [target](/docs/core-api/targets) or a distance. It is looked up once, when the cursor sets off, because lists often move their items while you drag.
+
+### Options
+
+<auto-type-table path="../../../../../packages/core/src/core/Cursor.ts" name="DragOptions" />
+
+### Distance
+
+<auto-type-table path="../../../../../packages/core/src/core/Cursor.ts" name="DragDistance" />
+
+### Good to know
+
+- **Events:** the page gets the pointer and mouse events of a real drag in Chrome. They go to what is under the cursor, so the places on the way see it enter and leave.
+- **Pointer capture:** when the page calls `setPointerCapture()` for the drag, the events go to the element that captured the pointer, and `hasPointerCapture()` answers as it does for a real mouse.
+- **Both places have to be in view.** The cursor scrolls to the element that it presses, but the page does not scroll during the drag.
+- **Not supported:** the native drag and drop of `draggable` elements, with `dragstart` and `drop` events. Browsers do not let a script start it.
+- **Interrupted:** when [`cancel()`](/docs/core-api/cancel) or [`destroy()`](/docs/core-api/destroy) ends the drag, the page gets `pointercancel` and no `click`.

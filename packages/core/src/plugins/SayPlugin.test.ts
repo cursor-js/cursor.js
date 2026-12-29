@@ -49,6 +49,23 @@ describe('SayPlugin', () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
   });
 
+  it.each([true, false])(
+    'removes the bubble when the sequence is cancelled (waitUntilFinished: %s)',
+    async (waitUntilFinished) => {
+      cursor.use(new SayPlugin());
+      const said = cursor.say('A long story', { duration: 60_000, waitUntilFinished }).wait(60_000);
+      const bubble = () => document.querySelector('.cursor-js-speech-bubble');
+      await vi.waitFor(() => expect(bubble()).not.toBeNull());
+
+      cursor.cancel();
+      await said.finished;
+      expect(bubble()).toBeNull();
+
+      await cursor.say('Another one', { duration: 60_000 }).finished;
+      expect(bubble()?.textContent).toBe('Another one');
+    },
+  );
+
   it('uses the options of the cursor that speaks', async () => {
     cursor.use(new SayPlugin({ defaultPosition: 'center' }));
     const other = new Cursor().use(new SayPlugin({ defaultPosition: 'subtitle' }));

@@ -1,13 +1,15 @@
-import { GhostCursor } from './GhostCursor.js';
+import { FADE_MS, GhostCursor } from './GhostCursor.js';
 import { EventDispatcher, type PointerPosition } from './EventDispatcher.js';
-import { isElement, withAncestors } from './dom.js';
-import { createKeyboard, type Keyboard } from './keyboard.js';
+import { elementAt, isElement, withAncestors } from './dom.js';
+import { startDrag } from './drag.js';
+import { createKeyboard, pressKeys, type Keyboard } from './keyboard.js';
 import { listenForPress } from './press.js';
 import { observeMovement } from './movement.js';
 import {
   centerOf,
   findElement,
   isOutOfView,
+  isVisible,
   resolveTarget,
   stateOf,
   targetNotFound,
@@ -24,7 +26,7 @@ import {
 } from './motion.js';
 import type { CursorPlugin } from '../plugins/CursorPlugin.js';
 
-export type CursorEvent = 'pause' | 'play' | 'next' | 'destroy' | string;
+export type CursorEvent = 'pause' | 'play' | 'next' | 'cancel' | 'destroy' | string;
 export type EventCallback = (...args: any[]) => void;
 /** A position on the page or a target. */
 export type CursorStartPoint = { x: number; y: number } | CursorTarget;
@@ -46,6 +48,12 @@ export interface CursorOptions {
    * Replaces the time that `speed` gives.
    */
   moveDuration?: number | ((distance: number) => number);
+  /**
+   * Milliseconds between the arrival on an element and the press. Effects such as a ripple start in
+   * this time. With `0` the button goes down at once, for example to match a recorded voice.
+   * @default 300
+   */
+  pressDelay?: number;
   /**
    * What to do for people who prefer reduced motion. `'auto'` follows the system setting, `'calm'`
    * always uses the calmer motion and `'ignore'` never does. Calm motion is a short, straight glide
@@ -94,6 +102,32 @@ export interface WaitForOptions {
   timeout?: number;
 }
 
+export interface WaitForPressOptions {
+  /**
+   * The cursor swells and shrinks gently while it waits, to show that it is the turn of the person.
+   * It never does with reduced motion.
+   * @default true
+   */
+  pulse?: boolean;
+}
+
+/** A distance in pixels from where the drag starts. */
+export interface DragDistance {
+  dx?: number;
+  dy?: number;
+}
+
+export interface DragOptions {
+  /**
+   * Milliseconds that the button is down before the cursor moves. A list that starts to sort on a
+   * long press needs a little more than its own delay.
+   * @default 150
+   */
+  hold?: number;
+  /** Exact time of the way in milliseconds. Without it, it takes as long as any other move. */
+  duration?: number;
+}
+
 /** How often a running step checks whether the hovered element moved. */
 const FOLLOW_MS = 50;
 
@@ -102,6 +136,9 @@ const WAIT_POLL_MS = 50;
 
 /** How long a click holds the button down. */
 const PRESS_MS = 60;
+
+/** How long the page gets to notice where a drag has arrived before the button comes up. */
+const DROP_SETTLE_MS = 100;
 
 /** The part of the time for a letter during which its key is down. */
 const KEY_DOWN_SHARE = 0.4;
@@ -129,6 +166,9 @@ export class Cursor {
   private plugins: CursorPlugin[] = [];
   public isGlobalPaused = false;
   private isDestroyed = false;
+  /** Goes up with `cancel()`. The steps that were added before do not run any more. */
+  private round = 0;
+  private isStepRunning = false;
   private abortController = new AbortController();
   private activeDelayResolvers = new Set<() => void>();
   private currentHoveredElement: Element | null = null;
@@ -197,18 +237,21 @@ export class Cursor {
     }
 
     this.pendingSteps++;
+    const { round } = this;
     this.promise = this.promise.then(async () => {
-      if (this.isDestroyed) {
+      if (this.isDestroyed || round !== this.round) {
         this.pendingSteps--;
         return;
       }
 
       const followTimer = setInterval(this.followAnchor, FOLLOW_MS);
+      this.isStepRunning = true;
       try {
         await this.runStep(task);
         this.pendingSteps--;
       } catch (error) {
-        if (error instanceof CursorAbortError) {
+        // Nobody waits for the outcome of a step that was cancelled.
+        if (error instanceof CursorAbortError || round !== this.round) {
           this.pendingSteps--;
           return;
         }
@@ -219,12 +262,15 @@ export class Cursor {
         throw error;
       } finally {
         clearInterval(followTimer);
+        this.isStepRunning = false;
+        this.renewAfterCancel();
       }
     });
     return this; // Allows chaining
   }
 
   private async runStep(step: () => Promise<void>) {
+    this.throwIfAborted();
     // Paused time does not count, so this lasts until the cursor plays again.
     if (this.isGlobalPaused) await this.runFor(1);
     await step();
@@ -237,6 +283,15 @@ export class Cursor {
       resolve();
     }
     this.activeDelayResolvers.clear();
+  }
+
+  /**
+   * Lets steps run again after `cancel()`. Only when the cancelled step has ended: until then, all
+   * that it still wants to do has to fail.
+   */
+  private renewAfterCancel() {
+    if (this.isStepRunning || this.isDestroyed || !this.abortController.signal.aborted) return;
+    this.abortController = new AbortController();
   }
 
   private throwIfAborted(signal: AbortSignal = this.abortController.signal) {
@@ -265,8 +320,8 @@ export class Cursor {
   }
 
   /**
-   * Waits until `start` calls its callback, `next()` skips the wait or `destroy()` aborts it.
-   * `start` returns a function that cleans up.
+   * Waits until `start` calls its callback, `next()` skips the wait, or `cancel()` or `destroy()`
+   * aborts it. `start` returns a function that cleans up.
    */
   private waitUntil(start: (done: (error?: Error) => void) => () => void): Promise<void> {
     const { signal } = this.abortController;
@@ -339,6 +394,7 @@ export class Cursor {
     await this.delay(delay * 2 + Math.random() * delay); // Initial hesitation before starting to type
 
     await this.forEachAbortable(text, async (character) => {
+      if (keyboard.isTakenOver()) return;
       const { key, release } = keyboard.press(character);
       this.plugins.forEach((p) => p.onKeyDown?.(key));
 
@@ -446,16 +502,33 @@ export class Cursor {
     return this.pointerPath.find((element) => element.isConnected) ?? null;
   }
 
-  private movePointerTo(
-    element: Element | null,
-    position: PointerPosition = {
+  /** Where the cursor is in the window. */
+  private get pointerPosition(): PointerPosition {
+    return {
       clientX: this.cursor.x - window.scrollX,
       clientY: this.cursor.y - window.scrollY,
-    },
-  ) {
+    };
+  }
+
+  private movePointerTo(element: Element | null) {
     const from = this.pointerElement;
     this.pointerPath = withAncestors(element);
-    EventDispatcher.movePointer(from, element, position);
+    EventDispatcher.movePointer(from, element, this.pointerPosition);
+  }
+
+  /**
+   * What a mouse touches where the cursor points at an element: something in it, something else that
+   * covers it, or the element.
+   */
+  private touchedOn(element: Element): Element {
+    if (!this.locate(element)) return element; // It has no place, so nothing can be there
+    const { clientX, clientY } = this.pointerPosition;
+    const touched = elementAt(clientX, clientY, element);
+    if (!touched || withAncestors(touched).includes(element)) return touched ?? element;
+
+    // A mouse goes past these, but nothing covers them. Demos use it to keep people out.
+    const isOpen = isVisible(element) && getComputedStyle(element).pointerEvents !== 'none';
+    return isOpen && !withAncestors(element).includes(touched) ? touched : element;
   }
 
   /** Takes the pointer off the hovered element when the cursor goes to a place, not an element. */
@@ -635,14 +708,7 @@ export class Cursor {
     this.plugins.forEach((p) => p.onHoverStart?.(element));
     this.throwIfAborted();
 
-    if (isOutOfView(element)) {
-      element.scrollIntoView({
-        behavior: this.usesCalmMotion() ? 'instant' : 'smooth',
-        block: 'center',
-      });
-      await this.delay(500);
-    }
-
+    await this.scrollTo(element);
     await this.travelTo(element);
     if (!element.isConnected) {
       this.setHoveredElement(null);
@@ -651,12 +717,35 @@ export class Cursor {
 
     // The hover stays until the cursor goes somewhere else.
     EventDispatcher.toggleMimicHover(element, true);
-    this.movePointerTo(element);
+    this.movePointerTo(this.touchedOn(element));
     this.setAnchor(element);
+  }
+
+  /** Scrolls the page to an element that is out of view. */
+  private async scrollTo(element: Element) {
+    if (!isOutOfView(element)) return;
+    element.scrollIntoView({
+      behavior: this.usesCalmMotion() ? 'instant' : 'smooth',
+      block: 'center',
+    });
+    await this.delay(500);
+  }
+
+  /**
+   * Moves to a target and stays on it, but does not touch it: what is below gets no events, so no
+   * tooltip or submenu opens. Scrolls to an element that is out of view.
+   */
+  point(target: CursorTarget): this {
+    return this.enqueue(async () => {
+      const found = resolveTarget(target);
+      if (!found) throw targetNotFound(target);
+      await this.pointAt(isElement(found) ? found : target);
+    });
   }
 
   private async pointAt(target: CursorTarget) {
     this.leaveHoveredElement();
+    if (isElement(target)) await this.scrollTo(target);
     await this.travelTo(target);
     this.setAnchor(target);
   }
@@ -685,46 +774,153 @@ export class Cursor {
   }
 
   private async _click(element: Element) {
+    const touched = await this.getReadyToPress(element);
+    if (!touched) return;
+
+    const release = EventDispatcher.press(touched, this.pointerPosition);
+    // Libraries render the menu they open on the press before the button comes up again.
+    await this.whilePressed(element, release, () => this.delay(PRESS_MS));
+  }
+
+  /**
+   * Goes to an element and waits a moment. Returns what the press will reach, or `null` when the
+   * element was removed on the way.
+   */
+  private async getReadyToPress(element: Element): Promise<Element | null> {
     await this._hover(element);
     this.plugins.forEach((p) => p.onClickStart?.(element));
 
-    // Give browser a tiny frame window to start rendering visual click
-    // effects (like ripple or particles) before synchronously taking focus
-    await this.delay(300);
-
-    if (!element.isConnected) return; // It was removed on the way
+    // Visual effects, such as a ripple or particles, start before the page is busy with the press.
+    await this.delay(this.options.pressDelay ?? 300);
+    if (!element.isConnected) return null;
 
     this.followAnchor();
-    const release = EventDispatcher.press(element);
-    this.plugins.forEach((p) => p.onPress?.(element));
-    try {
-      // Libraries render the menu they open on the press before the button comes up again.
-      await this.delay(PRESS_MS);
-    } catch (error) {
-      release('cancel');
-      throw error;
+    const touched = this.touchedOn(element);
+    // The page can put something else under the cursor in the meantime.
+    if (touched !== this.pointerElement) this.movePointerTo(touched);
+    if (!withAncestors(touched).includes(element)) {
+      this.plugins.forEach((p) => p.onMiss?.(element, touched));
     }
-    release();
-    this.plugins.forEach((p) => p.onRelease?.(element));
+    return touched;
+  }
+
+  /** Lets the button go after `action`, also when it does not get to its end. */
+  private async whilePressed(
+    element: Element,
+    release: (outcome?: 'cancel') => void,
+    action: () => Promise<void>,
+  ) {
+    this.plugins.forEach((p) => p.onPress?.(element));
+    let isDone = false;
+    try {
+      await action();
+      isDone = true;
+    } finally {
+      release(isDone ? undefined : 'cancel');
+      if (!this.isDestroyed) this.plugins.forEach((p) => p.onRelease?.(element));
+    }
+  }
+
+  /**
+   * Presses an element, moves with the button down to a target or by a distance, and lets go there.
+   * The goal is looked up once, when the cursor sets off. The page has to work with pointer or
+   * mouse events; browsers do not let a script start the native drag of `draggable` elements.
+   */
+  drag(target: ElementTarget, to: CursorTarget | DragDistance, options: DragOptions = {}): this {
+    return this.enqueue(async () => {
+      const element = this.requireElement(target, 'drag()');
+      const touched = await this.getReadyToPress(element);
+      if (!touched) return;
+
+      const drag = startDrag(touched, this.pointerPosition);
+      const move = () => {
+        this.pointerPath = withAncestors(drag.moveTo(this.pointerPosition));
+      };
+      const release = (outcome?: 'cancel') => {
+        const below = drag.release(outcome);
+        this.pointerPath = withAncestors(below);
+        if (!this.pointerPath.includes(element)) this.setHoveredElement(null);
+      };
+
+      this.setAnchor(null); // The element comes along now, and not the other way around
+      await this.whilePressed(element, release, async () => {
+        await this.delay(options.hold ?? 150);
+        const goal = this.goalOf(to);
+        await this.moveGhostCursorTo(() => goal, { duration: options.duration, onMove: move });
+        await this.delay(DROP_SETTLE_MS);
+        move();
+      });
+    });
+  }
+
+  /** Where a drag ends on the page. */
+  private goalOf(to: CursorTarget | DragDistance): CursorPoint {
+    if (typeof to === 'object' && !isElement(to) && ('dx' in to || 'dy' in to)) {
+      return { x: this.cursor.x + (to.dx ?? 0), y: this.cursor.y + (to.dy ?? 0) };
+    }
+    const point = this.locate(to as CursorTarget);
+    if (!point) throw targetNotFound(to as CursorTarget);
+    return point;
   }
 
   // 3. Type command
   /**
    * Clicks a text field or an editable element and types at its end, key by key. `delay` is the
-   * average time for a letter in milliseconds, 100 by default; with 0 there is no pause.
+   * average time for a letter in milliseconds, 100 by default; with 0 there is no pause. When a
+   * person writes there in the meantime, the step ends and leaves the text to them.
    */
   type(target: ElementTarget, text: string, options?: { delay?: number }): this {
     return this.enqueue(async () => {
       const element = this.requireElement(target, 'type()');
 
       await this._click(element);
+      // The click went to something that covers the field, but the keys are for the field.
+      if (!this.pointerPath.includes(element)) {
+        (element as HTMLElement).focus?.({ preventScroll: true });
+      }
 
       this.plugins.forEach((p) => p.onTypeStart?.(text));
-
       const keyboard = createKeyboard(element);
-      if (keyboard) await this.typeOn(keyboard, text, options?.delay ?? 100);
+      try {
+        if (keyboard) await this.typeOn(keyboard, text, options?.delay ?? 100);
+      } finally {
+        keyboard?.finish();
+        if (!this.isDestroyed) this.plugins.forEach((p) => p.onTypeEnd?.());
+      }
+    });
+  }
 
-      this.plugins.forEach((p) => p.onTypeEnd?.());
+  /**
+   * Presses a key where the focus is, such as `Escape`, `ArrowDown` or `Control+k`. Only the page
+   * reacts to it: browsers do nothing themselves for a key from a script, so `Tab` does not move the
+   * focus and a letter is not written.
+   */
+  key(keys: string): this {
+    return this.enqueue(async () => {
+      const { key, release } = pressKeys(keys);
+      this.plugins.forEach((p) => p.onKeyDown?.(key));
+      try {
+        await this.delay(PRESS_MS);
+      } finally {
+        release();
+        this.plugins.forEach((p) => p.onKeyUp?.(key));
+      }
+    });
+  }
+
+  /** Fades the cursor out. It keeps its place, and the steps that follow run as usual. */
+  hide(): this {
+    return this.enqueue(async () => {
+      this.cursor.hide();
+      await this.delay(FADE_MS);
+    });
+  }
+
+  /** Fades the cursor in again after `hide()`. */
+  show(): this {
+    return this.enqueue(async () => {
+      this.cursor.show();
+      await this.delay(FADE_MS);
     });
   }
 
@@ -800,6 +996,11 @@ export class Cursor {
     return this.pause();
   }
 
+  /**
+   * Ends what the cursor waits for right now, such as a `wait()`, a movement or `waitForPress()`,
+   * and goes on. The step itself still comes to its end: a click on its way presses at once. To stop
+   * it, use `cancel()`.
+   */
   next(): this {
     // Skip current delays/actions if any
     for (const resolve of this.activeDelayResolvers) {
@@ -810,6 +1011,24 @@ export class Cursor {
 
     // Also resume playing
     this.play();
+    return this;
+  }
+
+  /**
+   * Ends the running step wherever it is and drops the steps that wait. A press that has begun ends
+   * without a click. The cursor stays where it is, and steps that you add afterwards run.
+   */
+  cancel(): this {
+    if (this.isDestroyed) return this;
+    this.round++;
+
+    // What a callback of do() adds from here on is new, so it goes to the queue.
+    if (this.recording) this.recording.length = 0;
+    this.recording = null;
+
+    this.abortActiveWork();
+    this.renewAfterCancel();
+    this.emit('cancel');
     return this;
   }
 
@@ -825,10 +1044,11 @@ export class Cursor {
    * Shows a control to the person and waits until they press it, with a mouse, touch or keyboard.
    * Waits for the control to appear first. A press that comes before the cursor arrives counts.
    */
-  waitForPress(target: ElementTarget): this {
+  waitForPress(target: ElementTarget, { pulse = true }: WaitForPressOptions = {}): this {
     return this.enqueue(async () => {
       let pressed = false;
       let stopListening = () => {};
+      let stopPulse = () => {};
 
       const press = this.waitUntil((done) => {
         stopListening = done;
@@ -842,15 +1062,20 @@ export class Cursor {
         await this.waitForState(target, { timeout: Infinity });
         const element = findElement(target);
         if (element && !pressed) await this._hover(element);
+        if (pulse && !pressed && !this.usesCalmMotion()) stopPulse = this.cursor.pulse();
       };
 
-      await Promise.all([
-        press,
-        show().catch((error) => {
-          stopListening();
-          throw error;
-        }),
-      ]);
+      try {
+        await Promise.all([
+          press,
+          show().catch((error) => {
+            stopListening();
+            throw error;
+          }),
+        ]);
+      } finally {
+        stopPulse();
+      }
     });
   }
 
@@ -919,6 +1144,7 @@ export class Cursor {
       this.recording = outer;
     }
 
+    this.throwIfAborted(); // The callback can cancel the sequence that it is in
     for (const step of steps) await this.runStep(step);
   }
 
@@ -946,7 +1172,15 @@ export class Cursor {
   }
 
   /** Moves to a target that is located again on every frame, because it can move as well. */
-  private async moveGhostCursorTo(getTarget: () => CursorPoint) {
+  private async moveGhostCursorTo(
+    getTarget: () => CursorPoint,
+    {
+      duration: exactDuration,
+      onMove = () => {
+        if (this.pointerElement) this.movePointerTo(this.pointerElement);
+      },
+    }: { duration?: number; onMove?: () => void } = {},
+  ) {
     this.throwIfAborted();
 
     const from = { x: this.cursor.x, y: this.cursor.y };
@@ -956,7 +1190,7 @@ export class Cursor {
     const distance = Math.hypot(to.x - from.x, to.y - from.y);
     const show = (point: CursorPoint) => {
       this.showAt(point);
-      if (this.pointerElement) this.movePointerTo(this.pointerElement);
+      onMove();
     };
 
     if (!this.options.humanize || distance < 1) {
@@ -966,7 +1200,7 @@ export class Cursor {
 
     const calm = this.usesCalmMotion();
     const path = calm ? createCalmPath(from, to) : createHumanPath(from.x, from.y, to.x, to.y);
-    const duration = this.getMoveDuration(distance);
+    const duration = exactDuration ?? this.getMoveDuration(distance);
 
     const steering = { x: 0, y: 0 };
     let lastProgress = 0;
@@ -1054,6 +1288,9 @@ export class Cursor {
       }
       if ('moveDuration' in newState) {
         this.options.moveDuration = newState.moveDuration;
+      }
+      if ('pressDelay' in newState) {
+        this.options.pressDelay = newState.pressDelay;
       }
       if (newState.reducedMotion !== undefined) {
         this.options.reducedMotion = newState.reducedMotion;

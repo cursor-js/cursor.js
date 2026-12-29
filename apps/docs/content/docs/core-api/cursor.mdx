@@ -42,7 +42,15 @@ new Cursor({ moveDuration: 600 });
 new Cursor({ moveDuration: (distance) => Math.min(900, 450 + distance / 4) });
 ```
 
-`speed` and `moveDuration` can change during a sequence with [`setState()`](/docs/core-api/setState).
+`speed`, `moveDuration` and `pressDelay` can change during a sequence with [`setState()`](/docs/core-api/setState).
+
+### How long before a press
+
+The cursor rests on an element for 300 ms before it presses. `speed` does not change this. Set `pressDelay` when the press has to come at an exact moment, for example at a word of a recorded voice:
+
+```ts
+new Cursor({ pressDelay: 0 });
+```
 
 ### Reduced motion
 
@@ -52,7 +60,7 @@ When the system asks for reduced motion, the cursor glides to its target in a sh
 
 ### Targets that move
 
-Pages move while a sequence runs: a banner appears, a font loads, a person scrolls. The cursor steers towards a target that moves during its way, and after it arrived it stays on it, also when no step is running. It lets go when it moves somewhere else. When the target is hidden or removed, it stays where it is. Before it hovers an element that a scrolling panel hides, it scrolls the element into view.
+Pages move while a sequence runs: a banner appears, a font loads, a person scrolls. The cursor steers towards a target that moves during its way, and after it arrived it stays on it, also when no step is running. It lets go when it moves somewhere else. When the target is hidden or removed, it stays where it is. Before it hovers an element that a scrolling panel hides, it scrolls the element into view. The page does not scroll for an element that is larger than the window when its middle is in view.
 
 ### Placement
 

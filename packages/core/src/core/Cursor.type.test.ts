@@ -190,6 +190,89 @@ describe('Cursor.type()', () => {
     expect(field().value).toBe('abcdefghij');
   });
 
+  it('tells the page once, at the end, that the text has changed', async () => {
+    const changes: string[] = [];
+    field().addEventListener('change', () => changes.push(field().value));
+
+    await cursor.type('#field', 'abc', { delay: 1 }).finished;
+    expect(changes).toEqual(['abc']);
+
+    // Nothing was written, so there is nothing to tell.
+    field().readOnly = true;
+    await cursor.type('#field', 'd', { delay: 1 }).finished;
+    expect(changes).toEqual(['abc']);
+  });
+
+  it('tells the page also when the typing is cancelled', async () => {
+    const changes: string[] = [];
+    field().addEventListener('change', () => changes.push(field().value));
+    field().addEventListener('input', () => cursor.cancel(), { once: true });
+
+    await cursor.type('#field', 'abc', { delay: 1 }).finished;
+
+    expect(changes).toEqual(['a']);
+  });
+
+  describe('when a person writes in the meantime', () => {
+    /** A script cannot make a trusted event, so the listener of the cursor gets a description. */
+    function listenAsPerson(element: Element) {
+      const listeners: EventListener[] = [];
+      const add = element.addEventListener.bind(element);
+      vi.spyOn(element, 'addEventListener').mockImplementation(
+        (type: string, listener: unknown, options?: unknown) => {
+          if (type === 'input') listeners.push(listener as EventListener);
+          add(type, listener as EventListener, options as AddEventListenerOptions);
+        },
+      );
+      return () => listeners.forEach((listen) => listen({ isTrusted: true } as Event));
+    }
+
+    it('stops and leaves the field to them', async () => {
+      const changes = vi.fn();
+      const writeAsPerson = listenAsPerson(field());
+      field().addEventListener('change', changes);
+      field().addEventListener('keyup', (event) => {
+        if (event.key !== 'b') return;
+        field().value += 'XYZ';
+        writeAsPerson();
+      });
+      const after = vi.fn();
+
+      await cursor.type('#field', 'abcdef', { delay: 1 }).do(after).finished;
+
+      expect(field().value).toBe('abXYZ');
+      expect(after).toHaveBeenCalledOnce();
+      // The browser sends it when the person leaves the field.
+      expect(changes).not.toHaveBeenCalled();
+    });
+
+    it('goes on when a script of the page changed the field', async () => {
+      field().addEventListener('keyup', () => field().dispatchEvent(new Event('input')));
+      await cursor.type('#field', 'abc', { delay: 1 }).finished;
+      expect(field().value).toBe('abc');
+    });
+
+    it('does not take its own letters in an editor for those of a person', async () => {
+      const editor = document.querySelector<HTMLElement>('#editor')!;
+      Object.defineProperty(editor, 'isContentEditable', { value: true });
+      const writeAsPerson = listenAsPerson(editor);
+      let written = '';
+      // The browser sends trusted events for this command.
+      document.execCommand = (_command, _showUI, value) => {
+        written += value;
+        writeAsPerson();
+        return true;
+      };
+      await cursor.type('#editor', 'abc', { delay: 1 }).finished;
+      expect(written).toBe('abc');
+
+      editor.addEventListener('keyup', () => writeAsPerson());
+      await cursor.type('#editor', 'def', { delay: 1 }).finished;
+      expect(written).toBe('abcd');
+      delete (document as Partial<Document>).execCommand;
+    });
+  });
+
   it('writes at the end of an editable element', async () => {
     const editor = document.querySelector<HTMLElement>('#editor')!;
     editor.innerHTML = '<p>Hi</p>';

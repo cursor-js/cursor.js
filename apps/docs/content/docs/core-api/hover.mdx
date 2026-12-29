@@ -21,12 +21,11 @@ cursor.hover('#button-1').wait(500);
 
 // Pass an element instead of a selector
 cursor.hover(document.querySelector('#card')!);
-
-// Point at a control without touching it: no tooltip or submenu opens
-cursor.hover(() => document.querySelector('#more')!.getBoundingClientRect());
 ```
 
-See [Targets](/docs/core-api/targets) for everything that you can pass.
+See [Targets](/docs/core-api/targets) for everything that you can pass. To show a control without opening its tooltip or submenu, use [`point()`](/docs/core-api/point).
+
+The events go to what is under the cursor, as with a mouse: something in the element, or something that covers it.
 
 ### Hover styles
 

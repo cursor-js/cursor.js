@@ -28,9 +28,11 @@ cursor
 document.querySelector('#continue')!.addEventListener('click', () => cursor.play());
 ```
 
-### End a sequence for good
+### End a sequence
 
-Use [`destroy()`](/docs/core-api/destroy). It removes the cursor, and the steps that are left never run:
+Use [`cancel()`](/docs/core-api/cancel) to drop the steps that are left and keep the cursor for new ones.
+
+To end it for good, use [`destroy()`](/docs/core-api/destroy). It removes the cursor, and the steps that are left never run:
 
 ```ts
 document.addEventListener('keydown', (event) => {

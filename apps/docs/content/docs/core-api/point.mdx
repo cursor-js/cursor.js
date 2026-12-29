@@ -1,0 +1,22 @@
+---
+title: point()
+description: Show an element without touching it.
+---
+
+## `point(target)`
+
+Moves the cursor to a target and stays on it, but sends no events to what is below. No tooltip, hover card or submenu opens. Use it in a tour, where the cursor shows a control and the person uses it.
+
+### Example
+
+```ts
+const cursor = new Cursor().use(new SayPlugin());
+
+cursor.point('#export').say('This button saves your work as a file.');
+```
+
+### Good to know
+
+- **Scrolling:** an element that is out of view is scrolled into view first.
+- **Targets:** `point()` takes everything that [`hover()`](/docs/core-api/hover) takes, also a [place without an element](/docs/core-api/targets).
+- **The last hover ends.** An element that was hovered before gets the events of a mouse that leaves it, so an open tooltip closes.

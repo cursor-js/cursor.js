@@ -5,8 +5,8 @@ import type { CursorPlugin } from './CursorPlugin.js';
 export interface LoggingPluginOptions {
   /**
    * The least important messages to show. `'debug'` shows everything. `'info'` shows what the cursor
-   * does, without movements. `'warn'` shows clicks that cannot work and steps that failed, and
-   * `'error'` only steps that failed.
+   * does, without movements. `'warn'` shows clicks that cannot work or go to something else, and
+   * steps that failed. `'error'` shows only steps that failed.
    * @default 'debug'
    */
   level?: 'debug' | 'info' | 'warn' | 'error';
@@ -40,6 +40,10 @@ export class LoggingPlugin implements CursorPlugin {
     } else if (!isVisible(target)) {
       this.write('warn', 'This element is hidden, so a person could not click it:', target);
     }
+  }
+
+  onMiss(target: Element, touched: Element) {
+    this.write('warn', 'Something covers this element and gets the press:', target, touched);
   }
 
   onHoverStart(target: Element) {

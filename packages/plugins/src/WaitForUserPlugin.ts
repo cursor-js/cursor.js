@@ -388,18 +388,27 @@ export class WaitForUserPlugin implements CursorPlugin {
     });
 
     let skip = () => {};
+    let stop = () => {};
     const skipped = new Promise<void>((resolve) => {
+      // They also end the step when the narration has not ended.
       skip = () => {
         this.resume();
-        resolve(); // Also when the narration has not ended
+        resolve();
+      };
+      stop = () => {
+        this.cancel();
+        resolve();
       };
     });
     cursor.on('next', skip);
+    cursor.on('cancel', stop);
 
     return Promise.race([skipped, Promise.all([speechPromise, waitPromise])])
       .then(() => {})
       .finally(() => {
-        cursor.off('next', skip); // Not returned: a promise would wait for the cursor
+        // Not returned: a promise would wait for the cursor
+        cursor.off('next', skip);
+        cursor.off('cancel', stop);
       });
   }
 

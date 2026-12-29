@@ -1,4 +1,4 @@
-import { frameOffset, isElement, parentOf, windowOf } from './dom.js';
+import { boxToPointAt, frameOffset, isElement, parentOf, windowOf } from './dom.js';
 
 /** A box in the window, such as the result of `getBoundingClientRect()`. A size of 0 is a point. */
 export interface TargetBox {
@@ -73,7 +73,7 @@ export function centerOf(target: CursorTarget): { x: number; y: number } | null 
   if (!found) return null;
 
   if (isElement(found)) {
-    const { left, top, width, height } = found.getBoundingClientRect();
+    const { left, top, width, height } = boxToPointAt(found);
     if (!found.isConnected || (width === 0 && height === 0)) return null;
     const offset = frameOffset(found);
     return { x: offset.x + left + width / 2, y: offset.y + top + height / 2 };
@@ -103,6 +103,12 @@ export function targetNotFound(target: CursorTarget): Error {
   return new Error(`Element not found: ${what}`);
 }
 
+/** Whether a stretch from `start` to `end` sticks out. One that cannot fit needs only its middle. */
+function sticksOut(start: number, end: number, middle: number, available: number): boolean {
+  if (end - start > available) return middle < 0 || middle > available;
+  return start < 0 || end > available;
+}
+
 /**
  * Whether the element has to be scrolled to: it sticks out of the window, or a frame or a scroll
  * container hides its middle, where the cursor points.
@@ -110,17 +116,16 @@ export function targetNotFound(target: CursorTarget): Error {
 export function isOutOfView(element: Element): boolean {
   const rect = element.getBoundingClientRect();
   const offset = frameOffset(element);
+  const aim = boxToPointAt(element);
+  const x = aim.left + aim.width / 2;
+  const y = aim.top + aim.height / 2;
   if (
-    offset.y + rect.top < 0 ||
-    offset.y + rect.bottom > window.innerHeight ||
-    offset.x + rect.left < 0 ||
-    offset.x + rect.right > window.innerWidth
+    sticksOut(offset.y + rect.top, offset.y + rect.bottom, offset.y + y, window.innerHeight) ||
+    sticksOut(offset.x + rect.left, offset.x + rect.right, offset.x + x, window.innerWidth)
   ) {
     return true;
   }
 
-  const x = rect.left + rect.width / 2;
-  const y = rect.top + rect.height / 2;
   const view = windowOf(element);
   if (x < 0 || y < 0 || x > view.innerWidth || y > view.innerHeight) return true;
 

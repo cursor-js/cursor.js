@@ -1,0 +1,35 @@
+---
+title: hide() and show()
+description: Fade the cursor out and in again.
+---
+
+## `hide()` and `show()`
+
+`hide()` fades the cursor out and `show()` fades it in again. They are steps, so they take their turn in the sequence.
+
+### Example
+
+```ts
+const cursor = new Cursor();
+
+cursor
+  .click('#play-video')
+  .hide() // Nothing in the way while the video plays
+  .waitForEvent('#video', 'ended')
+  .show()
+  .click('#next-lesson');
+```
+
+To start without a cursor, make `hide()` the first step:
+
+```ts
+const cursor = new Cursor({ startPoint: '#help' }).hide();
+
+document.querySelector('#help')!.addEventListener('click', () => {
+  cursor.show().point('#search');
+});
+```
+
+### Good to know
+
+A hidden cursor keeps its place and still works: it moves, clicks and types. To remove it, use [`destroy()`](/docs/core-api/destroy).

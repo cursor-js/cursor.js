@@ -488,6 +488,26 @@ describe('SpeechPlugin with TTS providers', () => {
     expect(FakeAudio.instances).toHaveLength(1);
   });
 
+  it('stops the narration and what waits behind it when the sequence is cancelled', async () => {
+    const provider = vi.fn().mockResolvedValue('https://cdn.example.com/a.mp3');
+    cursor.use(new SayPlugin()).use(new SpeechPlugin({ tts: provider, waitUntilFinished: true }));
+
+    cursor.say('A long story');
+    await vi.waitFor(() => expect(FakeAudio.instances).toHaveLength(1));
+    void cursor.emitAsync('speech_requested', 'queued');
+    await vi.waitFor(() => expect(provider).toHaveBeenCalledTimes(2));
+
+    cursor.cancel();
+    await cursor.finished;
+    await flush();
+    expect(FakeAudio.instances[0].paused).toBe(true);
+    expect(FakeAudio.instances).toHaveLength(1);
+
+    cursor.say('Something new');
+    await vi.waitFor(() => expect(FakeAudio.instances).toHaveLength(2));
+    expect(FakeAudio.instances[1].paused).toBe(false);
+  });
+
   it('falls back to the browser voice when providers take longer than the timeout', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const plugin = new SpeechPlugin({ tts: () => new Promise(() => {}), timeout: 20 });

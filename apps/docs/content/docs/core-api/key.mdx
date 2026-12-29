@@ -1,0 +1,30 @@
+---
+title: key()
+description: Press a key or a shortcut.
+---
+
+## `key(keys)`
+
+Presses a key where the focus is, or on the page when nothing has the focus.
+
+### Example
+
+```ts
+const cursor = new Cursor();
+
+cursor.key('Control+k').type('#search', 'invoices').key('ArrowDown').key('Enter');
+
+cursor.click('#menu-button').wait(800).key('Escape');
+```
+
+### Names of the keys
+
+- A single character, such as `a`, `7` or `/`.
+- `Enter`, `Escape`, `Tab`, `Space`, `Backspace`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight` and `F1` to `F12`.
+- `Shift`, `Control`, `Alt` and `Meta` go before another key, with a `+` between them: `Control+Shift+p`. `Meta` is the Command key on a Mac.
+
+The step fails when it does not know a name.
+
+### Good to know
+
+**Only the page reacts.** Browsers do nothing themselves for a key from a script: `Tab` does not move the focus, `Enter` does not press a button, `Control+c` does not copy, and a letter is not written. Use `key()` for what your own code or a library listens to, such as shortcuts, menus and dialogs. To write text, use [`type()`](/docs/core-api/type).
